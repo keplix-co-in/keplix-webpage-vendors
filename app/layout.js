@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
@@ -30,7 +31,13 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // WHY: reading the request headers opts the app into dynamic rendering,
+  // which a per-request CSP nonce requires (a static page can't carry one).
+  // Next picks the nonce up from the CSP header proxy.js set and applies it to
+  // its own inline scripts; we pass it to <Analytics> explicitly.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   // en-IN: the portal is an India-only product (INR, Indian addresses and
   // phone number formats), so the regional tag is the accurate one.
   return (
@@ -40,7 +47,7 @@ export default function RootLayout({ children }) {
         style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         <Providers>{children}</Providers>
-        <Analytics />
+        <Analytics nonce={nonce} />
       </body>
     </html>
   );

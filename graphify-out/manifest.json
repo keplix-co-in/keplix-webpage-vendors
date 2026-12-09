@@ -5,8 +5,8 @@
     "semantic_hash": ""
   },
   "api/bookings.js": {
-    "mtime": 1790409191.948872,
-    "ast_hash": "22ed10a8716d2426a8082753e1a053a6",
+    "mtime": 1795410457.1476672,
+    "ast_hash": "e7cac8dddafa6a44a38ecf12c643bf17",
     "semantic_hash": ""
   },
   "api/customers.js": {
@@ -225,8 +225,8 @@
     "semantic_hash": ""
   },
   "app/(portal)/bookings/[id]/page.jsx": {
-    "mtime": 1791613544.7564714,
-    "ast_hash": "46b62bccd8042fed8143a149b603a1e9",
+    "mtime": 1795530035.4177778,
+    "ast_hash": "5374c5a3ca338465aa0029d996b6b08c",
     "semantic_hash": ""
   },
   "app/(portal)/bookings/[id]/reject/page.jsx": {
@@ -245,8 +245,8 @@
     "semantic_hash": ""
   },
   "app/(portal)/dashboard/page.jsx": {
-    "mtime": 1791782500.848967,
-    "ast_hash": "35a839bebc069d0e66b1f4b1e89b9b9f",
+    "mtime": 1795408924.9282086,
+    "ast_hash": "78ec7887470124e1223f8c6c3d3ed5ca",
     "semantic_hash": ""
   },
   "app/(portal)/documents/page.jsx": {
@@ -260,8 +260,8 @@
     "semantic_hash": ""
   },
   "app/(portal)/earnings/page.jsx": {
-    "mtime": 1793962524.3764076,
-    "ast_hash": "9884edef9f17689da706f4df038b3b0c",
+    "mtime": 1795410487.7946014,
+    "ast_hash": "b67698e26e4a8fed8947a7b9ee7e6b8b",
     "semantic_hash": ""
   },
   "app/(portal)/error.js": {
@@ -270,8 +270,8 @@
     "semantic_hash": ""
   },
   "app/(portal)/layout.jsx": {
-    "mtime": 1791613272.2622304,
-    "ast_hash": "731b06aa6c2c30582e4cc4fb74c9cad2",
+    "mtime": 1796290045.921992,
+    "ast_hash": "862be9a288fb4a0ad1dc63f18362a35c",
     "semantic_hash": ""
   },
   "app/(portal)/loading.js": {
@@ -375,8 +375,8 @@
     "semantic_hash": ""
   },
   "app/dev/screens/page.jsx": {
-    "mtime": 1791782230.4326766,
-    "ast_hash": "54f4a39211355590737d6e275d3e2ef2",
+    "mtime": 1795610611.1178603,
+    "ast_hash": "e6e72ee7aa3b4deaac55c3d9d2b19b18",
     "semantic_hash": ""
   },
   "app/error.js": {
@@ -390,8 +390,8 @@
     "semantic_hash": ""
   },
   "app/layout.js": {
-    "mtime": 1790316760.45232,
-    "ast_hash": "824df5361fb170db10f60bc336ad3c66",
+    "mtime": 1796362883.2829292,
+    "ast_hash": "3926bcf9f514f298483202ac3a9d9f7c",
     "semantic_hash": ""
   },
   "app/loading.js": {
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   "components/shell/PortalNav.jsx": {
-    "mtime": 1791782500.8512936,
-    "ast_hash": "ec202281db7afb003e48ded3e1b0b57b",
+    "mtime": 1795408924.9232035,
+    "ast_hash": "bfcfcbfef5f96840c9f88f5451976cee",
     "semantic_hash": ""
   },
   "components/shell/RouteFallback.jsx": {
@@ -625,8 +625,8 @@
     "semantic_hash": ""
   },
   "lib/api.js": {
-    "mtime": 1793983416.303768,
-    "ast_hash": "c419e0204f66b5c6c95ba0cfef7a2bae",
+    "mtime": 1796290045.9209447,
+    "ast_hash": "87cc815fa0f88795757fb48253b6428a",
     "semantic_hash": ""
   },
   "lib/apiConfig.js": {
@@ -655,8 +655,8 @@
     "semantic_hash": ""
   },
   "lib/nextTarget.js": {
-    "mtime": 1789879841.062257,
-    "ast_hash": "ab1a423878faef7429f7bcac9dcead56",
+    "mtime": 1795531234.2145388,
+    "ast_hash": "a7add2ee9283d08ffb04ae80f4aa7186",
     "semantic_hash": ""
   },
   "lib/onboardingSubmit.js": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "lib/queries.js": {
-    "mtime": 1790394504.9829922,
-    "ast_hash": "84601901d2091e582c94852fc293bbb7",
+    "mtime": 1796459724.2645438,
+    "ast_hash": "d04dbf02fef9d64140b6809b6267e4e6",
     "semantic_hash": ""
   },
   "lib/sessionExpiry.js": {
@@ -705,8 +705,8 @@
     "semantic_hash": ""
   },
   "next.config.mjs": {
-    "mtime": 1794061163.013024,
-    "ast_hash": "a73d17ce77772a5229adfa51e32bcc4d",
+    "mtime": 1796362883.132354,
+    "ast_hash": "6d7244a7eca359a51daf5f06682bb5b6",
     "semantic_hash": ""
   },
   "package.json": {
@@ -720,8 +720,8 @@
     "semantic_hash": ""
   },
   "proxy.js": {
-    "mtime": 1790163776.7797854,
-    "ast_hash": "8e7305b79abf5d62822030551b6cf50d",
+    "mtime": 1796362883.2223513,
+    "ast_hash": "a0119a8cf77d625c2714f49e44fea5ac",
     "semantic_hash": ""
   },
   "public/sw.js": {
@@ -735,8 +735,8 @@
     "semantic_hash": ""
   },
   "shared/constants/faqs.js": {
-    "mtime": 1793962524.377407,
-    "ast_hash": "d0e28464b02343021a95c381b90a81da",
+    "mtime": 1795408924.9297187,
+    "ast_hash": "ffce087c1b55ca1d3c73a34d91c9f35e",
     "semantic_hash": ""
   },
   "shared/constants/inspection.js": {
@@ -982,6 +982,101 @@
   "lib/servicePricing.js": {
     "mtime": 1795233910.7427642,
     "ast_hash": "59ec795d3dbcebd3fc4592ca881e4df7",
+    "semantic_hash": ""
+  },
+  "api/subscriptions.js": {
+    "mtime": 1796459724.1449986,
+    "ast_hash": "b339bb6f83f7a2de15ed7d81122c2783",
+    "semantic_hash": ""
+  },
+  "app/(portal)/subscription/page.jsx": {
+    "mtime": 1796459916.3946474,
+    "ast_hash": "ffa42c85b647a3172653e023279edab3",
+    "semantic_hash": ""
+  },
+  "app/(portal)/subscription/plans/page.jsx": {
+    "mtime": 1796615320.098452,
+    "ast_hash": "62a8691de12a83af572e3ff81160173c",
+    "semantic_hash": ""
+  },
+  "components/subscription/SubscriptionBanner.jsx": {
+    "mtime": 1795408956.804314,
+    "ast_hash": "748243d430a69b08427fc4d75b334dd1",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/markPaid.test.mjs": {
+    "mtime": 1795410457.4175909,
+    "ast_hash": "aa86b8c242812f6f96759bd8f816baad",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/portalGuard.test.mjs": {
+    "mtime": 1796290045.5392413,
+    "ast_hash": "24c921a23f32ea9a7e0dbd1e2812b8e0",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/subscription.test.mjs": {
+    "mtime": 1796615300.6915414,
+    "ast_hash": "bc33b4ff47b49493b7d15d4b068b2df4",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/subscriptionExpired.test.mjs": {
+    "mtime": 1796290045.571355,
+    "ast_hash": "4b4f20bf4c78b0207328faa950bc280d",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/subscriptionFlows.test.mjs": {
+    "mtime": 1796362913.5692122,
+    "ast_hash": "929982071c676e7963c6bcea17c891dd",
+    "semantic_hash": ""
+  },
+  "lib/markPaid.js": {
+    "mtime": 1795410457.3637638,
+    "ast_hash": "a69ca4525f06d5c7f54c5e013bcfb748",
+    "semantic_hash": ""
+  },
+  "lib/portalGuard.js": {
+    "mtime": 1796290045.516241,
+    "ast_hash": "ed2572d50d56074cb5c74263e92caf8d",
+    "semantic_hash": ""
+  },
+  "lib/subscription.js": {
+    "mtime": 1796615300.6596708,
+    "ast_hash": "ebbf2ba82416a5e2f778f1d2a4ab02d9",
+    "semantic_hash": ""
+  },
+  "lib/subscriptionExpired.js": {
+    "mtime": 1796290045.6409898,
+    "ast_hash": "f62a3cfb7cfb261e26d8ffccc643338c",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/csp.test.mjs": {
+    "mtime": 1796362883.3237457,
+    "ast_hash": "0580706924465b58c70557fd8de9e449",
+    "semantic_hash": ""
+  },
+  "lib/csp.js": {
+    "mtime": 1796362883.132354,
+    "ast_hash": "fa2077c976f9284e3963ac272489a3d5",
+    "semantic_hash": ""
+  },
+  "components/subscription/RefundDialog.jsx": {
+    "mtime": 1796459916.3538556,
+    "ast_hash": "ed5b401a2158362aeb8994ad18441464",
+    "semantic_hash": ""
+  },
+  "components/subscription/UpiPay.jsx": {
+    "mtime": 1796463675.7702065,
+    "ast_hash": "2aaeaf00c21d1adbe769465193cbe42f",
+    "semantic_hash": ""
+  },
+  "lib/__tests__/upiPayment.test.mjs": {
+    "mtime": 1796463663.628998,
+    "ast_hash": "795301fd7af55b36f539c33b50fb97bc",
+    "semantic_hash": ""
+  },
+  "lib/upiPayment.js": {
+    "mtime": 1796463654.9414601,
+    "ast_hash": "e47f6c8d34ab391c391119a94ea01675",
     "semantic_hash": ""
   }
 }

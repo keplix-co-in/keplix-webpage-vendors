@@ -8,6 +8,11 @@ export const subscriptionsAPI = {
   createOrder: (plan_code, period) => api.post('/subscriptions/order', { plan_code, period }),
   verify: (payload) => api.post('/subscriptions/verify', payload),
   getPayments: () => api.get('/subscriptions/payments'),
+  // Owner decision 2026-12-05: direct UPI to the business account, no gateway.
+  createUpiOrder: (plan_code = 'gold', period = 'monthly') =>
+    api.post('/subscriptions/upi/order', { plan_code, period }),
+  submitUpiUtr: (order_ref, utr) => api.post('/subscriptions/upi/submit', { order_ref, utr }),
+  requestRefund: (id, reason) => api.post(`/subscriptions/payments/${id}/refund-request`, { reason }),
 };
 
 export default subscriptionsAPI;

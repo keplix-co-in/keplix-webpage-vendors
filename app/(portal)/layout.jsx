@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import PortalNav from '@/components/shell/PortalNav';
 import PortalHeader from '@/components/shell/PortalHeader';
 import SubscriptionBanner from '@/components/subscription/SubscriptionBanner';
-import { useAuth } from '@/context/AuthContext';
+import { landingRouteFor, useAuth } from '@/context/AuthContext';
+import { portalRedirectFor } from '@/lib/portalGuard';
 import { useToast } from '@/components/ui/Toast';
 import { vendorAPI } from '@/api/vendor';
 import { bookingsAPI } from '@/api/bookings';
@@ -48,6 +49,13 @@ export default function PortalLayout({ children }) {
     rememberNext(window.location.pathname + window.location.search);
     router.replace(sessionEnded ? '/sign-in?expired=1' : '/sign-in');
   }, [loading, user, sessionEnded, router]);
+
+  // L-15: the guard only checked "signed in". A vendor with unfinished
+  // onboarding is sent to onboarding using the same rule as the sign-in flow.
+  const onboardingRedirect = user ? portalRedirectFor(landingRouteFor(user), isPreview) : null;
+  useEffect(() => {
+    if (!loading && onboardingRedirect) router.replace(onboardingRedirect);
+  }, [loading, onboardingRedirect, router]);
 
   const { data: profile } = useQuery({
     queryKey: ['vendor-profile'],
@@ -109,7 +117,7 @@ export default function PortalLayout({ children }) {
     }
   };
 
-  if (loading || !user) {
+  if (loading || !user || onboardingRedirect) {
     return (
       <div className="min-h-dvh grid place-items-center text-[13px] text-[var(--color-muted)]">
         Loading your workshop…

@@ -1,36 +1,40 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
 import { usePortalHeader } from '../layout';
 import { Card, CardHeader, Kicker, EmptyState, ErrorState } from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
-import { useSubscription } from '@/lib/queries';
-import { subscriptionsAPI } from '@/api/subscriptions';
+import Button from '@/components/ui/Button';
+import RefundDialog from '@/components/subscription/RefundDialog';
+import { useSubscription, useSubscriptionPayments } from '@/lib/queries';
 import { STATUS_LABEL, PERIOD_LABEL, subStatusTone } from '@/lib/subscription';
-import { formatDate, formatMoney } from '@/lib/format';
+import { paymentStatusLabel, refundLabel, canRequestRefund } from '@/lib/upiPayment';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 
 export default function SubscriptionPage() {
   usePortalHeader('Subscription', 'Your plan, renewal date and payments');
   const { data: sub, isLoading, isError, refetch } = useSubscription();
-  const { data: payments = [] } = useQuery({
-    queryKey: ['subscription-payments'],
-    queryFn: async () => {
-      const res = await subscriptionsAPI.getPayments();
-      if (!res?.success) throw new Error(res?.error || 'Request failed');
-      const d = res.data;
-      return Array.isArray(d) ? d : d?.payments ?? [];
-    },
-  });
+  const { data: payments = [] } = useSubscriptionPayments();
+  const [refundFor, setRefundFor] = useState(null);
 
   if (isError) {
     return <ErrorState title="Could not load your subscription" body="Check your connection and try again." onRetry={refetch} />;
   }
 
   const days = Number(sub?.days_left);
+  // Owner decision 2026-12-05: direct UPI, the owner approves after checking the bank.
+  const pending = sub?.pending_payment ?? null;
 
   return (
     <div className="grid gap-5 max-w-[860px]">
+      {pending && (
+        <div role="status" className="rounded-[var(--radius-portal)] px-4 py-3 text-[13px]" style={{ background: 'var(--color-warning-tint)', color: 'var(--color-warning-text)' }}>
+          {pending.provisional_active
+            ? `We are checking your payment. Your plan is on until ${formatDateTime(pending.provisional_until)}.`
+            : 'We are checking your payment. Your plan turns on once it is approved.'}
+        </div>
+      )}
       <Card>
         <CardHeader
           title="Current plan"
@@ -88,19 +92,36 @@ export default function SubscriptionPage() {
                 </tr>
               </thead>
               <tbody>
-                {payments.map((p) => (
-                  <tr key={p.id ?? p.razorpay_order_id} style={{ borderTop: '1px solid var(--color-divider)' }}>
-                    <td className="py-2.5 pr-3">{formatDate(p.paid_at ?? p.created_at)}</td>
-                    <td className="py-2.5 pr-3 capitalize">{p.plan_code} · {PERIOD_LABEL[p.period] ?? p.period}</td>
-                    <td className="py-2.5 pr-3 font-bold">{formatMoney(p.amount, { precise: true })}</td>
-                    <td className="py-2.5"><Badge tone={p.status === 'paid' ? 'success' : p.status === 'failed' ? 'danger' : 'warning'}>{p.status}</Badge></td>
-                  </tr>
-                ))}
+                {payments.map((p) => {
+                  const st = paymentStatusLabel(p);
+                  const refund = refundLabel(p);
+                  return (
+                    <tr key={p.id ?? p.razorpay_order_id} className="align-top" style={{ borderTop: '1px solid var(--color-divider)' }}>
+                      <td className="py-2.5 pr-3">{formatDate(p.paid_at ?? p.submitted_at ?? p.created_at)}</td>
+                      <td className="py-2.5 pr-3">
+                        <span className="capitalize">{p.plan_code} · {PERIOD_LABEL[p.period] ?? p.period}</span>
+                        {p.utr && <div className="text-[12px] text-[var(--color-muted)]">UTR {p.utr}</div>}
+                      </td>
+                      <td className="py-2.5 pr-3 font-bold">{formatMoney(p.amount, { precise: true })}</td>
+                      <td className="py-2.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge tone={st.tone}>{st.label}</Badge>
+                          {refund && <Badge tone="neutral">{refund}</Badge>}
+                        </div>
+                        {st.reason && <div className="text-[12px] mt-1" style={{ color: 'var(--color-danger)' }}>{st.reason}</div>}
+                        {canRequestRefund(p) && (
+                          <div className="mt-1.5"><Button size="sm" variant="outline" onClick={() => setRefundFor(p)}>Request refund</Button></div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </Card>
+      {refundFor && <RefundDialog payment={refundFor} onClose={() => setRefundFor(null)} />}
     </div>
   );
 }
