@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# build output
+.next/
+out/
+build/
+dist/
+
+# env files: never commit
+.env
+.env.*
+!.env.example
+
+# platform
+.vercel/
+.wrangler/
+.open-next/
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+graphify-out/cache/
