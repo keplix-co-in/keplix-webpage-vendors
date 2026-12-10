@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {g.items.map((n) => (
                 <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
                   className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm ${active(n.href) ? "bg-night-text font-semibold text-ink" : "text-night-text hover:bg-night-2"}`}>
-                  <NavIcon group={g.group} />{n.label}
+                  <NavIcon href={n.href} />{n.label}
                 </Link>
               ))}
             </div>
@@ -77,15 +77,29 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** 18px stroke icon per nav group (decorative). */
-function NavIcon({ group }: { group: string }) {
-  const d: Record<string, string> = {
-    Work: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.2-.7-.7-2.2z",
-    Money: "M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
-    Stock: "M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8",
-    Reports: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-    Team: "M16 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-    Garage: "M3 11l9-7 9 7v9H3zM9 20v-6h6v6",
-  };
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d={d[group] ?? d.Work} /></svg>;
+/** 18px stroke icon per nav item, paths copied from the design canvas side menu (decorative). */
+const ICONS: Record<string, string> = {
+  "/app/today": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  "/app/jobs": "M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7V21h3.3l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
+  "/app/appointments": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  "/app/customers": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
+  "/app/bills": "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
+  "/app/payments": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
+  "/app/udhaar": "M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11",
+  "/app/expenses": "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13h.01",
+  "/app/cash": "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  "/app/daybook": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  "/app/parts": "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
+  "/app/purchases": "M6 2h9l5 5v15H6zM14 2v6h6",
+  "/app/suppliers": "M4 21V5l8-3v19M12 9h8v12M2 21h20",
+  "/app/valuation": "M3 17l6-6 4 4 8-8M15 7h6v6",
+  "/app/reports": "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  "/app/staff": "M4 5h16v14H4zM9 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 16a3 3 0 0 1 6 0M14 9h4M14 13h4",
+  "/app/attendance": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 12-4.9M16 19l2 2 4-4",
+  "/app/settings/garage": "M3 9l2-5h14l2 5M3 9v11h18V9M3 9h18M9 20v-6h6v6",
+  "/app/settings/roles": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  "/app/audit": "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+};
+function NavIcon({ href }: { href: string }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d={ICONS[href] ?? ICONS["/app/today"]} /></svg>;
 }
