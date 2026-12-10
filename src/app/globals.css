@@ -37,3 +37,32 @@ h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; }
 @keyframes gos-pulse { 50% { opacity: .5; } }
 .gos-skel { background: var(--color-line); border-radius: 6px; animation: gos-pulse 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .gos-skel { animation: none; } }
+
+/* ---- Motion (owner request 2026-12-11): every clickable thing and list row gets a soft transition. ---- */
+a, button, [role="tab"], [role="button"], input, select, textarea, summary, label {
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease,
+    box-shadow .18s ease, transform .12s ease, opacity .18s ease;
+}
+a:not([aria-current="page"]):active, button:not(:disabled):active, [role="tab"]:active, summary:active { transform: scale(.97); }
+button:not(:disabled):hover, a.rounded-xl:hover, a.rounded-2xl:hover { box-shadow: 0 2px 10px -4px rgba(23,20,15,.25); }
+tbody tr, [role="row"], li { transition: background-color .15s ease; }
+tbody tr:hover, [role="table"] [role="row"]:not(:first-child):hover { background-color: rgba(23,20,15,.03); }
+@keyframes gos-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > *, tbody tr, ul > li, ol > li, [role="row"] { animation: gos-in .28s ease both; }
+main > *:nth-child(2) { animation-delay: .04s; } main > *:nth-child(3) { animation-delay: .08s; }
+main > *:nth-child(4) { animation-delay: .12s; } main > *:nth-child(n+5) { animation-delay: .16s; }
+details > *:not(summary) { animation: gos-in .2s ease both; }
+
+/* ---- Scrollbars (owner request 2026-12-11): no chunky bars on panels; thin, hidden until hover. ---- */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover { scrollbar-color: rgba(23,20,15,.22) transparent; }
+aside, nav { scrollbar-width: none; }
+aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+*:hover::-webkit-scrollbar-thumb { background: rgba(23,20,15,.22); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
