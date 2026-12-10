@@ -34,6 +34,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         <div className="flex justify-between text-lg font-bold"><span>To pay</span><Money paise={due} /></div>
       </Card>
       {due > 0 && d.upiUri && <a href={d.upiUri} className="flex min-h-12 items-center justify-center rounded-lg bg-accent font-semibold text-white">Pay with UPI</a>}
+      {due > 0 && !d.upiUri && <p className="rounded-lg bg-amber-50 p-3 text-sm">Online UPI payment is not set up for this garage yet. Please pay at the counter, or pay by UPI to the garage directly and enter the UTR below.</p>}
       {due > 0 && (done ? <p role="status" className="rounded-lg bg-green-50 p-3 text-ok">Thanks. The garage will confirm your payment.</p> : (
         <Card>
           <form onSubmit={submit} className="space-y-3">

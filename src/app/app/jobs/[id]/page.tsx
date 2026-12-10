@@ -71,7 +71,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
                 <input type="checkbox" aria-label={`Approved: ${l.name}`} checked={l.approved} disabled={!can("jobs.prices")} onChange={(e) => approve.mutate({ l: l.id, a: e.target.checked })} />
                 <span className="flex-1">{l.name} <span className="text-xs text-muted">({l.kind}) × {l.qty}</span></span>
                 <Money paise={l.totalPaise} />
-                {can("jobs.prices") && <button aria-label={`Remove ${l.name}`} onClick={() => del.mutate(l.id)} className="text-bad">×</button>}
+                {can("jobs.prices") && <button aria-label={`Remove ${l.name}`} onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }} className="text-bad">×</button>}
               </li>
             ))}
           </ul>
