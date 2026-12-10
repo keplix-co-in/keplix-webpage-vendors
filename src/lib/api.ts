@@ -248,6 +248,8 @@ export const api = {
   submitUtr: (billId: string, sig: string, utr: string) => request<{ payment: { id: string; status: "pending"; amountPaise: number; utr: string } }>(`/pay/${billId}/utr${qs({ s: sig })}`, { method: "POST", body: body({ utr }), auth: false }).then((r) => r.payment),
   udhaar: () => request<UdhaarResult>("/udhaar"),
   today: () => request<Today>("/today"),
+  search: (q: string) => request<SearchResult>(`/search${qs({ q })}`),
+  notifications: () => request<{ notifications: Notice[]; unread: number }>("/notifications"),
   // Phase 2
   parts: (p: { q?: string; low?: string } = {}) => request<{ parts: Part[] }>(`/parts${qs(p)}`).then((r) => r.parts),
   part: (id: string) => request<PartDetail>(`/parts/${id}`),
@@ -284,3 +286,11 @@ export const api = {
   setAttendance: (b: { membershipId: string; date: string; status: AttStatus }) => request<{ attendance: { membershipId: string; date: string; status: AttStatus } }>("/attendance", { method: "PUT", body: body(b) }).then((r) => r.attendance),
   audit: () => request<{ logs: AuditEntry[] }>("/audit").then((r) => r.logs),
 };
+
+// Top bar (AppTopbar board)
+export interface SearchResult {
+  jobs: { id: string; number: number; status: string; complaint: string; createdAt: string; vehicle: { plate: string; make?: string | null; model?: string | null }; customer?: { name: string } }[];
+  customers: { id: string; name: string; phone: string; vehicles: { plate: string }[] }[];
+  bills: { id: string; number: number; status: string; createdAt: string; customer: { name: string } }[];
+}
+export interface Notice { kind: string; title: string; note: string; href: string; count: number; tone: "warn" | "info" | "ok" | "bad" }

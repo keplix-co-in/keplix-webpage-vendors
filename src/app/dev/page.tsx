@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 // so they are listed with a hint instead of a link.
 const groups: { title: string; pages: string[] }[] = [
   { title: 'Public', pages: ['/', '/pricing', '/login', '/signup', '/join/[token]', '/pay/[billId]'] },
-  { title: 'Daily work', pages: ['/app', '/app/today', '/app/jobs', '/app/jobs/new', '/app/jobs/[id]', '/app/appointments', '/app/more'] },
+  { title: 'Daily work', pages: ['/app', '/app/today', '/app/jobs', '/app/jobs/new', '/app/jobs/[id]', '/app/appointments', '/app/more', '/app/search', '/app/notifications', '/app/help'] },
   { title: 'Money', pages: ['/app/bills', '/app/bills/[id]', '/app/payments', '/app/cash', '/app/udhaar', '/app/daybook', '/app/expenses'] },
   { title: 'Customers', pages: ['/app/customers', '/app/customers/[id]'] },
   { title: 'Stock', pages: ['/app/parts', '/app/parts/new', '/app/parts/[id]', '/app/parts/[id]/edit', '/app/valuation', '/app/suppliers', '/app/suppliers/[id]', '/app/purchases', '/app/purchases/new', '/app/purchases/[id]'] },

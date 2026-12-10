@@ -8,6 +8,7 @@ import { can, groupedNav, visibleNav } from "@/lib/permissions";
 import { getToken, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
+import { Topbar } from "@/components/shell/Topbar";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -94,15 +95,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        {can(me.permissions, "jobs.create") && (
-          <div className="hidden items-center gap-3 border-b border-line bg-white px-8 py-3 md:flex">
-            <div className="ml-auto flex items-center gap-2">
-              <Link href="/app/jobs/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-dark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job
-              </Link>
-            </div>
-          </div>
-        )}
+        <Topbar canNewJob={can(me.permissions, "jobs.create")}
+          placeholder={mechanicOnly ? "Search my jobs by plate" : can(me.permissions, "jobs.view_all") ? "Search plate, phone, name or job no." : "Search bill no., name or phone"} />
         <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">{children}</main>
       </div>
       <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr gap-0.5 border-t border-line bg-white px-2 pb-3.5 pt-1.5 md:hidden">
