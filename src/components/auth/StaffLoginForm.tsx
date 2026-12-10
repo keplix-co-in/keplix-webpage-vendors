@@ -44,7 +44,7 @@ export function StaffLoginForm() {
         </div>
         <div className="flex flex-col items-center gap-2 pt-1">
           <span id="pin-l" className="text-[15px] text-ink-2">Enter your 6-digit PIN</span>
-          <div role="img" aria-labelledby="pin-l" aria-label={`${pin.length} of 6 digits entered`} className="flex h-[18px] items-center gap-3.5">
+          <div role="img" aria-label={`${pin.length} of 6 digits entered`} className="flex h-[18px] items-center gap-3.5">
             {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`box-border size-4 rounded-full border-2 ${bad ? "border-bad bg-bad" : `border-ink ${i < pin.length ? "bg-ink" : "bg-transparent"}`}`} />)}
           </div>
           <span role="status" className="min-h-5 text-sm font-semibold text-bad">{msg}</span>

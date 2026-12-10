@@ -1,74 +1,70 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import Link from "next/link";
 import { setStaffToken, supabase } from "@/lib/session";
-import { Button, ErrorNote, Field, Input, Select } from "@/components/ui";
+import { AuthShell, BrandLink, ExamplePanel, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
 
-// When Supabase email confirmation is on, signUp returns no session. The owner confirms
-// the email, logs in, and lands back here (the app redirects users with no garage to
-// /signup). We keep the garage details from the first visit in localStorage (no secrets:
-// the password is never stored) and, once signed in, only ask for the garage part.
-const DRAFT_KEY = "gos_signup_draft";
-type Draft = { ownerName: string; garageName: string; phone: string; city: string; gstType: string };
+/** Draft handed to the setup wizard (/setup). Never contains the password. */
+export const DRAFT_KEY = "gos_signup_draft";
+export type Draft = { garageName?: string; phone?: string };
 
-function loadDraft(): Partial<Draft> {
-  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Partial<Draft>; } catch { return {}; }
-}
-
+/** Signup.dc.html: Google, garage name, email, password, optional mobile, terms. The garage itself is created in /setup. */
 export function SignupForm() {
   const router = useRouter();
-  const [f, setF] = useState({ ownerName: "", email: "", password: "", garageName: "", phone: "", city: "", gstType: "unregistered" });
-  const [signedIn, setSignedIn] = useState(false);
-  const [err, setErr] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [note, setNote] = useState("");
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  const [f, setF] = useState({ garageName: "", email: "", password: "", mobile: "" });
+  const [agree, setAgree] = useState(false);
+  const [taken, setTaken] = useState(false); const [err, setErr] = useState(""); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   useEffect(() => {
-    const c = supabase(); if (!c) return;
-    void c.auth.getSession().then(({ data }) => {
-      if (!data.session) return;
-      setSignedIn(true);
-      const d = loadDraft();
-      const meta = data.session.user.user_metadata as { name?: string } | undefined;
-      setF((cur) => ({ ...cur, ...d, ownerName: d.ownerName || meta?.name || cur.ownerName, email: data.session!.user.email ?? "" }));
-    });
-  }, []);
+    void supabase()?.auth.getSession().then(({ data }) => { if (data.session) router.replace("/setup"); });
+  }, [router]);
 
-  async function createGarage() {
-    await api.createGarage({ garageName: f.garageName, ownerName: f.ownerName, phone: f.phone, city: f.city, gstType: f.gstType });
-    localStorage.removeItem(DRAFT_KEY);
-    router.push("/app/today");
-  }
+  const saveDraft = () => localStorage.setItem(DRAFT_KEY, JSON.stringify({ garageName: f.garageName, phone: f.mobile } satisfies Draft));
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null); setNote("");
+    e.preventDefault(); setBusy(true); setErr(""); setNote(""); setTaken(false);
     try {
-      if (signedIn) { await createGarage(); return; }
       const c = supabase(); if (!c) throw new Error("Sign-up is not configured");
-      setStaffToken(null);
-      const draft: Draft = { ownerName: f.ownerName, garageName: f.garageName, phone: f.phone, city: f.city, gstType: f.gstType };
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      const { data, error } = await c.auth.signUp({ email: f.email, password: f.password, options: { data: { name: f.ownerName } } });
-      if (error) throw error;
-      if (!data.session) { setNote("Check your email to confirm your account, then log in. Your garage details are saved."); return; }
-      await createGarage();
-    } catch (x) { setErr(x); } finally { setBusy(false); }
+      setStaffToken(null); saveDraft();
+      const { data, error } = await c.auth.signUp({ email: f.email, password: f.password });
+      if (error) { if (/already|registered/i.test(error.message)) { setTaken(true); return; } throw error; }
+      if (data.user && data.user.identities?.length === 0) { setTaken(true); return; }
+      if (!data.session) { setNote("Check your email to confirm your account, then log in. Your garage name is saved."); return; }
+      router.push("/setup");
+    } catch (x) { setErr(msgOf(x)); } finally { setBusy(false); }
+  }
+  async function google() {
+    const c = supabase(); if (!c) return setErr("Sign-up is not configured");
+    setStaffToken(null); saveDraft();
+    await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/setup` } });
   }
   return (
-    <form onSubmit={submit} className="mt-6 space-y-4">
-      {signedIn && <p className="rounded-lg bg-green-50 p-3 text-sm text-ok">Signed in as {f.email}. Check your garage details and tap Create garage.</p>}
-      <Field label="Your name"><Input required value={f.ownerName} onChange={set("ownerName")} /></Field>
-      {!signedIn && <>
-        <Field label="Email"><Input type="email" required autoComplete="email" value={f.email} onChange={set("email")} /></Field>
-        <Field label="Password"><Input type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={set("password")} /></Field>
-      </>}
-      <Field label="Garage name"><Input required value={f.garageName} onChange={set("garageName")} /></Field>
-      <Field label="Phone"><Input type="tel" inputMode="numeric" required value={f.phone} onChange={set("phone")} /></Field>
-      <Field label="City"><Input required value={f.city} onChange={set("city")} /></Field>
-      <Field label="GST"><Select value={f.gstType} onChange={set("gstType")}><option value="unregistered">Not registered</option><option value="composition">Composition</option><option value="regular">Regular</option></Select></Field>
-      <ErrorNote error={err} />
-      {note && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-ok">{note}</p>}
-      <Button type="submit" disabled={busy} className="w-full">Create garage</Button>
-    </form>
+    <AuthShell tagline="UPI payments go straight to your garage. We take ₹0."
+      panel={<ExamplePanel rows={[["HR 26 EB 1092", "Approved", "#dde8fd", "#1d3f99"], ["HR 55 AL 6612", "Ready", "#d8f3e1", "#135c32"]]} />}>
+      <BrandLink />
+      <H1 title="Start your garage on Garage OS" sub="30-day Business trial. No card. Set up in about 5 minutes." />
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <GoogleButton onClick={google} disabled={busy} />
+        <OrDivider />
+        <TextField id="garage" label="Garage name" autoComplete="organization" required minLength={2} help="This is printed on your bills." value={f.garageName} onChange={set("garageName")} />
+        <div className="flex flex-col gap-1.5">
+          <TextField id="email" label="Email" type="email" autoComplete="email" required value={f.email} onChange={set("email")}
+            error={taken ? "This email already has a Garage OS account." : undefined} help="We send your bills and daily hisab summary here." />
+          {taken && <Link href="/login" className="text-sm font-semibold text-[#9b1c1c]">Log in instead</Link>}
+        </div>
+        <TextField id="password" label="Password" type="password" autoComplete="new-password" required minLength={8} help="At least 8 letters or numbers." value={f.password} onChange={set("password")} />
+        <TextField id="mobile" label="Mobile number" optional type="tel" inputMode="tel" autoComplete="tel" placeholder="98110 22457" help="We use it only to send you WhatsApp help and your daily summary." value={f.mobile} onChange={set("mobile")} />
+        <div className="flex items-start gap-3">
+          <input id="terms" type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-px size-[22px] flex-none accent-ink" />
+          <label htmlFor="terms" className="text-sm leading-[1.5] text-ink-2">I agree to the Terms and Privacy Policy.</label>
+        </div>
+        <FormError message={err} />
+        {note && <p role="status" className="m-0 rounded-lg bg-[#d8f3e1] p-3 text-sm font-semibold text-ok">{note}</p>}
+        <button type="submit" disabled={busy} className={btnOutline}>Create my account</button>
+      </form>
+      <p className="m-0 text-[15px] text-ink-2">Already have an account? <Link href="/login" className="font-semibold text-ink">Log in</Link></p>
+    </AuthShell>
   );
 }
