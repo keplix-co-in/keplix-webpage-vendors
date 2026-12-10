@@ -4,6 +4,9 @@ export const ALL_PERMISSIONS = [
   "jobs.create","jobs.edit","jobs.assign","jobs.prices","bills.view","bills.create",
   "bills.cancel","payments.view","payments.record","payments.confirm","udhaar.view",
   "udhaar.manage","money.view",
+  "stock.view","stock.edit","stock.costs","purchases.manage","suppliers.view","suppliers.pay",
+  "expenses.view","expenses.create","cash.close","reports.view","attendance.view","attendance.manage",
+  "appointments.view","appointments.manage",
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 
@@ -13,21 +16,39 @@ export function can(perms: readonly string[] | null | undefined, perm: Permissio
   return need.some((p) => perms.includes(p));
 }
 
-export interface NavItem { href: string; label: string; any: Permission[]; tab?: boolean }
+export type NavGroup = "Work" | "Money" | "Stock" | "Reports" | "Team" | "Garage";
+export const NAV_GROUPS: NavGroup[] = ["Work", "Money", "Stock", "Reports", "Team", "Garage"];
+export interface NavItem { href: string; label: string; any: Permission[]; group: NavGroup; tab?: boolean }
 
 export const NAV: NavItem[] = [
-  { href: "/app/today", label: "Aaj", any: [], tab: true },
-  { href: "/app/jobs", label: "Jobs", any: ["jobs.view_all", "jobs.view_own"], tab: true },
-  { href: "/app/bills", label: "Bills", any: ["bills.view"] },
-  { href: "/app/payments", label: "Paise", any: ["payments.view"], tab: true },
-  { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"] },
-  { href: "/app/customers", label: "Customers", any: ["customers.view"], tab: true },
-  { href: "/app/staff", label: "Staff", any: ["staff.view"] },
-  { href: "/app/settings/garage", label: "Garage", any: ["garage.view"] },
-  { href: "/app/settings/roles", label: "Roles", any: ["roles.manage"] },
-  { href: "/app/audit", label: "Audit log", any: ["audit.view"] },
+  { href: "/app/today", label: "Aaj", any: [], group: "Work", tab: true },
+  { href: "/app/jobs", label: "Jobs", any: ["jobs.view_all", "jobs.view_own"], group: "Work", tab: true },
+  { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work" },
+  { href: "/app/customers", label: "Customers", any: ["customers.view"], group: "Work", tab: true },
+  { href: "/app/bills", label: "Bills", any: ["bills.view"], group: "Money" },
+  { href: "/app/payments", label: "Paise", any: ["payments.view"], group: "Money", tab: true },
+  { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Money" },
+  { href: "/app/expenses", label: "Expenses", any: ["expenses.view"], group: "Money" },
+  { href: "/app/cash", label: "Cash", any: ["cash.close", "expenses.view"], group: "Money" },
+  { href: "/app/daybook", label: "Day book", any: ["expenses.view", "cash.close", "reports.view"], group: "Money" },
+  { href: "/app/parts", label: "Parts", any: ["stock.view"], group: "Stock" },
+  { href: "/app/purchases", label: "Purchases", any: ["purchases.manage", "suppliers.view"], group: "Stock" },
+  { href: "/app/suppliers", label: "Suppliers", any: ["suppliers.view"], group: "Stock" },
+  { href: "/app/valuation", label: "Valuation", any: ["stock.costs"], group: "Stock" },
+  { href: "/app/reports", label: "Reports", any: ["reports.view"], group: "Reports" },
+  { href: "/app/staff", label: "Staff", any: ["staff.view"], group: "Team" },
+  { href: "/app/attendance", label: "Attendance", any: ["attendance.view"], group: "Team" },
+  { href: "/app/settings/garage", label: "Garage", any: ["garage.view"], group: "Garage" },
+  { href: "/app/settings/roles", label: "Roles", any: ["roles.manage"], group: "Garage" },
+  { href: "/app/audit", label: "Audit log", any: ["audit.view"], group: "Garage" },
 ];
 
 export function visibleNav(perms: readonly string[] | null | undefined): NavItem[] {
   return NAV.filter((i) => i.any.length === 0 || can(perms, i.any));
+}
+
+/** Visible nav items bucketed by group, in sidebar order; empty groups are dropped. */
+export function groupedNav(perms: readonly string[] | null | undefined): { group: NavGroup; items: NavItem[] }[] {
+  const v = visibleNav(perms);
+  return NAV_GROUPS.map((group) => ({ group, items: v.filter((i) => i.group === group) })).filter((g) => g.items.length > 0);
 }

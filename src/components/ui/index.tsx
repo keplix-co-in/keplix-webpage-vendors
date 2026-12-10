@@ -56,13 +56,26 @@ export function Phone({ value }: { value: string | null | undefined }) {
 export const STATUS_LABEL: Record<string, string> = {
   received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved",
   in_progress: "In progress", qc: "QC", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled",
-  issued: "Issued", pending: "Pending", confirmed: "Confirmed", rejected: "Rejected",
+  issued: "Issued", unpaid: "Unpaid", partial: "Part paid", paid: "Paid", booked: "Booked", arrived: "Arrived", no_show: "No show", pending: "Pending", confirmed: "Confirmed", rejected: "Rejected",
 };
 export function StatusPill({ status }: { status: string }) {
-  const tone = ["ready", "delivered", "confirmed"].includes(status) ? "bg-green-100 text-ok"
-    : ["cancelled", "rejected"].includes(status) ? "bg-red-100 text-bad"
-    : ["pending", "estimate_sent", "qc"].includes(status) ? "bg-amber-100 text-amber-800" : "bg-orange-100 text-accent-dark";
+  const tone = ["ready", "delivered", "confirmed", "paid", "arrived"].includes(status) ? "bg-green-100 text-ok"
+    : ["cancelled", "rejected", "no_show"].includes(status) ? "bg-red-100 text-bad"
+    : ["pending", "estimate_sent", "qc", "partial", "unpaid"].includes(status) ? "bg-amber-100 text-amber-800" : "bg-orange-100 text-accent-dark";
   return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{STATUS_LABEL[status] ?? status}</span>;
+}
+
+/** Tax rows for a bill: CGST + SGST when the split is present and non-zero, else a single Tax row. */
+export function TaxRows({ taxPaise, cgstPaise, sgstPaise }: { taxPaise?: number | null; cgstPaise?: number | null; sgstPaise?: number | null }) {
+  if ((cgstPaise ?? 0) > 0 || (sgstPaise ?? 0) > 0) {
+    return (
+      <>
+        <div className="flex justify-between"><dt>CGST</dt><dd><Money paise={cgstPaise} /></dd></div>
+        <div className="flex justify-between"><dt>SGST</dt><dd><Money paise={sgstPaise} /></dd></div>
+      </>
+    );
+  }
+  return <div className="flex justify-between"><dt>Tax</dt><dd><Money paise={taxPaise} /></dd></div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

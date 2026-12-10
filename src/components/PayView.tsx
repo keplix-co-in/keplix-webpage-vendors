@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { Button, Card, ErrorNote, Field, Input, Loading, Money, PlateChip } from "@/components/ui";
+import { Button, Card, ErrorNote, Field, Input, Loading, Money, PlateChip, TaxRows } from "@/components/ui";
 
 export function validUtr(v: string) { return /^\d{12}$/.test(v); }
 
@@ -29,6 +29,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         <ul className="divide-y divide-line text-sm">
           {b.lines.map((l, i) => <li key={i} className="flex justify-between py-2"><span>{l.name} × {l.qty}</span><Money paise={l.totalPaise} /></li>)}
         </ul>
+        {((b.cgstPaise ?? 0) > 0 || (b.sgstPaise ?? 0) > 0) && <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm"><TaxRows taxPaise={b.taxPaise} cgstPaise={b.cgstPaise} sgstPaise={b.sgstPaise} /></dl>}
         <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold"><span>Total</span><Money paise={b.totalPaise} /></div>
         <div className="flex justify-between text-sm text-muted"><span>Paid</span><Money paise={b.paidPaise} /></div>
         <div className="flex justify-between text-lg font-bold"><span>To pay</span><Money paise={due} /></div>

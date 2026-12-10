@@ -1,0 +1,79 @@
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { vi } from "vitest";
+import type { ReactNode } from "react";
+
+vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+const perms = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useMe: () => ({ data: { permissions: perms.list } }) }));
+const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), partsReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
+vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
+
+import Parts from "@/app/app/parts/page";
+import Purchases from "@/app/app/purchases/page";
+import Suppliers from "@/app/app/suppliers/page";
+import PartsReport from "@/app/app/reports/parts/page";
+import { TaxRows } from "@/components/ui";
+import { groupedNav } from "@/lib/permissions";
+
+const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+const mechanic = ["stock.view", "appointments.view", "attendance.view", "jobs.view_own"];
+
+describe("cost-stripped responses (mechanic: no stock.costs)", () => {
+  beforeEach(() => { perms.list = mechanic; });
+  it("parts list shows stock and sell price but no buy price and does not crash", async () => {
+    mocks.parts.mockResolvedValue([{ id: "p1", name: "Brake pad", unit: "set", gstRate: 28, sellPaise: 120000, reorderLevel: 2, active: true, onHand: 1, low: true, negative: false }]);
+    wrap(<Parts />);
+    expect(await screen.findByText("Brake pad")).toBeInTheDocument();
+    expect(screen.getByText("₹1,200")).toBeInTheDocument();
+    expect(screen.queryByText(/Buy/)).not.toBeInTheDocument();
+    expect(screen.getByText("Low")).toBeInTheDocument();
+    expect(screen.queryByText("+ New part")).not.toBeInTheDocument();
+  });
+  it("purchases and suppliers without amounts show a dash", async () => {
+    perms.list = ["suppliers.view"];
+    mocks.purchases.mockResolvedValue([{ id: "pb1", supplierId: "s1", billNo: "22", billDate: "2026-12-09T00:00:00.000Z", status: "unpaid", supplier: { id: "s1", name: "Auto Spares" } }]);
+    mocks.suppliers.mockResolvedValue([{ id: "s1", name: "Auto Spares", active: true }]);
+    const a = wrap(<Purchases />);
+    expect(await screen.findByText("Auto Spares")).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    a.unmount();
+    wrap(<Suppliers />);
+    expect(await screen.findByText("Auto Spares")).toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(2);
+  });
+  it("parts report hides cost and margin when absent", async () => {
+    mocks.partsReport.mockResolvedValue({ from: "a", to: "b", parts: [{ partId: "p1", name: "Brake pad", unit: "set", qty: 2, revenuePaise: 240000 }], revenuePaise: 240000 });
+    wrap(<PartsReport />);
+    expect(await screen.findByText("Brake pad")).toBeInTheDocument();
+    expect(screen.queryByText("Margin")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cost")).not.toBeInTheDocument();
+  });
+});
+describe("bill tax rows", () => {
+  it("shows CGST and SGST when the split is non-zero", () => {
+    render(<dl><TaxRows taxPaise={361} cgstPaise={180} sgstPaise={181} /></dl>);
+    expect(screen.getByText("CGST")).toBeInTheDocument(); expect(screen.getByText("SGST")).toBeInTheDocument();
+    expect(screen.getByText("₹1.80")).toBeInTheDocument(); expect(screen.queryByText("Tax")).not.toBeInTheDocument();
+  });
+  it("falls back to one Tax row for zero or absent split", () => {
+    const { rerender } = render(<dl><TaxRows taxPaise={0} cgstPaise={0} sgstPaise={0} /></dl>);
+    expect(screen.getByText("Tax")).toBeInTheDocument(); expect(screen.queryByText("CGST")).not.toBeInTheDocument();
+    rerender(<dl><TaxRows taxPaise={undefined} /></dl>);
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+});
+describe("sidebar groups", () => {
+  it("groups items by Work/Money/Stock/Reports/Team and hides what the role lacks", () => {
+    const g = groupedNav(["jobs.view_all", "appointments.view", "expenses.view", "stock.view", "stock.costs", "suppliers.view", "reports.view", "attendance.view"]);
+    expect(g.map((x) => x.group)).toEqual(["Work", "Money", "Stock", "Reports", "Team"]);
+    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Expenses", "Cash", "Day book"]);
+    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Parts", "Purchases", "Suppliers", "Valuation"]);
+  });
+  it("mechanic sees appointments, parts and attendance but no money or reports", () => {
+    const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));
+    expect(labels).toEqual(expect.arrayContaining(["Aaj", "Jobs", "Appointments", "Parts", "Attendance"]));
+    for (const hidden of ["Expenses", "Cash", "Purchases", "Suppliers", "Valuation", "Reports"]) expect(labels).not.toContain(hidden);
+  });
+});

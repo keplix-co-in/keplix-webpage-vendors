@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PayMethod } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { rupeesToPaise, formatPaise } from "@/lib/money";
-import { Button, Card, ErrorNote, Field, Input, Loading, Money, PageHeader, Select, StatusPill } from "@/components/ui";
+import { Button, Card, ErrorNote, Field, Input, Loading, Money, PageHeader, Select, StatusPill, TaxRows } from "@/components/ui";
 
 export default function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -33,10 +33,10 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
       </PageHeader>
       <Card className="mb-4">
         <div className="mb-2 text-sm">{b.customer ? <Link className="underline" href={`/app/customers/${b.customer.id}`}>{b.customer.name}</Link> : "—"}</div>
-        <ul className="divide-y divide-line text-sm">{b.lines?.map((l, i) => <li key={i} className="flex justify-between py-2"><span>{l.name} × {l.qty}</span><Money paise={l.totalPaise} /></li>)}</ul>
+        <ul className="divide-y divide-line text-sm">{b.lines?.map((l, i) => <li key={i} className="flex justify-between py-2"><span>{l.name} × {l.qty}{(l.gstRate ?? 0) > 0 && <span className="text-xs text-muted"> · GST {l.gstRate}%</span>}</span><Money paise={l.totalPaise} /></li>)}</ul>
         <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
           <div className="flex justify-between"><dt>Subtotal</dt><dd><Money paise={b.subtotalPaise} /></dd></div>
-          <div className="flex justify-between"><dt>Tax</dt><dd><Money paise={b.taxPaise} /></dd></div>
+          <TaxRows taxPaise={b.taxPaise} cgstPaise={b.cgstPaise} sgstPaise={b.sgstPaise} />
           <div className="flex justify-between font-bold"><dt>Total</dt><dd><Money paise={b.totalPaise} /></dd></div>
           <div className="flex justify-between"><dt>Paid</dt><dd><Money paise={b.paidPaise} /></dd></div>
           <div className="flex justify-between font-bold text-accent-dark"><dt>Balance</dt><dd><Money paise={bal} /></dd></div>

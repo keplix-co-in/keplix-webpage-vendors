@@ -47,13 +47,13 @@ export interface JobSummary {
   /** Membership id + user name; null when unassigned. Present on list and detail. */
   assignedTo?: { id: string; name: string } | null; estimatePaise?: number;
 }
-export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean }
+export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number }
 export interface JobEvent { id: string; type: string; payload?: Record<string, unknown>; actorMembershipId?: string | null; createdAt: string }
 export interface Job extends JobSummary {
   lines?: JobLine[]; events?: JobEvent[]; odometerKm?: number | null; notes?: string | null;
   bill?: { id: string; number: number; status: string } | null;
 }
-export interface BillLine { id?: string; kind: string; name: string; qty: number; unitPaise?: number | null; totalPaise?: number | null }
+export interface BillLine { id?: string; kind: string; name: string; qty: number; unitPaise?: number | null; totalPaise?: number | null; gstRate?: number; taxPaise?: number | null; partId?: string | null }
 export interface Payment {
   id: string; billId: string; method: PayMethod; amountPaise: number; utr?: string | null;
   status: "pending"|"confirmed"|"rejected"; createdAt?: string;
@@ -66,6 +66,8 @@ export interface Bill {
   /** List only: plate of the job vehicle (null when the bill has no job). */
   vehicle?: { plate: string } | null;
   subtotalPaise: number; taxPaise: number; totalPaise: number; paidPaise: number; balancePaise: number;
+  /** Equal split of taxPaise (odd paisa to SGST). Absent on very old payloads: treat as 0. */
+  cgstPaise?: number; sgstPaise?: number;
   issuedAt?: string; cancelReason?: string | null; lines?: BillLine[]; payments?: Payment[]; payUrl?: string;
 }
 export interface UdhaarBill { id: string; number: number; totalPaise: number; paidPaise: number; balancePaise: number; issuedAt: string }
@@ -84,12 +86,100 @@ export interface PublicBill {
   garage: { name: string; phone?: string; city?: string };
   bill: {
     id: string; number: number; status: string; issuedAt: string; subtotalPaise: number; taxPaise: number;
-    totalPaise: number; paidPaise: number; balancePaise: number; lines: BillLine[];
+    totalPaise: number; paidPaise: number; balancePaise: number; lines: BillLine[]; cgstPaise?: number; sgstPaise?: number;
   };
   customerName: string;
   vehicle: { plate: string; make?: string | null; model?: string | null } | null;
   upiUri: string | null;
   upiAmountPaise: number | null;
+}
+
+// ---------------------------------------------------------------- Phase 2: stock, purchasing, money, appointments, reports, attendance
+/** buyPaise is absent without stock.costs (cost-stripped response). Quantities are JSON numbers (up to 3 decimals). */
+export interface Part {
+  id: string; name: string; partNo?: string | null; brand?: string | null; unit: string; hsn?: string | null;
+  gstRate: number; buyPaise?: number; sellPaise: number; reorderLevel: number; rack?: string | null; active: boolean;
+  onHand: number; low: boolean; negative: boolean;
+}
+export type PartInput = Partial<{
+  name: string; partNo: string | null; brand: string | null; unit: string; hsn: string | null; gstRate: number;
+  buyPaise: number; sellPaise: number; reorderLevel: number; rack: string | null; active: boolean; openingQty: number;
+}>;
+export interface StockMovement {
+  id: string; partId: string; type: "in"|"out"|"adjust"|"return"; qty: number; refType: "purchase"|"job"|"bill"|"count"|"manual";
+  refId?: string | null; balanceAfter: number; negative: boolean; note?: string | null; actorMembershipId?: string | null; createdAt: string;
+  part?: { name: string };
+}
+export interface PartDetail { part: Part; movements: StockMovement[] }
+export interface Valuation {
+  parts: { id: string; name: string; unit: string; onHand: number; buyPaise: number; valuePaise: number }[];
+  totalValuePaise: number; negativeCount: number;
+}
+export type PayMode = "cash"|"upi"|"bank"|"cheque";
+/** payablePaise is absent without stock.costs. */
+export interface Supplier { id: string; name: string; phone?: string | null; gstin?: string | null; creditDays?: number | null; active: boolean; payablePaise?: number }
+export interface PurchaseLine { id: string; partId: string; qty: number; ratePaise?: number; gstRate: number; totalPaise?: number; part?: { id: string; name: string; unit: string } }
+/** Every *Paise key is absent without stock.costs. */
+export interface PurchaseBill {
+  id: string; supplierId: string; billNo: string; billDate: string; totalPaise?: number; paidPaise?: number;
+  status: "unpaid"|"partial"|"paid"; supplier?: { id: string; name: string }; lines?: PurchaseLine[]; payments?: SupplierPayment[];
+}
+export interface SupplierPayment { id: string; supplierId: string; purchaseBillId?: string | null; amountPaise?: number; mode: PayMode; ref?: string | null; createdAt: string }
+export interface LedgerEntry { at: string; type: "bill"|"payment"; id: string; label: string; debitPaise?: number; creditPaise?: number; balancePaise?: number }
+export interface SupplierDetail {
+  supplier: Supplier; billedPaise?: number; paidPaise?: number; payablePaise?: number;
+  bills: PurchaseBill[]; payments: SupplierPayment[]; ledger: LedgerEntry[];
+}
+export interface PurchaseInput {
+  supplierId: string; billNo: string; billDate: string;
+  lines: { partId: string; qty: number; ratePaise: number; gstRate?: number }[];
+  paidPaise?: number; paidMode?: PayMode; paidRef?: string;
+}
+export type PaidFrom = "cash"|"bank"|"upi"|"owner";
+export interface ExpenseCategory { id: string; name: string; active?: boolean }
+export interface Expense { id: string; categoryId: string; category?: { id: string; name: string }; amountPaise: number; paidFrom: PaidFrom; paidTo?: string | null; note?: string | null; date: string }
+export interface ExpenseList { expenses: Expense[]; totalPaise: number }
+export interface DailyClosing { id?: string; date: string; openingPaise: number; expectedPaise: number; countedPaise: number; differencePaise: number; note?: string | null; closedById?: string | null }
+export interface CashMovement { at: string; type: "payment_in"|"expense"|"supplier_payment"; id: string; label: string; amountPaise: number }
+export interface CashDay { date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; expectedPaise: number; closing: DailyClosing | null; movements: CashMovement[] }
+export interface CashBook { month: string; closings: DailyClosing[] }
+/** Purchase and supplier-payment amounts are absent without stock.costs. */
+export interface DayBook {
+  date: string;
+  bills: { id: string; number: number; status: string; totalPaise?: number; customer?: { name: string } | null }[];
+  payments: { id: string; billId: string; method: string; amountPaise?: number; status: string; createdAt: string }[];
+  expenses: (Expense & { category?: { name: string } })[];
+  purchases: { id: string; billNo: string; totalPaise?: number; paidPaise?: number; supplier?: { name: string } }[];
+  supplierPayments: { id: string; supplierId: string; mode: string; amountPaise?: number; createdAt: string }[];
+  stockMovements: StockMovement[];
+}
+export type ApptStatus = "booked"|"confirmed"|"arrived"|"no_show"|"cancelled";
+export interface Appointment {
+  id: string; customerId?: string; customer?: { id: string; name: string; phone?: string | null }; vehicleId?: string | null;
+  vehicle?: { id: string; plate: string; make?: string | null; model?: string | null } | null;
+  serviceNote: string; startsAt: string; status: ApptStatus; cancelReason?: string | null; jobId?: string | null;
+}
+export interface SalesReport {
+  from: string; to: string; billedPaise: number; collectedPaise: number; jobs: number; billCount: number; avgBillPaise: number;
+  labourPaise: number; partsPaise: number; byMode: { method: string; amountPaise: number }[];
+  perDay: { date: string; billedPaise: number; collectedPaise: number; bills: number }[];
+}
+export interface AgeingReport {
+  buckets: { key: "0-15"|"16-30"|"31-60"|"60+"; label: string; customers: number; totalPaise: number }[];
+  customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; oldestIssuedAt: string; ageDays: number; bucket: string; billCount: number }[];
+  totalPaise: number;
+}
+/** costPaise / marginPaise (rows and totals) are absent without stock.costs. */
+export interface PartsReport {
+  from: string; to: string;
+  parts: { partId: string; name: string; unit: string; qty: number; revenuePaise: number; costPaise?: number; marginPaise?: number }[];
+  revenuePaise: number; costPaise?: number; marginPaise?: number;
+}
+export interface ExpenseReport { from: string; to: string; categories: { categoryId: string; name: string; amountPaise: number; count: number }[]; totalPaise: number }
+export type AttStatus = "present"|"absent"|"half"|"leave"|"weekoff";
+export interface AttendanceRegister {
+  month: string; staff: { membershipId: string; name: string; role: string }[];
+  entries: { membershipId: string; date: string; status: AttStatus }[]; summary: Record<string, Partial<Record<AttStatus, number>>>;
 }
 export interface InvitePreview { garageName: string; staffName: string; roleName: string }
 export interface InviteResult { url: string; whatsappText: string; expiresInHours: number }
@@ -141,8 +231,8 @@ export const api = {
   job: (id: string) => request<{ job: Job }>(`/jobs/${id}`).then((r) => r.job),
   createJob: (b: { customerId?: string; newCustomer?: { name: string; phone: string }; vehicleId?: string; newVehicle?: { plate: string; make?: string; model?: string }; complaint: string; odometerKm?: number }) => request<{ job: Job }>("/jobs", { method: "POST", body: body(b) }).then((r) => r.job),
   updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
-  addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),
-  updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
+  addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number; partId?: string; gstRate?: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),
+  updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string; gstRate: number; partId: string | null }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
   deleteLine: (id: string, lineId: string) => request<null>(`/jobs/${id}/lines/${lineId}`, { method: "DELETE" }),
   assign: (id: string, membershipId: string | null) => request<{ job: Job }>(`/jobs/${id}/assign`, { method: "POST", body: body({ membershipId }) }).then((r) => r.job),
   makeBill: (id: string) => request<{ bill: Bill; created: boolean }>(`/jobs/${id}/bill`, { method: "POST" }),
@@ -158,5 +248,39 @@ export const api = {
   submitUtr: (billId: string, sig: string, utr: string) => request<{ payment: { id: string; status: "pending"; amountPaise: number; utr: string } }>(`/pay/${billId}/utr${qs({ s: sig })}`, { method: "POST", body: body({ utr }), auth: false }).then((r) => r.payment),
   udhaar: () => request<UdhaarResult>("/udhaar"),
   today: () => request<Today>("/today"),
+  // Phase 2
+  parts: (p: { q?: string; low?: string } = {}) => request<{ parts: Part[] }>(`/parts${qs(p)}`).then((r) => r.parts),
+  part: (id: string) => request<PartDetail>(`/parts/${id}`),
+  createPart: (b: PartInput) => request<{ part: Part }>("/parts", { method: "POST", body: body(b) }).then((r) => r.part),
+  updatePart: (id: string, b: Omit<PartInput, "openingQty">) => request<{ part: Part }>(`/parts/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.part),
+  adjustPart: (id: string, b: { qty: number; note: string }) => request<{ part: Part; movement: StockMovement }>(`/parts/${id}/adjust`, { method: "POST", body: body(b) }),
+  valuation: () => request<Valuation>("/stock/valuation"),
+  suppliers: () => request<{ suppliers: Supplier[] }>("/suppliers").then((r) => r.suppliers),
+  supplier: (id: string) => request<SupplierDetail>(`/suppliers/${id}`),
+  addSupplier: (b: { name: string; phone?: string; gstin?: string; creditDays?: number }) => request<{ supplier: Supplier }>("/suppliers", { method: "POST", body: body(b) }).then((r) => r.supplier),
+  updateSupplier: (id: string, b: Partial<{ name: string; phone: string | null; gstin: string | null; creditDays: number | null; active: boolean }>) => request<{ supplier: Supplier }>(`/suppliers/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.supplier),
+  paySupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; purchaseBillId?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
+  purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
+  purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
+  createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
+  expenseCategories: () => request<{ categories: ExpenseCategory[] }>("/expense-categories").then((r) => r.categories),
+  addExpenseCategory: (name: string) => request<{ category: ExpenseCategory }>("/expense-categories", { method: "POST", body: body({ name }) }).then((r) => r.category),
+  expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
+  addExpense: (b: { categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string; date?: string }) => request<{ expense: Expense }>("/expenses", { method: "POST", body: body(b) }).then((r) => r.expense),
+  deleteExpense: (id: string) => request<null>(`/expenses/${id}`, { method: "DELETE" }),
+  cashDay: (date?: string) => request<CashDay>(`/cash/day${qs({ date })}`),
+  closeCash: (b: { date?: string; countedPaise: number; note?: string }) => request<{ closing: DailyClosing }>("/cash/close", { method: "POST", body: body(b) }).then((r) => r.closing),
+  cashBook: (month?: string) => request<CashBook>(`/cash/book${qs({ month })}`),
+  daybook: (date?: string) => request<DayBook>(`/daybook${qs({ date })}`),
+  appointments: (p: { from?: string; to?: string; status?: string } = {}) => request<{ appointments: Appointment[] }>(`/appointments${qs(p)}`).then((r) => r.appointments),
+  addAppointment: (b: { customerId: string; vehicleId?: string; serviceNote: string; startsAt: string }) => request<{ appointment: Appointment }>("/appointments", { method: "POST", body: body(b) }).then((r) => r.appointment),
+  updateAppointment: (id: string, b: Partial<{ vehicleId: string | null; serviceNote: string; startsAt: string; status: "booked"|"confirmed"|"no_show"|"cancelled"; cancelReason: string | null }>) => request<{ appointment: Appointment }>(`/appointments/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.appointment),
+  arriveAppointment: (id: string, b: { vehicleId?: string; newVehicle?: { plate: string; make?: string; model?: string }; odometerKm?: number; assignedToId?: string } = {}) => request<{ job: Job; appointment: Appointment }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }),
+  salesReport: (p: { from?: string; to?: string } = {}) => request<SalesReport>(`/reports/sales${qs(p)}`),
+  ageingReport: () => request<AgeingReport>("/reports/udhaar-ageing"),
+  partsReport: (p: { from?: string; to?: string } = {}) => request<PartsReport>(`/reports/parts${qs(p)}`),
+  expenseReport: (p: { from?: string; to?: string } = {}) => request<ExpenseReport>(`/reports/expenses${qs(p)}`),
+  attendance: (month?: string) => request<AttendanceRegister>(`/attendance${qs({ month })}`),
+  setAttendance: (b: { membershipId: string; date: string; status: AttStatus }) => request<{ attendance: { membershipId: string; date: string; status: AttStatus } }>("/attendance", { method: "PUT", body: body(b) }).then((r) => r.attendance),
   audit: () => request<{ logs: AuditEntry[] }>("/audit").then((r) => r.logs),
 };

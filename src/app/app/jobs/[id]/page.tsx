@@ -8,6 +8,7 @@ import { useCan } from "@/hooks/useMe";
 import { Button, Card, ErrorNote, Field, Input, Loading, Money, PageHeader, PlateChip, Phone, Select, StatusPill } from "@/components/ui";
 import { NEXT } from "@/lib/jobs";
 import { rupeesToPaise } from "@/lib/money";
+import { StockPicker } from "@/components/StockPicker";
 
 export default function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -20,10 +21,10 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   const bill = useMutation({ mutationFn: () => api.makeBill(id), onSuccess: (r) => router.push(`/app/bills/${r.bill.id}`) });
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
   const approve = useMutation({ mutationFn: (v: { l: string; a: boolean }) => api.updateLine(id, v.l, { approved: v.a }), onSuccess: refresh });
-  const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "" });
+  const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", gst: "", partId: "" });
   const add = useMutation({
-    mutationFn: () => api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise: rupeesToPaise(line.price) ?? 0 }),
-    onSuccess: () => { setLine({ ...line, name: "", price: "" }); refresh(); },
+    mutationFn: () => api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise: rupeesToPaise(line.price) ?? 0, gstRate: Number(line.gst) || 0, ...(line.partId ? { partId: line.partId } : {}) }),
+    onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
   if (q.isLoading) return <Loading />;
@@ -69,7 +70,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
             {lines.map((l) => (
               <li key={l.id} className="flex items-center gap-2 py-2">
                 <input type="checkbox" aria-label={`Approved: ${l.name}`} checked={l.approved} disabled={!can("jobs.prices")} onChange={(e) => approve.mutate({ l: l.id, a: e.target.checked })} />
-                <span className="flex-1">{l.name} <span className="text-xs text-muted">({l.kind}) × {l.qty}</span></span>
+                <span className="flex-1">{l.name} <span className="text-xs text-muted">({l.kind}) × {l.qty}{(l.gstRate ?? 0) > 0 ? ` · GST ${l.gstRate}%` : ""}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs underline">Stock</Link>}</span>
                 <Money paise={l.totalPaise} />
                 {can("jobs.prices") && <button aria-label={`Remove ${l.name}`} onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }} className="text-bad">×</button>}
               </li>
@@ -77,12 +78,14 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           </ul>
           <div className="mt-2 flex justify-between border-t border-line pt-2 font-bold"><span>Approved total</span><Money paise={total} /></div>
           {can("jobs.prices") && (
-            <form className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-              <Select aria-label="Kind" value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part" })}><option value="labour">Labour</option><option value="part">Part</option></Select>
+            <form className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-6" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+              {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
+              <Select aria-label="Kind" value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="labour">Labour</option><option value="part">Part</option></Select>
               <Input aria-label="Name" required placeholder="Item" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className="md:col-span-2" />
               <Input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} />
               <Input aria-label="Price in rupees" required inputMode="decimal" placeholder="₹" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} />
-              <Button type="submit" disabled={add.isPending} className="col-span-2 md:col-span-5">Add line</Button>
+              <Input aria-label="GST percent" type="number" min="0" max="100" step="any" placeholder="GST %" value={line.gst} onChange={(e) => setLine({ ...line, gst: e.target.value })} />
+              <Button type="submit" disabled={add.isPending} className="col-span-2 md:col-span-6">Add line</Button>
             </form>
           )}
         </Card>
