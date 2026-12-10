@@ -62,9 +62,9 @@ function Jobs() {
 
   if (!allowed) return <Page><NoAccess need="See all jobs" role={me?.role.name} person={me?.user.name} /></Page>;
 
-  const cutoff = Date.now() - (range === "today" ? 0 : 7 * 86_400_000);
   const todayStr = todayIST();
-  const inRange = (j: JobSummary) => j.status !== "delivered" || (range === "today" ? !!j.createdAt && j.createdAt.slice(0, 10) >= todayStr : !j.createdAt || new Date(j.createdAt).getTime() >= cutoff);
+  const weekAgo = new Date(new Date(`${todayStr}T00:00:00Z`).getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
+  const inRange = (j: JobSummary) => j.status !== "delivered" || (range === "today" ? !!j.createdAt && j.createdAt.slice(0, 10) >= todayStr : !j.createdAt || j.createdAt.slice(0, 10) >= weekAgo);
   let jobs = all.filter((j) => (mech === "All" ? true : mech === "Not given" ? !j.assignedTo : j.assignedTo?.name === mech));
   if (statusParam) jobs = jobs.filter((j) => j.status === statusParam);
 
