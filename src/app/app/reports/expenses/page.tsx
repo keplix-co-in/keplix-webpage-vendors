@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { ExpenseMonth } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
 import { daysInMonth, monthIST, shiftMonth } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
@@ -19,23 +20,19 @@ export default function ExpenseReport() {
   const can = useCan(); const me = useMe();
   const [month, setMonth] = useState(monthIST());
   const months = [shiftMonth(month, -2), shiftMonth(month, -1), month];
-  const on = can("reports.view");
-  const exp = [useQuery({ queryKey: ["report", "exp", months[0]], queryFn: () => api.expenseReport(range(months[0])), enabled: on }),
-    useQuery({ queryKey: ["report", "exp", months[1]], queryFn: () => api.expenseReport(range(months[1])), enabled: on }),
-    useQuery({ queryKey: ["report", "exp", months[2]], queryFn: () => api.expenseReport(range(months[2])), enabled: on })];
-  const sales = [useQuery({ queryKey: ["report", "sales", range(months[0])], queryFn: () => api.salesReport(range(months[0])), enabled: on }),
-    useQuery({ queryKey: ["report", "sales", range(months[1])], queryFn: () => api.salesReport(range(months[1])), enabled: on }),
-    useQuery({ queryKey: ["report", "sales", range(months[2])], queryFn: () => api.salesReport(range(months[2])), enabled: on })];
+    const on = can("reports.view");
+  const q = useQuery({ queryKey: ["report", "exp3", month], queryFn: () => api.expenseReport(range(month)) as Promise<Awaited<ReturnType<typeof api.expenseReport>> & { months: ExpenseMonth[] }>, enabled: on });
   if (!on) return <NoAccess need="Expense report" person={me.data?.user.name} role={me.data?.role.name} />;
-  const loading = exp.some((e) => e.isLoading);
-  const err = exp.find((e) => e.error)?.error;
-  const d = exp.map((e) => e.data);
-  const ready = d.every(Boolean);
-  const cats = ready ? Array.from(new Map(d.flatMap((r) => r!.categories.map((c) => [c.categoryId, c.name] as const)))).map(([id, name]) => ({ id, name, v: d.map((r) => r!.categories.find((c) => c.categoryId === id)?.amountPaise ?? 0) })).sort((a, b) => b.v[2] - a.v[2]) : [];
-  const tot = d.map((r) => r?.totalPaise ?? 0);
+  const loading = q.isLoading;
+  const err = q.error;
+  const ms = q.data?.months;
+  const ready = !!ms && ms.length === 3;
+  const cats = ready ? Array.from(new Map(ms.flatMap((m) => m.categories.map((c) => [c.categoryId, c.name] as const)))).map(([id, name]) => ({ id, name, v: ms.map((m) => m.categories.find((c) => c.categoryId === id)?.amountPaise ?? 0) })).sort((a, b) => b.v[2]! - a.v[2]!) : [];
+  const tot = ms?.map((m) => m.totalPaise) ?? [0, 0, 0];
   const maxV = Math.max(1, ...cats.flatMap((c) => c.v));
   const biggest = cats[0];
-  const salesBefore = sales.map((s) => (s.data ? s.data.labourPaise + s.data.partsPaise : null));
+  const salesBefore = ms?.map((m) => m.salesBeforeGstPaise) ?? [0, 0, 0];
+  const exp = [q];
   return (
     <div className="flex flex-col gap-6">
       <ReportHead title="Expense report" subtitle={`What the garage spent in ${MONTH(month)}, kind by kind, against the last 3 months.`}
@@ -46,13 +43,13 @@ export default function ExpenseReport() {
         </div>
       </ReportHead>
       {loading && <Loading />}
-      {err && <ErrorState what="the expense report" error={err} onRetry={() => exp.forEach((e) => e.refetch())} />}
+      {err && <ErrorState what="the expense report" error={err} onRetry={() => q.refetch()} />}
       {ready && tot[2] === 0 && tot[1] === 0 && tot[0] === 0 && <EmptyState title="No expenses in these months" body="Add an expense on the Expenses page and it shows up here." />}
       {ready && tot.some((t) => t > 0) && (
         <>
           <RTiles>
             <RTile k={`Spent in ${MONTH(month)}`} v={formatPaise(tot[2])} note={`${change(tot[2], tot[1])} vs ${SHORT(months[1])}`} tone="bad" />
-            {salesBefore[2] ? <RTile k="Share of sales" v={pct(tot[2], salesBefore[2])} note="before GST" /> : null}
+            {salesBefore[2]! > 0 ? <RTile k="Share of sales" v={pct(tot[2], salesBefore[2])} note="before GST" /> : null}
             {biggest && biggest.v[2] > 0 && <RTile k="Biggest kind" v={biggest.name} note={`${formatPaise(biggest.v[2])} (${pct(biggest.v[2], tot[2])})`} />}
             <RTile k="3-month average" v={formatPaise(Math.round((tot[0] + tot[1] + tot[2]) / 3))} note={`${SHORT(months[0])} to ${SHORT(months[2])}`} />
           </RTiles>
@@ -77,12 +74,14 @@ export default function ExpenseReport() {
               <div className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr_1fr_130px] gap-2.5 px-2.5 text-[15px] font-bold"><span>All expenses</span>{tot.map((t, i) => <span key={i} className="text-right tabular-nums">{formatPaise(t)}</span>)}<span className="text-right">{change(tot[2], tot[1])}</span></div>
               <span className="text-[13px] text-muted">Add or fix an expense on the <Link href="/app/expenses" className="underline">Expenses page</Link>. Daily cash expenses also appear in <Link href="/app/daybook" className="underline">Day book</Link>.</span>
             </RSection>
-            {salesBefore.every((s) => s != null) && (
+            {salesBefore.some((v) => v > 0) && (
               <RSection id="es-h" title="Expenses as a share of sales">
                 <DataTable label="Share of sales" min={480} rows={months.map((m, i) => ({ m, sales: salesBefore[i]!, exp: tot[i] }))} rowKey={(x) => x.m} cols={[
                   { header: "Month", cell: (x) => MONTH(x.m) }, { header: "Sales before GST", right: true, cell: (x) => formatPaise(x.sales) },
-                  { header: "Expenses", right: true, cell: (x) => formatPaise(x.exp) }, { header: "Share", right: true, cell: (x) => <b>{pct(x.exp, x.sales)}</b> },
+                  { header: "Expenses", right: true, cell: (x) => formatPaise(x.exp) },
+                  { header: "Share", w: "minmax(0,1fr)", cell: (x) => <span className="flex items-center gap-2"><span className="h-2.5 flex-1 rounded-full bg-chip"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, Math.round((x.exp / Math.max(1, x.sales)) * 100 / 30 * 100))}%`, background: x.m === month ? "#c2410c" : "#b3ab9e" }} /></span><b className="w-12 text-right tabular-nums">{pct(x.exp, x.sales)}</b></span> },
                 ]} />
+                {salesBefore[2]! > 0 && tot[2]! > 0 && <span className="text-[13px] text-muted">Roughly 1 rupee in every {Math.max(1, Math.round(salesBefore[2]! / tot[2]!))} you bill goes out as expense.</span>}
               </RSection>
             )}
           </div>

@@ -15,7 +15,7 @@ describe("can()", () => {
   });
 });
 describe("visibleNav", () => {
-  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers"]); });
+  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers", "Voice notes"]); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
     expect(l).toContain("Bills"); expect(l).toContain("Audit log");

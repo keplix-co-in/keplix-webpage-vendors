@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
-import { fmtDate, monthIST } from "@/lib/dates";
+import { fmtDate, fmtQty, monthIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { Chip, DataTable, EmptyState, ErrorState, Input, LinkButton, Loading, NoAccess, PageHeader, StatTile, TileGrid, ViewOnly } from "@/components/ui";
 
@@ -22,6 +22,12 @@ export default function Purchases() {
   const canBuy = can("stock.costs");
   const month = monthIST();
   const thisMonth = all.filter((b) => b.billDate.startsWith(month));
+  const monthName = new Date(`${month}-01T00:00:00+05:30`).toLocaleDateString("en-IN", { month: "long" });
+  const pbNo = (b: (typeof all)[number]) => (b.entryNo ? `PB-${String(b.entryNo).padStart(4, "0")}` : b.billNo);
+  const nos = thisMonth.filter((b) => b.entryNo).map((b) => b.entryNo as number);
+  const owedBy = new Map<string, number>();
+  for (const b of all) { const o = (b.totalPaise ?? 0) - (b.paidPaise ?? 0); if (o > 0 && b.supplier) owedBy.set(b.supplier.name, (owedBy.get(b.supplier.name) ?? 0) + o); }
+  const topOwed = [...owedBy.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n, v]) => `${n.split(" ")[0]} ${formatPaise(v)}`).join(" · ");
   const owe = all.reduce((s, b) => s + ((b.totalPaise ?? 0) - (b.paidPaise ?? 0)), 0);
   const t = term.trim().toLowerCase();
   const shown = all.filter((b) => (tab === "all" || b.status === tab) && (!t || b.billNo.toLowerCase().includes(t) || (b.supplier?.name ?? "").toLowerCase().includes(t)));
@@ -29,6 +35,7 @@ export default function Purchases() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Purchases" subtitle="Every bill from your suppliers. See what came in and what you still owe.">
         {!can("purchases.manage") && <ViewOnly />}
+        {can("purchases.manage") && <LinkButton href="/app/purchases/orders" variant="ghost">Purchase orders</LinkButton>}
         {can("purchases.manage") && <LinkButton href="/app/purchases/new">Add purchase bill</LinkButton>}
       </PageHeader>
       {q.isLoading && <Loading />}
@@ -37,9 +44,10 @@ export default function Purchases() {
       {all.length > 0 && (
         <>
           <TileGrid>
-            <StatTile label="Bills this month" value={thisMonth.length} note="Supplier bills entered" />
-            {canBuy && <StatTile label="Bought this month" value={formatPaise(thisMonth.reduce((s, b) => s + (b.totalPaise ?? 0), 0))} note="Before returns" />}
-            {canBuy && <StatTile label="Still to pay" value={formatPaise(owe)} note="Across all suppliers" tone={owe ? "owed" : "in"} />}
+            <StatTile label={`Bills in ${monthName}`} value={thisMonth.length} note={nos.length ? `PB-${String(Math.min(...nos)).padStart(4, "0")} to PB-${String(Math.max(...nos)).padStart(4, "0")}` : "Supplier bills entered"} />
+            <StatTile label="Items bought" value={fmtQty(thisMonth.reduce((s, b) => s + (b.itemQty ?? 0), 0))} note="Parts that went on the shelf" />
+            {canBuy && <StatTile label={`Bought in ${monthName}`} value={formatPaise(thisMonth.reduce((s, b) => s + (b.totalPaise ?? 0), 0))} note="Before returns" />}
+            {canBuy && <StatTile label="Still to pay" value={formatPaise(owe)} note={topOwed || "Across all suppliers"} tone={owe ? "owed" : "in"} />}
           </TileGrid>
           <div className="flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Payment filter" className="inline-flex gap-0.5 rounded-xl bg-sunken p-1">
@@ -50,15 +58,16 @@ export default function Purchases() {
           </div>
           <section className="rounded-2xl border border-line bg-card p-[18px]">
             <DataTable label="Purchases" min={canBuy ? 720 : 600} rows={shown} rowKey={(b) => b.id} empty="No bills in this view. Nothing owed here." cols={[
-              { header: "Their bill", w: "130px", cell: (b) => <Link href={`/app/purchases/${b.id}`} className="font-semibold underline">{b.billNo}</Link> },
-              { header: "Date", w: "100px", cell: (b) => fmtDate(b.billDate) },
+              { header: "Entry", w: "90px", cell: (b) => <Link href={`/app/purchases/${b.id}`} className="font-semibold underline">{pbNo(b)}</Link> },
+              { header: "Date", w: "90px", cell: (b) => fmtDate(b.billDate) },
               { header: "Supplier", w: "minmax(0,1.6fr)", cell: (b) => b.supplier?.name ?? "—" },
-              { header: "Items", right: true, w: "70px", cell: (b) => b.lines?.length ?? "—" },
+              { header: "Their bill", w: "120px", cell: (b) => <span className="font-mono text-[13px]">{b.billNo}</span> },
+              { header: "Items", right: true, w: "60px", cell: (b) => (b.itemQty != null ? fmtQty(b.itemQty) : "—") },
               ...(canBuy ? [{ header: "Amount", right: true, w: "110px", cell: (b: (typeof all)[number]) => formatPaise(b.totalPaise) }] : []),
               { header: "Payment", w: "110px", cell: (b) => <Chip tone={ST[b.status].t}>{ST[b.status].l}</Chip> },
             ]} />
           </section>
-          <p className="text-[13px] text-ink-2">{canBuy ? "Credit means the bill is still on the supplier ledger." : "You see which bills came in, not the rates or totals. Ask the owner for amounts."}</p>
+          <p className="text-[13px] text-ink-2">{canBuy ? "Owner and Accountant see every amount. Credit means the bill is still on the supplier ledger." : "Managers see which bills came in and how many items, not the rates or totals. Ask the Owner for amounts."}</p>
         </>
       )}
     </div>

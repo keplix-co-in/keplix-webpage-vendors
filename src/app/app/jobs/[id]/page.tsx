@@ -10,8 +10,9 @@ import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Plate, Section, TABLE_HE
 import { NEXT } from "@/lib/jobs";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
+import { JobSteps, PhotoPick, Ico, ICON } from "@/components/steps";
+import { steps, waLink } from "@/lib/steps";
 
-const STEPS = [["Received", ["received", "inspecting"]], ["Estimate sent", ["estimate_sent"]], ["Approved", ["approved"]], ["In work", ["in_progress", "qc"]], ["Ready", ["ready"]], ["Delivered", ["delivered"]]] as const;
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const SEC_GAP = "gap-3.5";
 
@@ -32,6 +33,11 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
     onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
+  const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job") });
+  const checkinPhotos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin") });
+  const extra = useQuery({ queryKey: ["job-extra", id], queryFn: () => steps.extra(id), retry: false });
+  const tick = useMutation({ mutationFn: (v: { l: string; d: boolean }) => steps.tick(id, v.l, v.d), onSuccess: refresh });
+  const addPhoto = useMutation({ mutationFn: (dataUrl: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
   if (q.isLoading) return <Loading />;
   const j = q.data;
   if (!j) return <ErrorNote error={q.error ?? new Error("Job not found")} />;
@@ -42,7 +48,6 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   const lines = j.lines ?? [];
   const canBill = can("bills.create") && ["qc", "ready", "delivered"].includes(j.status);
   const assignee = j.assignedTo?.name ?? (j.assignedToId ? "Assigned" : null);
-  const cur = Math.max(0, STEPS.findIndex(([, s]) => (s as readonly string[]).includes(j.status)));
   const approved = lines.filter((l) => l.approved);
   const sum = (k: "labour" | "part") => approved.filter((l) => l.kind === k).reduce((s, l) => s + (l.totalPaise ?? 0), 0);
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.1fr)]";
@@ -68,15 +73,9 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           </div>
           {!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         </div>
-        <ol aria-label="Job progress" className="m-0 grid list-none grid-cols-6 gap-1.5 p-0">
-          {STEPS.map(([label], i) => (
-            <li key={label} className="flex flex-col gap-1.5" aria-current={i === cur ? "step" : undefined}>
-              <span className="h-1.5 rounded-full" style={{ background: i < cur ? "#17140f" : i === cur ? "#c2410c" : "#e6e1d7" }} />
-              <span className={`text-[13px] ${i <= cur ? "text-ink" : "text-muted"} ${i === cur ? "font-bold" : "font-medium"}`}>{label}</span>
-            </li>
-          ))}
-        </ol>
+        <JobSteps jobId={id} />
       </div>
+      {extra.data?.blocked && <div role="status" className="rounded-xl border border-[#f0d99a] bg-[#fdf0c8] px-4 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer to say yes. <Link href={`/app/jobs/${id}/extra-work`} className="underline">Open it</Link></div>}
       <ErrorNote error={status.error ?? assign.error ?? bill.error ?? del.error ?? add.error ?? approve.error} />
 
       <div className="flex flex-wrap items-start gap-6">
@@ -116,17 +115,33 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
             </section>
           )}
           {isMech && (
-            <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Approved lines are safe to start</span>}>
+            <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Tick each line as you finish it</span>}>
+              {extra.data?.blocked && <div role="status" className="rounded-xl bg-[#fdf0c8] px-3.5 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer. Do not start those lines.</div>}
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {lines.map((l) => (
-                  <li key={l.id} className={`flex min-h-[52px] items-center gap-3 rounded-xl px-3.5 ${l.approved ? "border border-line" : "bg-[#fdf0c8]"}`}>
-                    <span className={`text-base font-semibold ${l.approved ? "" : "text-[#7a4b05]"}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}{l.approved ? "" : ": waiting for the customer to say yes. Do not start it."}</span>
+                {lines.map((l) => l.rejected ? (
+                  <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fde0dc] px-3.5 text-[15px] font-semibold text-[#9b1c1c]"><Ico d={ICON.x} s={20} />{l.name}: customer said no. Do not change.</li>
+                ) : l.approved ? (
+                  <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-line px-3.5">
+                    <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />
+                    <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
                   </li>
+                ) : (
+                  <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px] font-semibold text-[#7a4b05]"><Ico d={ICON.clock} s={20} />{l.name}: waiting for the customer to say yes. Do not start it.</li>
                 ))}
                 {lines.length === 0 && <li className="text-sm text-ink-2">No work lines yet.</li>}
               </ul>
             </Section>
           )}
+          <Section id="photos-h" title="Photos and notes" aside={<span className="font-normal text-ink-2">{(photos.data?.photos?.length ?? 0) + (checkinPhotos.data?.photos?.length ?? 0)} photos</span>}>
+            <div className="flex flex-wrap gap-3">
+              {[...(checkinPhotos.data?.photos ?? []), ...(photos.data?.photos ?? [])].map((p: { id: string; slot?: string; label?: string; dataUrl: string }) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? "Job photo"} className="h-28 w-[148px] rounded-xl border border-line object-cover" />
+              ))}
+              {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-ink-2"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
+            </div>
+            <Link href="/app/voice" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2efe8] px-3.5 text-[15px] font-semibold no-underline"><Ico d={ICON.mic} s={20} />Voice notes for this job</Link>
+          </Section>
           <Section id="log-h" title="Work log">
             <ol className="m-0 flex list-none flex-col p-0">
               {(j.events ?? []).map((e) => (
@@ -163,6 +178,13 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           <Section id="act-h" title="Actions" className="gap-2.5">
             {nexts.map((n) => <Btn key={n.to} kind="primary" disabled={status.isPending} onClick={() => status.mutate(n.to)}>{n.label}</Btn>)}
             {j.bill ? <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink> : canBill && <Btn kind="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Make bill</Btn>}
+            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/check-in`}>Vehicle check-in</ALink>}
+            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/health`}>Health check</ALink>}
+            {!isMech && <ALink href={`/app/jobs/${id}/estimate`}>Estimate</ALink>}
+            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/extra-work`}>Extra work found</ALink>}
+            {can("jobs.edit") && ["in_progress", "qc", "ready"].includes(j.status) && <ALink href={`/app/jobs/${id}/qc`}>{isMech ? "Mark work done" : "Quality check"}</ALink>}
+            {!isMech && ["ready", "delivered"].includes(j.status) && <ALink href={`/app/jobs/${id}/handover`}>Delivery</ALink>}
+            <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
             {wa && !isMech && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Message on WhatsApp</a>}
             {!can("bills.create") && <span className="text-[13px] text-muted">Create bill: not in your role.</span>}
           </Section>

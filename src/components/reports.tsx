@@ -10,6 +10,7 @@ export function downloadCsv(name: string, rows: (string | number)[][]) {
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `${name}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }
 
+const DlIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>;
 /** Report page head: "All reports" crumb, title, subtitle and the Download buttons. */
 export function ReportHead({ title, subtitle, csv, children }: { title: string; subtitle: ReactNode; csv?: () => void; children?: ReactNode }) {
   return (
@@ -17,8 +18,8 @@ export function ReportHead({ title, subtitle, csv, children }: { title: string; 
       <Crumb href="/app/reports" label="All reports" />
       <PageHeader title={title} subtitle={subtitle}>
         {children}
-        {csv && <Button variant="ghost" onClick={csv}>Download CSV</Button>}
-        <Button variant="ghost" onClick={() => window.print()}>Print or save PDF</Button>
+        {csv && <Button variant="ghost" onClick={csv}><DlIcon />Download Excel</Button>}
+        <Button variant="ghost" onClick={() => window.print()}><DlIcon />Download PDF</Button>
       </PageHeader>
     </div>
   );

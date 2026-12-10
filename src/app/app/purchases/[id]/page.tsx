@@ -29,7 +29,7 @@ export default function PurchasePage({ params }: { params: Promise<{ id: string 
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3.5">
         <Crumb href="/app/purchases" label="Purchases" />
-        <PageHeader title={b.billNo} subtitle={<>Purchase bill from {b.supplier?.name ?? "the supplier"}. Stock went up when it was saved.</>}>
+        <PageHeader title={b.entryNo ? `PB-${String(b.entryNo).padStart(4, "0")}` : b.billNo} subtitle={<>Purchase bill {b.billNo} from {b.supplier?.name ?? "the supplier"}. Stock went up when it was saved.{b.purchaseOrder && <> Received against <Link href={`/app/purchases/orders/${b.purchaseOrder.id}`} className="underline">PO-{String(b.purchaseOrder.poNo).padStart(4, "0")}</Link>.</>}</>}>
           {!can("purchases.manage") && <ViewOnly />}
         </PageHeader>
       </div>

@@ -14,7 +14,7 @@ const digits = (p: string) => { const d = p.replace(/\D/g, ""); return d.length 
 export function SetupWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0); const [ready, setReady] = useState(false); const [created, setCreated] = useState(false);
-  const [f, setF] = useState<Form>({ ownerName: "", garageName: "", city: "", phone: "", gstType: "unregistered", gstin: "", upiId: "" });
+  const [f, setF] = useState<Form>({ ownerName: "", garageName: "", city: "", address: "", phone: "", gstType: "unregistered", gstin: "", upiId: "" });
   const [rows, setRows] = useState<StaffRow[]>([{ name: "", phone: "" }, { name: "", phone: "" }]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
@@ -58,8 +58,8 @@ export function SetupWizard() {
     setBusy(true);
     try {
       if (step === 0) {
-        if (created) await api.updateGarage({ name: f.garageName, city: f.city, phone: f.phone });
-        else { await api.createGarage({ garageName: f.garageName, ownerName: f.ownerName, phone: f.phone, city: f.city, gstType: f.gstType }); setCreated(true); localStorage.removeItem(DRAFT_KEY); }
+        if (created) await api.updateGarage({ name: f.garageName, city: f.city, phone: f.phone, address: f.address.trim() || undefined });
+        else { await api.createGarage({ garageName: f.garageName, ownerName: f.ownerName, phone: f.phone, city: f.city, address: f.address.trim() || undefined, gstType: f.gstType }); setCreated(true); localStorage.removeItem(DRAFT_KEY); }
       }
       if (step === 1) await api.updateGarage({ gstType: f.gstType, gstin: f.gstType === "regular" && f.gstin ? f.gstin : null });
       if (step === 2 && f.upiId) await api.updateGarage({ upiId: f.upiId, upiName: f.garageName });

@@ -42,6 +42,7 @@ export function SiteFooter() {
   const cols = [
     { title: "Product", links: [["Features", "/#features"], ["Pricing", "/pricing"], ["Shop types", "/#shops"]] },
     { title: "Account", links: [["Log in", "/login"], ["Staff login", "/login/staff"], ["Start free", "/signup"], ["Forgot password", "/forgot-password"]] },
+    { title: "Legal", links: [["Terms", "/terms"], ["Privacy", "/privacy"]] },
   ];
   return (
     <footer className="bg-night text-night-text">

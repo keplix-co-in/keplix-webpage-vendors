@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/marketing/Chrome";
 import { Features, Hero, Replaces, Steps } from "@/components/marketing/HomeTop";
-import { HOME_FAQS, HomeFaq, HomePlans, Roles, Shops, UpiSection } from "@/components/marketing/HomeBottom";
+import { HOME_FAQS, HindiBand, HomeFaq, HomePlans, Roles, Shops, UpiSection } from "@/components/marketing/HomeBottom";
 import { NightCta } from "@/components/marketing/NightCta";
 
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com";
@@ -26,6 +26,7 @@ export default function Home() {
         <UpiSection />
         <Shops />
         <HomePlans />
+        <HindiBand />
         <HomeFaq />
         <NightCta title="Garage ka poora hisaab, ek jagah." body="Start with one job card today. If it doesn’t save you time in a week, you’ve lost nothing." />
       </main>

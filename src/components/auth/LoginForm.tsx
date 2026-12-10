@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { setStaffToken, supabase } from "@/lib/session";
 import { Icon, ICON } from "@/components/marketing/shared";
-import { AuthShell, BrandLink, ExamplePanel, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
+import { AuthShell, BrandLink, ExamplePanel, PanelStat, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
 
 /** Login.dc.html: owner/manager, Google + email/password, link to staff PIN login. */
 export function LoginForm() {
@@ -32,7 +32,7 @@ export function LoginForm() {
   }
   return (
     <AuthShell tagline="Your garage is where you left it. Log in and carry on."
-      panel={<ExamplePanel rows={[["HR 51 BK 7730", "Estimate sent", "#fdf0c8", "#7a4b05"], ["DL 8C AF 4421", "In work", "#dde8fd", "#1d3f99"]]} />}>
+      panel={<ExamplePanel rows={[["HR 51 BK 7730", "Estimate sent", "#fdf0c8", "#7a4b05"], ["DL 8C AF 4421", "In work", "#dde8fd", "#1d3f99"]]} left="Sharma Auto Works" right={<span>Wednesday, 9 Dec</span>} footer={<PanelStat label="Udhaar due" value="₹26,500" color="#fca5a5" />} />}>
       <BrandLink />
       <H1 title="Log in" sub="Owner or manager. Welcome back." />
       <form onSubmit={submit} className="flex flex-col gap-4">

@@ -1,63 +1,59 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useMe } from "@/hooks/useMe";
-import { can } from "@/lib/permissions";
-import { Card, PageHeader } from "@/components/ui";
+import { useCan } from "@/hooks/useMe";
+import { ARTICLES } from "@/components/help/articles";
+import { whatsappHref } from "@/components/marketing/shared";
+import { Page } from "@/components/work";
 
-/** Help (AppHelp board). Articles depend on role: mechanics see shop-floor help, others see desk help. */
-const OWNER = [
-  { t: "Make a job card in 30 seconds", b: "Tap New job, type the plate, pick the customer, write the complaint and save. Parts and labour can be added later." },
-  { t: "Send an estimate on WhatsApp", b: "Open the job, add lines, then tap Send estimate. The customer gets a link and can approve from their phone." },
-  { t: "Make a GST bill with UPI QR", b: "When the job is ready, tap Make bill. The bill carries a UPI QR so the customer can pay on the spot." },
-  { t: "Add udhaar and send a reminder", b: "An unpaid bill shows under Udhaar. Tap Remind to send the customer a WhatsApp message with the pay link." },
-];
-const MECH = [
-  { t: "Update work status on your job", b: "Open My jobs, pick the car and move it to the next step when your part of the work is done." },
-  { t: "Add photos and a voice note", b: "On the job, tap Add photo to record damage or finished work so the desk can show the customer." },
-  { t: "Ask for a part", b: "Add the part line on your job. The desk sees it and can issue it from stock." },
-];
-
+/** Help (AppHelp board): the help panel from the top-bar "?" button. Mechanics see articles for their own screens. */
 export default function HelpPage() {
-  const me = useMe();
-  const mech = !!me.data && !can(me.data.permissions, "jobs.view_all");
-  const all = mech ? MECH : OWNER;
+  const router = useRouter();
+  const can = useCan();
+  const mech = !can("jobs.view_all") && can("jobs.view_own");
+  const base = ARTICLES.filter((a) => (mech ? a.forMechanic : !a.forMechanic));
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const list = all.filter((a) => a.t.toLowerCase().includes(q.trim().toLowerCase()));
+  const s = q.trim().toLowerCase();
+  const list = (s ? base.filter((a) => `${a.t} ${a.body} ${a.topic}`.toLowerCase().includes(s)) : base).slice(0, s ? 8 : 4);
+  const wa = whatsappHref();
+  const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink no-underline hover:bg-paper";
   return (
-    <>
-      <PageHeader title="How can we help?" subtitle="Short answers for the things people ask most." />
-      <label htmlFor="hq" className="sr-only">Search help</label>
-      <input id="hq" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search help"
-        className="mb-6 h-12 w-full rounded-2xl border border-line bg-white px-4 text-base focus:outline-none focus:ring-2 focus:ring-accent" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <h2 className="mb-2 text-[17px] font-[650]">Top articles</h2>
-          <ul className="flex flex-col">
-            {list.map((a) => (
-              <li key={a.t} className="border-b border-line-soft last:border-0">
-                <button type="button" aria-expanded={open === a.t} onClick={() => setOpen(open === a.t ? null : a.t)}
-                  className="flex min-h-12 w-full items-center justify-between gap-3 py-3 text-left font-semibold">
-                  {a.t}<span aria-hidden className="text-muted">{open === a.t ? "−" : "+"}</span>
-                </button>
-                {open === a.t && <p className="pb-3 text-ink-2">{a.b}</p>}
-              </li>
-            ))}
-            {list.length === 0 && <li className="py-6 text-center text-muted">No article matches. Try another word.</li>}
-          </ul>
-        </Card>
-        <aside className="flex flex-col gap-4">
-          <Card>
-            <h2 className="mb-1 text-[17px] font-[650]">Talk to a person</h2>
-            <p className="mb-3 text-sm text-muted">Mon–Sat, 9am to 7pm.</p>
-            <a href="mailto:support@keplix.co.in" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-white font-semibold hover:bg-paper">Contact support</a>
-          </Card>
-          <Card>
-            <h2 className="mb-1 text-[17px] font-[650]">What is new</h2>
-            <p className="text-sm text-ink-2">Search from the top bar, and a bell that shows what needs you right now.</p>
-          </Card>
-        </aside>
-      </div>
-    </>
+    <Page>
+      <aside role="dialog" aria-label="Help" className="ml-auto flex w-full max-w-[440px] flex-col gap-[18px] rounded-[20px] border border-line bg-white p-6 shadow-[0_1px_2px_rgba(23,20,15,.05),0_24px_48px_-16px_rgba(23,20,15,.25)]">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="m-0 font-heading text-[22px] font-bold tracking-[-0.02em]">How can we help?</h1>
+          <button type="button" aria-label="Close help" onClick={() => router.back()} className="grid size-11 cursor-pointer place-items-center rounded-xl border border-line bg-white text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="h-q" className="text-[13px] font-semibold text-ink-2">Search help</label>
+          <input id="h-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: send estimate on WhatsApp" className="h-11 w-full box-border rounded-[10px] border border-line-strong bg-white px-3 text-[15px] text-ink" />
+        </div>
+        <div className="flex flex-col">
+          <span className="pb-1.5 text-[13px] font-[650] text-ink-2">{s ? "Results" : mech ? "Top articles for mechanics" : "Top articles"}</span>
+          {list.map((a) => (
+            <div key={a.t} className="border-t border-[#f0ece4]">
+              <button type="button" aria-expanded={open === a.t} onClick={() => setOpen(open === a.t ? null : a.t)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent py-2 text-left">
+                <span className="flex flex-col"><span className="text-[15px] font-semibold text-ink">{a.t}</span><span className="text-[13px] text-muted">{a.mins} min read</span></span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`flex-none text-muted transition-transform ${open === a.t ? "rotate-90" : ""}`}><path d="M9 6l6 6-6 6" /></svg>
+              </button>
+              {open === a.t && <p className="m-0 pb-3 text-sm leading-relaxed text-ink-2">{a.body}</p>}
+            </div>
+          ))}
+          {list.length === 0 && <span className="border-t border-[#f0ece4] py-4 text-sm text-ink-2">No article matches. Try another word, or ask us below.</span>}
+        </div>
+        <div className="flex flex-col gap-2 rounded-xl bg-paper p-3.5">
+          <span className="text-[15px] font-[650]">Talk to a person</span>
+          <span className="text-[13px] text-ink-2">Reply on WhatsApp or email, usually the same day.</span>
+          <div className="flex flex-wrap gap-2">
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>Chat on WhatsApp</a>}
+            <a href="mailto:support@keplix.co.in" className={btn}>Contact</a>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1"><span className="text-[15px] font-[650]">What is new</span><span className="text-sm text-ink-2">Search from the top bar, a bell that shows what needs you right now, and a workload board for your mechanics.</span></div>
+      </aside>
+      <p className="m-0 text-[13px] text-muted">Opened from the help button in the top bar. Everyone can open help; mechanics see articles for their own screens. <Link href="/help">Help centre</Link> · <Link href="/app/today">Today</Link></p>
+    </Page>
   );
 }

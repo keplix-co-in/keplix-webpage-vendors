@@ -68,10 +68,10 @@ export function msgOf(e: unknown, fallback = "Something went wrong. Try again.")
 }
 
 /** Decorative example card for the night panel. Labelled as an example: there is no real garage before login. */
-export function ExamplePanel({ rows, footer }: { rows: [string, string, string, string][]; footer?: ReactNode }) {
+export function ExamplePanel({ rows, footer, left = "Example garage board", right }: { rows: [string, string, string, string][]; footer?: ReactNode; left?: string; right?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3.5 rounded-[20px] border border-night-line bg-[#221e17] p-[18px]" aria-hidden="true">
-      <div className="text-[13px] text-night-muted">Example garage board</div>
+      <div className="flex items-center justify-between text-[13px] text-night-muted"><span>{left}</span>{right}</div>
       {rows.map(([plate, label, bg, fg]) => (
         <div key={plate} className="flex items-center justify-between gap-2.5 rounded-xl border border-night-line bg-night p-3">
           <Plate plate={plate} tone="night" size="md" />
@@ -81,6 +81,9 @@ export function ExamplePanel({ rows, footer }: { rows: [string, string, string, 
       {footer}
     </div>
   );
+}
+export function PanelStat({ label, value, color }: { label: string; value: string; color: string }) {
+  return <div className="flex justify-between pt-1 text-[15px]"><span className="text-night-muted">{label}</span><span className="font-semibold tabular-nums" style={{ color }}>{value}</span></div>;
 }
 export function BackToLogin() {
   return <Link href="/login" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink"><Icon d={ICON.back} size={18} stroke={1.8} />Back to log in</Link>;

@@ -59,7 +59,7 @@ export function PricingSections() {
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-7">
             <h3 className="m-0 font-heading text-2xl font-semibold leading-tight tracking-[-0.02em]">How you pay for your plan</h3>
             <p className="m-0 text-base leading-[1.6] text-ink-2">You pay by UPI to KEPLIX. Scan the QR, pay, then type the 12-digit UTR from your UPI app. Your plan is renewed once we check the payment.</p>
-            <span className="self-start rounded-lg bg-[#f2efe8] px-3 py-2 font-mono text-sm font-semibold">UTR · 12 digits</span>
+            <span className="self-start rounded-lg bg-[#f2efe8] px-3 py-2 font-mono text-sm font-semibold">UTR 412345670281</span>
           </div>
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-7">
             <h3 className="m-0 font-heading text-2xl font-semibold leading-tight tracking-[-0.02em]">GST is extra</h3>
@@ -69,10 +69,11 @@ export function PricingSections() {
         </div>
       </section>
 
-      <section>
+      <section id="faq">
         <div className="mx-auto flex max-w-[800px] flex-col gap-6 px-6 py-24">
           <h2 className="m-0 text-balance font-heading text-[32px] font-bold leading-[1.08] tracking-[-0.03em] sm:text-[44px]">Billing questions</h2>
           <Faq items={faqs} />
+          <a href="#faq" className="inline-flex min-h-11 items-center self-start text-base font-semibold text-ink">All questions</a>
         </div>
       </section>
     </>

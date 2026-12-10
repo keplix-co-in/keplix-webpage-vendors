@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { setStaffToken, supabase } from "@/lib/session";
-import { AuthShell, BrandLink, ExamplePanel, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
+import { AuthShell, BrandLink, ExamplePanel, PanelStat, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
 
 /** Draft handed to the setup wizard (/setup). Never contains the password. */
 export const DRAFT_KEY = "gos_signup_draft";
@@ -42,7 +42,7 @@ export function SignupForm() {
   }
   return (
     <AuthShell tagline="UPI payments go straight to your garage. We take ₹0."
-      panel={<ExamplePanel rows={[["HR 26 EB 1092", "Approved", "#dde8fd", "#1d3f99"], ["HR 55 AL 6612", "Ready", "#d8f3e1", "#135c32"]]} />}>
+      panel={<ExamplePanel rows={[["HR 26 EB 1092", "Approved", "#dde8fd", "#1d3f99"], ["HR 55 AL 6612", "Ready", "#d8f3e1", "#135c32"]]} left="Sharma Auto Works · Today" right={<span className="rounded-full bg-[#d8f3e1] px-2.5 py-[3px] text-xs font-semibold text-ok">Business trial</span>} footer={<PanelStat label="Collected today" value="₹18,240" color="#86efac" />} />}>
       <BrandLink />
       <H1 title="Start your garage on Garage OS" sub="30-day Business trial. No card. Set up in about 5 minutes." />
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -58,7 +58,7 @@ export function SignupForm() {
         <TextField id="mobile" label="Mobile number" optional type="tel" inputMode="tel" autoComplete="tel" placeholder="98110 22457" help="We use it only to send you WhatsApp help and your daily summary." value={f.mobile} onChange={set("mobile")} />
         <div className="flex items-start gap-3">
           <input id="terms" type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-px size-[22px] flex-none accent-ink" />
-          <label htmlFor="terms" className="text-sm leading-[1.5] text-ink-2">I agree to the Terms and Privacy Policy.</label>
+          <label htmlFor="terms" className="text-sm leading-[1.5] text-ink-2">I agree to the <Link href="/terms" className="font-semibold text-ink">Terms</Link> and <Link href="/privacy" className="font-semibold text-ink">Privacy Policy</Link>.</label>
         </div>
         <FormError message={err} />
         {note && <p role="status" className="m-0 rounded-lg bg-[#d8f3e1] p-3 text-sm font-semibold text-ok">{note}</p>}

@@ -1,0 +1,53 @@
+/** Shared helpers for the money pages (bill numbers, amount in words, CSV). */
+
+/** Financial year label for a date: Apr-Mar, e.g. 9 Dec 2026 -> "26-27". */
+export function fyLabel(iso: string | null | undefined): string {
+  const d = iso ? new Date(iso) : new Date();
+  const ist = new Date(d.getTime() + 5.5 * 3600_000);
+  const y = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+  return `${String(y).slice(2)}-${String(y + 1).slice(2)}`;
+}
+/** Board bill number: GOS/26-27/0412. */
+export const billNo = (n: number | undefined | null, issuedAt?: string | null) => `GOS/${fyLabel(issuedAt)}/${String(n ?? 0).padStart(4, "0")}`;
+
+const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+function below1000(n: number): string {
+  const h = Math.floor(n / 100); const r = n % 100;
+  const t = r < 20 ? ONES[r]! : `${TENS[Math.floor(r / 10)]}${r % 10 ? `-${ONES[r % 10]}` : ""}`;
+  return [h ? `${ONES[h]} hundred` : "", t].filter(Boolean).join(" ");
+}
+/** "Four thousand four hundred eighty-four rupees only" (Indian lakh/crore). */
+export function amountInWords(paise: number): string {
+  let rupees = Math.floor(Math.abs(paise) / 100); const ps = Math.abs(paise) % 100;
+  if (rupees === 0 && ps === 0) return "Zero rupees only";
+  const parts: string[] = [];
+  const crore = Math.floor(rupees / 10_000_000); rupees %= 10_000_000;
+  const lakh = Math.floor(rupees / 100_000); rupees %= 100_000;
+  const th = Math.floor(rupees / 1000); rupees %= 1000;
+  if (crore) parts.push(`${below1000(crore)} crore`);
+  if (lakh) parts.push(`${below1000(lakh)} lakh`);
+  if (th) parts.push(`${below1000(th)} thousand`);
+  if (rupees) parts.push(below1000(rupees));
+  const w = `${parts.join(" ")} rupees${ps ? ` and ${below1000(ps)} paise` : ""} only`;
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+export function downloadCsv(name: string, rows: Record<string, string | number>[]) {
+  if (rows.length === 0) return;
+  const cols = Object.keys(rows[0]!);
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c] ?? "")).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+
+/** wa.me link; digits only, India country code added to 10-digit numbers. Masked numbers fall back to the contact picker. */
+export function waLink(phone: string | null | undefined, text: string) {
+  const d = (phone ?? "").replace(/\D/g, "");
+  const num = /^\d{10}$/.test(d) ? `91${d}` : "";
+  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+}
+export const fmtDay = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+export const fmtDayLong = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });

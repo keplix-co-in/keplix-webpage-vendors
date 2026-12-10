@@ -2,54 +2,121 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type InviteResult, type Staff } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useIsOwner, useMe } from "@/hooks/useMe";
-import { Button, Crumb, ErrorNote, Field, Input, LinkButton, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
+import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, teamApi, waLink } from "@/lib/team";
+import { PERM_GROUPS } from "@/lib/permissionLabels";
+import { todayIST } from "@/lib/dates";
+import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { Button, Crumb, ErrorNote, Field, Input, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
 
-const SEC = "flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]";
+const card = "flex flex-col gap-4 rounded-2xl border border-line bg-card p-[22px]";
+const h2 = "font-sans text-[17px] font-[650]";
 
-/** Add a staff member: name, phone, role, then the invite. Owner only. */
-export default function StaffNew() {
+/** Add a staff member (owner only). Name, phone, role, pay, joining date, a WhatsApp invite preview and what the role can do. */
+export default function AddStaff() {
   const me = useMe(); const owner = useIsOwner(); const qc = useQueryClient();
   const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: owner });
-  const [f, setF] = useState({ name: "", phone: "", roleId: "" });
-  const [sent, setSent] = useState<{ s: Staff; inv: InviteResult } | null>(null);
+  const staff = useQuery({ queryKey: ["staff"], queryFn: teamApi.staffList, enabled: owner });
+  const [f, setF] = useState({ name: "", phone: "", roleId: "", title: "", amount: "", join: todayIST() });
+  const [sal, setSal] = useState<"monthly" | "daily">("monthly");
+  const [tried, setTried] = useState(false);
+  const [done, setDone] = useState<{ id: string; name: string; wa: string } | null>(null);
+  const digits = f.phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+  const phoneErr = tried && digits.length !== 10 ? `That is ${digits.length} digit${digits.length === 1 ? "" : "s"}. Enter all 10 digits of the mobile number.` : null;
+  const nameErr = tried && f.name.trim().length < 2 ? "Enter the full name." : null;
+  const assignable = (roles.data?.roles ?? []).filter((r) => r.key !== "owner");
+  const role = assignable.find((r) => r.id === (f.roleId || assignable[0]?.id));
   const add = useMutation({
-    mutationFn: async () => { const s = await api.addStaff({ name: f.name, phone: f.phone, roleId: f.roleId }); return { s, inv: await api.inviteStaff(s.id) }; },
-    onSuccess: (r) => { setSent(r); void qc.invalidateQueries({ queryKey: ["staff"] }); },
+    mutationFn: async () => {
+      const paise = f.amount ? rupeesToPaise(f.amount) : null;
+      const s = await teamApi.addStaff({ name: f.name.trim(), phone: digits, roleId: role!.id, title: f.title.trim() || null, salaryType: paise != null ? sal : null, salaryPaise: paise, joinedOn: f.join || null });
+      const inv = await api.inviteStaff(s.id);
+      return { s, inv };
+    },
+    onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, wa: waLink(digits, inv.whatsappText) }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
   });
   if (me.isLoading) return <Loading />;
   if (!owner) return <NoAccess need="Add staff" person={me.data?.user.name} role={me.data?.role.name} />;
-  const digits = f.phone.replace(/\D/g, "");
-  const bad = f.phone !== "" && digits.length !== 10;
-  const roleList = roles.data?.roles.filter((r) => r.key !== "owner") ?? [];
-  const role = roleList.find((r) => r.id === f.roleId);
+  if (roles.isLoading || staff.isLoading) return <Loading />;
+  const logins = (staff.data ?? []).filter((s) => s.active && s.role.key !== "owner").length;
+  const nth = logins + 1;
+  const first = f.name.trim().split(/\s+/)[0] || "Mohit";
+  const garage = me.data?.garage.name ?? "your garage";
+  const on = role ? PERM_GROUPS.flatMap((g) => g.items).filter((i) => role.permissions.includes(i.key)).map((i) => i.label) : [];
+  const submit = () => { setTried(true); if (f.name.trim().length >= 2 && digits.length === 10 && role) add.mutate(); };
+  const seg = (v: "monthly" | "daily", label: string) => <button type="button" aria-pressed={sal === v} onClick={() => setSal(v)} className={`min-h-11 rounded-xl border px-[18px] text-[15px] font-semibold ${sal === v ? "border-ink bg-ink text-paper" : "border-line-strong bg-white text-ink"}`}>{label}</button>;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }} className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Crumb href="/app/staff" label="Back to staff" />
-      <PageHeader title="Add a staff member" subtitle="They get a WhatsApp invite and sign in on their own phone. You choose what they can do."><LinkButton href="/app/staff" variant="ghost">Cancel</LinkButton></PageHeader>
+      <PageHeader title="Add a staff member" subtitle="They get a WhatsApp invite and sign in on their own phone. You choose what they can do.">
+        <Link href="/app/staff" className="text-[15px] font-semibold underline">Cancel</Link>
+      </PageHeader>
       <div className="flex flex-wrap items-start gap-5">
-        <section aria-labelledby="wj-h" className={`${SEC} min-w-0 flex-[999_1_520px]`}>
-          <h2 id="wj-h" className="font-sans text-[17px] font-[650]">Who is joining</h2>
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <Field label="Full name" hint="Shown on job cards and in the audit log."><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-            <Field label="Mobile number (WhatsApp)" hint="The invite goes to this WhatsApp number." error={bad ? `That is ${digits.length} digits. Enter all 10 digits of the mobile number.` : null}><Input required inputMode="numeric" type="tel" value={f.phone} invalid={bad} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-          </div>
-          <Field label="Role" hint="A role is a set of permissions."><Select required value={f.roleId} onChange={(e) => setF({ ...f, roleId: e.target.value })}><option value="">Choose a role</option>{roleList.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
-          {role && <Link href={`/app/settings/roles/${role.id}`} className="text-sm font-semibold underline">See or edit what {role.name} can do</Link>}
-        </section>
-        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
-          {sent && (
-            <section className={SEC} role="status"><span className="text-[17px] font-[650]">Invite ready for {sent.s.name}</span>
-              <span className="text-sm text-ink-2">He shows as Invited on the staff list until he sets his PIN. The link works for {sent.inv.expiresInHours} hours. This is written to the audit log.</span>
-              <div className="rounded-xl bg-[#efe9dc] p-3 text-sm leading-normal whitespace-pre-wrap">{sent.inv.whatsappText}</div>
-              <a target="_blank" rel="noreferrer" href={`https://wa.me/${(sent.s.phone ?? f.phone).replace(/\D/g, "")}?text=${encodeURIComponent(sent.inv.whatsappText)}`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ok px-[18px] text-[15px] font-semibold text-white">Send on WhatsApp</a>
-              <Link href={`/app/staff/${sent.s.id}`} className="text-sm font-semibold underline">Open {sent.s.name}&apos;s staff page</Link></section>
+        <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+          <section aria-labelledby="who-h" className={card}>
+            <h2 id="who-h" className={h2}>Who is joining</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Full name" hint="As on their ID. Shown on job cards and in the audit log." error={nameErr}><Input value={f.name} invalid={!!nameErr} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+              <Field label="Mobile number (WhatsApp)" hint="The invite goes to this WhatsApp number." error={phoneErr}><Input inputMode="numeric" value={f.phone} invalid={!!phoneErr} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label="Role" hint="A role is a set of permissions. Mechanics never see prices or customer phones.">
+                <Select value={role?.id ?? ""} onChange={(e) => setF({ ...f, roleId: e.target.value })}>{assignable.map((r) => <option key={r.id} value={r.id}>{r.name}{r.isSystem ? "" : " (custom)"}</option>)}</Select>
+              </Field>
+              <Field label="Branch" hint="Only one branch for now."><Select disabled value="main"><option value="main">{garage}</option></Select></Field>
+            </div>
+            <Field label="What they do (optional)" hint="Shown under their name on the staff list, for example Senior mechanic."><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+            {role && <Link href={`/app/settings/roles/${role.id}`} className="w-fit text-sm font-semibold underline">See or edit what {role.name} can do</Link>}
+          </section>
+          <section aria-labelledby="pay-h" className={card}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pay-h" className={h2}>Salary</h2><span className="text-[13px] text-muted">Only Owner sees this</span></div>
+            <div role="group" aria-label="Pay type" className="flex gap-2">{seg("monthly", "Monthly salary")}{seg("daily", "Daily wage")}</div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field label={sal === "monthly" ? "Monthly salary (₹)" : "Daily wage (₹ per day present)"} hint={sal === "monthly" ? "Paid for the days present, Sunday is the weekly off." : "Paid only for days marked present. Half day pays half."}><Input inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={sal === "monthly" ? "18,000" : "700"} /></Field>
+              <Field label="Joining date" hint="Pay and attendance are counted from this day."><Input type="date" value={f.join} onChange={(e) => setF({ ...f, join: e.target.value })} /></Field>
+            </div>
+          </section>
+          <section aria-labelledby="login-h" className={card}>
+            <h2 id="login-h" className={h2}>How they sign in</h2>
+            <div className="flex flex-col gap-2.5">
+              <label className="flex items-start gap-3 rounded-xl border-2 border-ink bg-paper p-3.5"><input type="radio" name="logintype" defaultChecked className="mt-1" /><span className="flex flex-col gap-0.5"><span className="text-[15px] font-semibold">PIN on their phone</span><span className="text-sm text-ink-2">Best for mechanics. They open the invite link, set a 6-digit PIN and stay signed in on that phone. No email or password to forget.</span></span></label>
+              <label className="flex items-start gap-3 rounded-xl border border-line-strong bg-white p-3.5 opacity-60"><input type="radio" name="logintype" disabled className="mt-1" /><span className="flex flex-col gap-0.5"><span className="text-[15px] font-semibold">Mobile number and password</span><span className="text-sm text-ink-2">For the desk: Manager or Accountant working on a laptop. Coming soon. PIN works on a laptop too.</span></span></label>
+            </div>
+            <div className="flex items-start gap-3 rounded-xl bg-sunken p-3.5">
+              <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">i</span>
+              <span className="text-sm leading-normal text-ink-2">{nth > INCLUDED_LOGINS ? `Business includes ${INCLUDED_LOGINS} logins. You have ${logins}, so this will be login ${nth} and adds ${formatPaise(EXTRA_LOGIN_PAISE)} a month.` : `Business includes ${INCLUDED_LOGINS} logins. You have ${logins}, so this will be login ${nth} and is included.`} Someone part-time still counts as a login.</span>
+            </div>
+          </section>
+          <ErrorNote error={add.error} />
+        </form>
+        <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
+          <section className={card}>
+            <h2 className={h2}>WhatsApp invite preview</h2>
+            <span className="text-sm text-ink-2">This is what {first} will get. It goes from the garage WhatsApp number once you press Send invite.</span>
+            <div className="rounded-xl bg-[#e7f6e4] p-3.5">
+              <div className="rounded-lg rounded-tl-none bg-white p-3 text-sm leading-relaxed shadow-sm">
+                Namaste {first}, {garage} ne aapko Garage OS mein add kiya hai.<br /><br />Apna 6-digit PIN banane ke liye yahan dabaiye:<br /><span className="font-mono text-[13px] text-[#1d3f99]">garageos.in/join/[invite link]</span><br /><br />Link 48 ghante tak chalega.
+              </div>
+            </div>
+            <span className="text-[13px] text-muted">The link works once, on one phone, for 48 hours. You can send it again from the staff page.</span>
+          </section>
+          <section className={card}>
+            <h2 className={h2}>What {role?.name ?? "this role"} can do</h2>
+            {on.length === 0 ? <span className="text-sm text-ink-2">Nothing is switched on for this role yet.</span> : <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">{on.slice(0, 8).map((x) => <li key={x}>{x}</li>)}{on.length > 8 && <li>and {on.length - 8} more</li>}</ul>}
+          </section>
+          {done && (
+            <section role="status" className="flex flex-col gap-1 rounded-2xl bg-[#d8f3e1] p-[18px] text-[#135c32]">
+              <span className="text-[15px] font-bold">Invite sent to {done.name}</span>
+              <span className="text-sm">{done.name.split(" ")[0]} shows as Invited on the staff list until the PIN is set. This is written to the audit log.</span>
+              <a href={done.wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center rounded-xl bg-ok px-4 text-[15px] font-semibold text-white">Send on WhatsApp</a>
+              <Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">Open their staff page</Link>
+            </section>
           )}
-          {!sent && <><Button type="submit" disabled={add.isPending || bad || !f.roleId}>Send invite</Button><ErrorNote error={add.error} /></>}
-          <span className="text-[13px] text-muted">Adding staff is logged in the audit log. Only the Owner can add staff.</span>
+          <Button onClick={submit} disabled={add.isPending || !!done}>{add.isPending ? "Sending…" : "Send invite"}</Button>
+          <span className="text-[13px] text-muted">Adding staff is logged in the <Link href="/app/audit" className="font-semibold underline">audit log</Link>. Only the Owner can add staff.</span>
         </aside>
       </div>
-    </form>
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ICON, Icon } from "@/components/marketing/shared";
 import { TextField } from "./parts";
 
-export type Form = { ownerName: string; garageName: string; city: string; phone: string; gstType: "regular" | "composition" | "unregistered"; gstin: string; upiId: string };
+export type Form = { ownerName: string; garageName: string; city: string; address: string; phone: string; gstType: "regular" | "composition" | "unregistered"; gstin: string; upiId: string };
 export type StaffRow = { name: string; phone: string };
 export type Invite = { name: string; url: string; text: string; phone: string };
 
@@ -19,6 +19,7 @@ export function StepGarage({ f, set }: { f: Form; set: (k: keyof Form, v: string
     <Col><StepHead title="Tell us about your garage" sub="This is printed on your estimates and bills." />
       <TextField id="oname" label="Your name" autoComplete="name" required value={f.ownerName} onChange={(e) => set("ownerName", e.target.value)} />
       <TextField id="gname" label="Garage name" required value={f.garageName} onChange={(e) => set("garageName", e.target.value)} />
+      <TextField id="addr" label="Address" autoComplete="street-address" optional help="Printed on your bills." value={f.address} onChange={(e) => set("address", e.target.value)} />
       <TextField id="city" label="City" autoComplete="address-level2" required value={f.city} onChange={(e) => set("city", e.target.value)} />
       <TextField id="gmob" label="Garage phone" type="tel" inputMode="tel" autoComplete="tel" required help="Customers see this on their link pages." value={f.phone} onChange={(e) => set("phone", e.target.value)} />
     </Col>

@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type AttStatus } from "@/lib/api";
+import Link from "next/link";
+import { type AttStatus } from "@/lib/api";
+import { teamApi } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
 import { daysInMonth, monthIST, shiftMonth, todayIST } from "@/lib/dates";
-import { Button, EmptyState, ErrorNote, ErrorState, Loading, NoAccess, PageHeader, StatTile, TileGrid, ViewOnly } from "@/components/ui";
+import { Button, Crumb, EmptyState, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, StatTile, TileGrid, ViewOnly } from "@/components/ui";
 
 const CODE: Record<AttStatus, string> = { present: "P", absent: "A", half: "H", leave: "L", weekoff: "WO" };
 const LABEL: Record<AttStatus, string> = { present: "Present", absent: "Absent", half: "Half day", leave: "Leave", weekoff: "Weekly off" };
@@ -13,12 +15,13 @@ const STATUSES = Object.keys(CODE) as AttStatus[];
 const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export default function Attendance() {
+  const [ot, setOt] = useState({ who: "", date: "", hours: "" });
   const can = useCan(); const me = useMe(); const qc = useQueryClient();
   const [month, setMonth] = useState(monthIST());
-  const q = useQuery({ queryKey: ["attendance", month], queryFn: () => api.attendance(month), enabled: can("attendance.view") });
-  const set = useMutation({ mutationFn: api.setAttendance, onSuccess: () => qc.invalidateQueries({ queryKey: ["attendance"] }) });
+  const q = useQuery({ queryKey: ["attendance", month], queryFn: () => teamApi.attendance(month), enabled: can("attendance.view") });
+  const set = useMutation({ mutationFn: teamApi.setAttendance, onSuccess: () => qc.invalidateQueries({ queryKey: ["attendance"] }) });
   const markAll = useMutation({
-    mutationFn: async () => { for (const m of unmarked) await api.setAttendance({ membershipId: m, date: today, status: "present" }); },
+    mutationFn: async () => { for (const m of unmarked) await teamApi.setAttendance({ membershipId: m, date: today, status: "present" }); },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["attendance"] }),
   });
   const today = todayIST();
@@ -32,19 +35,33 @@ export default function Attendance() {
   const dow = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }).slice(0, 2);
   const isThisMonth = month === monthIST();
   function csv() {
-    const rows = [["Staff", "Role", ...days.map((d) => d.slice(8)), "P", "A", "H", "L"], ...staff.map((s) => { const sm = q.data!.summary[s.membershipId] ?? {}; return [s.name, s.role, ...days.map((d) => { const v = map.get(`${s.membershipId}|${d}`); return v ? CODE[v] : ""; }), sm.present ?? 0, sm.absent ?? 0, sm.half ?? 0, sm.leave ?? 0]; })];
+    const rows = [["Staff", "Role", ...days.map((d) => d.slice(8)), "P", "A", "H", "L", "OT h"], ...staff.map((s) => { const sm = q.data!.summary[s.membershipId] ?? {}; return [s.name, s.role, ...days.map((d) => { const v = map.get(`${s.membershipId}|${d}`); return v ? CODE[v] : ""; }), sm.present ?? 0, sm.absent ?? 0, sm.half ?? 0, sm.leave ?? 0, ((q.data!.overtime[s.membershipId] ?? 0) / 60)]; })];
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")], { type: "text/csv" })); a.download = `attendance-${month}.csv`; a.click(); URL.revokeObjectURL(a.href);
   }
+  const mon = MONTH(month).split(" ")[0];
+  const upto = isThisMonth ? Number(today.slice(8)) : days.length;
+  const sundays = days.slice(0, upto).filter((d) => dow(d) === "Su").length;
+  const workDays = upto - sundays;
+  const otTotal = Object.values(q.data?.overtime ?? {}).reduce((a, b) => a + b, 0);
+  const otNote = staff.filter((m) => (q.data?.overtime[m.membershipId] ?? 0) > 0).map((m) => `${m.name.split(" ")[0]} ${Math.round(((q.data?.overtime[m.membershipId] ?? 0) / 60) * 10) / 10} h`).join(", ") || "None this month";
+  const fmtH = (mins: number) => `${Math.round((mins / 60) * 10) / 10} h`;
+  const firstName = (id: string) => staff.find((m) => m.membershipId === id)?.name.split(" ")[0] ?? "";
+  const markLabel = unmarked.length === 1 ? `Mark ${firstName(unmarked[0]!)} present` : `Mark ${unmarked.length} people present`;
+  const otWho = ot.who || staff[0]?.membershipId || "";
+  const otDate = ot.date || today;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Attendance register, ${MONTH(month).split(" ")[0]}`} subtitle="Who came to work, day by day.">
+      <Crumb href="/app/staff" label="Back to team and attendance" />
+      <PageHeader title={`Attendance register, ${mon}`} subtitle="Who came to work, day by day. Tap Mark present for today. Sunday is the weekly off.">
         {!manage && <ViewOnly />}
         <div className="flex items-center gap-1.5" role="group" aria-label="Month">
-          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg">â€¹</button>
-          <button type="button" aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg disabled:opacity-50">â€º</button>
+          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg">‹</button>
+          <button type="button" aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg disabled:opacity-50">›</button>
         </div>
-        <Button variant="ghost" onClick={csv} disabled={!q.data || staff.length === 0}>Export register</Button>
-        {manage && unmarked.length > 0 && <Button onClick={() => markAll.mutate()} disabled={markAll.isPending}>Mark {unmarked.length === staff.length ? "everyone" : `${unmarked.length} unmarked`} present today</Button>}
+        <Button variant="ghost" onClick={csv} disabled={!q.data || staff.length === 0}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>Export register</Button>
+        {manage && isThisMonth && unmarked.length > 0 && <Button onClick={() => markAll.mutate()} disabled={markAll.isPending}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{markLabel}</Button>}
       </PageHeader>
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what="attendance" error={q.error} onRetry={() => q.refetch()} />}
@@ -52,12 +69,12 @@ export default function Attendance() {
       {q.data && staff.length === 0 && <EmptyState title="No staff to show" body="Add staff first, then mark who comes to work." />}
       {q.data && staff.length > 0 && (
         <>
-          {isThisMonth && (
-            <TileGrid>
-              <StatTile label="Present today" value={`${todayCount(["present", "half"])} of ${staff.length}`} note={unmarked.length ? `${unmarked.length} not marked yet` : "Everyone is marked"} tone={unmarked.length ? undefined : "in"} />
-              <StatTile label="Absent or on leave today" value={todayCount(["absent", "leave"])} note={todayCount(["absent", "leave"]) ? "See the register below" : "Nobody off today"} />
-            </TileGrid>
-          )}
+          <TileGrid>
+            {isThisMonth && <StatTile label="Present today" value={`${todayCount(["present", "half"])} of ${staff.length}`} note={unmarked.length === 0 ? "Everyone is marked" : unmarked.length === 1 ? `${firstName(unmarked[0]!)} not marked yet` : `${unmarked.length} not marked yet`} tone={unmarked.length ? undefined : "in"} />}
+            {isThisMonth && <StatTile label="Absent or on leave today" value={todayCount(["absent", "leave"])} note={todayCount(["absent", "leave"]) ? "See the register below" : "Nobody off today"} />}
+            <StatTile label="Overtime this month" value={fmtH(otTotal)} note={otNote} />
+            <StatTile label="Working days so far" value={workDays} note={`1 to ${upto} ${mon}, Sunday${sundays === 1 ? "" : "s"} off (${sundays})`} />
+          </TileGrid>
           <section aria-labelledby="rg-h" className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="rg-h" className="font-sans text-[17px] font-[650]">Monthly register</h2>
               <span className="flex flex-wrap gap-2 text-xs font-semibold">{STATUSES.map((s) => <span key={s} className={`rounded-full px-2.5 py-[3px] ${CHIP[s]}`}>{CODE[s]} {LABEL[s].toLowerCase()}</span>)}</span></div>
@@ -65,13 +82,14 @@ export default function Attendance() {
               <table className="min-w-full border-separate border-spacing-0.5 text-xs">
                 <caption className="sr-only">Attendance register for {MONTH(month)}</caption>
                 <thead><tr><th scope="col" className="sticky left-0 z-[1] min-w-32 bg-card p-2 text-left text-sm">Staff</th>
-                  {days.map((d) => <th key={d} scope="col" className={`min-w-8 px-0.5 py-1 text-center font-semibold ${d === today ? "text-accent" : "text-ink-2"}`}><span className="block text-[11px] font-medium">{dow(d)}</span>{Number(d.slice(8))}</th>)}
-                  {["P", "A", "H", "L"].map((h) => <th key={h} scope="col" className="min-w-7 px-1 text-center">{h}</th>)}</tr></thead>
+                  {days.map((d) => <th key={d} scope="col" className={`min-w-8 px-0.5 py-1 text-center font-semibold ${d === today ? "text-accent" : dow(d) === "Su" ? "text-muted" : "text-ink-2"}`}><span className="block text-[11px] font-medium">{dow(d)}</span>{Number(d.slice(8))}</th>)}
+                  {["P", "A", "H", "L", "OT h"].map((h) => <th key={h} scope="col" className="min-w-7 px-1 text-center">{h}</th>)}</tr></thead>
                 <tbody>{staff.map((s) => {
                   const sm = q.data.summary[s.membershipId] ?? {};
+                  const pres = (sm.present ?? 0) + (sm.half ?? 0) * 0.5;
                   return (
                     <tr key={s.membershipId}>
-                      <th scope="row" className="sticky left-0 z-[1] bg-card p-2 text-left text-sm font-semibold">{s.name}<span className="block text-xs font-normal text-ink-2">{s.role}</span></th>
+                      <th scope="row" className="sticky left-0 z-[1] bg-card p-2 text-left text-sm font-semibold">{s.name}<span className="block text-xs font-normal text-ink-2">{s.title ?? s.role}</span></th>
                       {days.map((d) => {
                         const v = map.get(`${s.membershipId}|${d}`);
                         const cls = `h-8 w-8 rounded-lg text-center text-xs font-semibold ${v ? CHIP[v] : "bg-paper text-muted"} ${d === today ? "outline outline-2 outline-accent" : ""}`;
@@ -80,14 +98,25 @@ export default function Attendance() {
                             <option value="">-</option>{STATUSES.map((x) => <option key={x} value={x}>{CODE[x]} {LABEL[x]}</option>)}</select>
                         ) : <span title={v ? LABEL[v] : undefined} className={`grid place-items-center ${cls}`}>{v ? CODE[v] : ""}</span>}</td>;
                       })}
-                      {[sm.present, sm.absent, sm.half, sm.leave].map((n, i) => <td key={i} className="text-center font-semibold tabular-nums">{n ?? 0}</td>)}
+                      {[pres, sm.absent, sm.half, sm.leave, Math.round(((q.data.overtime[s.membershipId] ?? 0) / 60) * 10) / 10].map((n, i) => <td key={i} className="text-center font-semibold tabular-nums">{n ?? 0}</td>)}
                     </tr>
                   );
                 })}</tbody>
               </table>
             </div>
-            <span className="text-[13px] text-muted">Today is outlined. Blank days are not marked yet. Changes to a past day are written to the audit log.</span>
+            <span className="text-[13px] text-muted">Today is outlined. Dashes are days not yet reached, or days someone is not scheduled. Overtime is hours after closing time, counted by the manager.</span>
           </section>
+          {manage && (
+            <section aria-labelledby="ot-h" className="flex flex-wrap items-end gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
+              <h2 id="ot-h" className="w-full font-sans text-[17px] font-[650]">Add overtime</h2>
+              <Field label="Person"><Select value={otWho} onChange={(e) => setOt({ ...ot, who: e.target.value })}>{staff.map((m) => <option key={m.membershipId} value={m.membershipId}>{m.name}</option>)}</Select></Field>
+              <Field label="Day"><Input type="date" value={otDate} max={today} onChange={(e) => setOt({ ...ot, date: e.target.value })} /></Field>
+              <Field label="Hours after closing"><Input inputMode="decimal" value={ot.hours} onChange={(e) => setOt({ ...ot, hours: e.target.value })} placeholder="1.5" /></Field>
+              <Button disabled={set.isPending || !map.get(`${otWho}|${otDate}`) || !(Number(ot.hours) >= 0) || ot.hours === ""} onClick={() => { const st = map.get(`${otWho}|${otDate}`); if (st) set.mutate({ membershipId: otWho, date: otDate, status: st, overtimeMins: Math.round(Number(ot.hours) * 60) }, { onSuccess: () => setOt({ who: "", date: "", hours: "" }) }); }}>Save overtime</Button>
+              <span className="w-full text-[13px] text-muted">Mark the day first, then add the hours. Overtime is counted after 7 pm.</span>
+            </section>
+          )}
+          <p className="text-sm leading-relaxed text-ink-2">Owner and Manager can mark and change attendance. Accountant can view it for payroll and cannot edit. Changes to a past day are written to the {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">audit log</Link> : "audit log"}.</p>
         </>
       )}
     </div>

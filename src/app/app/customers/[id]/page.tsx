@@ -3,38 +3,42 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
-import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
+import { ALink, Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
+
+const bGrid = "grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
+const longDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can("customers.view");
-  const q = useQuery({ queryKey: ["customer", id], queryFn: () => api.customer(id), enabled: allowed });
-  const billsQ = useQuery({ queryKey: ["bills", "all"], queryFn: () => api.bills(), enabled: allowed && can("bills.view") });
+  const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const [v, setV] = useState({ plate: "", make: "", model: "" }); const [open, setOpen] = useState(false);
-  const add = useMutation({ mutationFn: () => api.addVehicle(id, { plate: v.plate, make: v.make || undefined, model: v.model || undefined }),
-    onSuccess: () => { setOpen(false); setV({ plate: "", make: "", model: "" }); void qc.invalidateQueries({ queryKey: ["customer", id] }); } });
+  const [editNote, setEditNote] = useState(false); const [note, setNote] = useState("");
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
+  const add = useMutation({ mutationFn: () => api.addVehicle(id, { plate: v.plate, make: v.make || undefined, model: v.model || undefined }), onSuccess: () => { setOpen(false); setV({ plate: "", make: "", model: "" }); refresh(); } });
+  const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setEditNote(false); refresh(); } });
   if (!allowed) return <Page><NoAccess need="View customers" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const c = q.data;
   if (!c) return <ErrorNote error={q.error ?? new Error("Not found")} />;
   const edit = can("customers.edit");
-  const jobs = c.jobs ?? [];
-  const bills = (billsQ.data ?? []).filter((b) => b.customerId === c.id || b.customer?.id === c.id);
+  const jobs = c.jobs ?? []; const bills = c.bills ?? [];
   const first = c.name.split(/\s+/)[0];
   const initials = c.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const wa = c.phone && !/x/i.test(c.phone) ? c.phone.replace(/\D/g, "") : "";
   const firstVeh = c.vehicles?.[0];
-  const bGrid = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
-
+  const since = new Date(c.since).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const consent = c.whatsappOk !== false;
   return (
     <Page>
       <TitleBlock title={c.name} subtitle="Contact, car, visits and bills in one place.">
-        {can("jobs.create") && firstVeh && <ALink kind="primary" href={`/app/jobs/new?customerId=${c.id}&vehicleId=${firstVeh.id}`}>New job for {first}</ALink>}
+        {can("jobs.create") && firstVeh && edit && <ALink kind="primary" href={`/app/jobs/new?customerId=${c.id}&vehicleId=${firstVeh.id}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job for {first}</ALink>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
@@ -65,11 +69,11 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
             </ul>
           </Section>
           <Section id="vis-h" title="Visit history">
-            {jobs.map((j) => (
+            {jobs.map((j, i) => (
               <Link key={j.id} href={`/app/jobs/${j.id}`} className="flex items-center gap-3.5 border-t border-[#f0ece4] pt-3 text-ink no-underline first:border-t-0 first:pt-0">
-                <span aria-hidden className={`size-2.5 flex-none rounded-full ${["delivered", "cancelled"].includes(j.status) ? "bg-line-strong" : "bg-[#1d3f99]"}`} />
-                <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{j.complaint}</span><span className="text-[13px] text-muted">{fmtDate(j.createdAt)} · Job {jobNo(j.number)}</span></span>
-                <Chip status={j.status} />
+                <span aria-hidden className={`size-2.5 flex-none rounded-full ${i === 0 ? "bg-[#1d3f99]" : "bg-line-strong"}`} />
+                <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{j.complaint}</span><span className="text-[13px] text-muted">{i === 0 && new Date(j.createdAt).toDateString() === new Date().toDateString() ? "Today, " : ""}{longDate(j.createdAt)} · Job {jobNo(j.number)}{j.mechanic ? ` · ${j.mechanic}` : ""}</span></span>
+                {j.amountPaise !== undefined && <span className="font-semibold tabular-nums">{formatPaise(j.amountPaise)}</span>}
               </Link>
             ))}
             {jobs.length === 0 && <p className="m-0 text-sm text-ink-2">No jobs yet.</p>}
@@ -80,8 +84,8 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 <div role="row" className={`${TABLE_HEAD} ${bGrid}`}><span role="columnheader">Bill no.</span><span role="columnheader">Date</span><span role="columnheader">Status</span><span role="columnheader" className="text-right">Amount</span></div>
                 {bills.map((b) => (
                   <Link key={b.id} role="row" href={`/app/bills/${b.id}`} className={`${TABLE_ROW} ${bGrid} text-ink no-underline hover:bg-paper`}>
-                    <span role="cell" className="font-mono text-[13px] font-semibold">#{b.number}</span><span role="cell">{fmtDate(b.issuedAt)}</span>
-                    <span role="cell"><Chip status={b.status === "cancelled" ? "cancelled" : b.balancePaise <= 0 ? "paid" : b.paidPaise > 0 ? "partial" : "unpaid"} /></span>
+                    <span role="cell" className="font-mono text-[13px] font-semibold">#{b.number}</span><span role="cell">{longDate(b.issuedAt)}</span>
+                    <span role="cell"><Chip status={b.status === "cancelled" ? "cancelled" : b.paidPaise >= b.totalPaise ? "paid" : b.paidPaise > 0 ? "partial" : "unpaid"} /></span>
                     <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(b.totalPaise)}</span>
                   </Link>
                 ))}
@@ -92,8 +96,10 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
-            <div className="flex items-center gap-3"><span aria-hidden className="grid size-11 place-items-center rounded-full bg-[#efece5] text-sm font-bold text-ink-2">{initials}</span><span className="text-lg font-[650]">{c.name}</span></div>
+            <div className="flex items-center gap-3"><span aria-hidden className="grid size-11 place-items-center rounded-full bg-[#efece5] text-sm font-bold text-ink-2">{initials}</span><div className="flex flex-col"><span className="text-lg font-[650]">{c.name}</span><span className="text-[13px] text-muted">Customer since {since}</span></div></div>
             <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Phone</span><Phone value={c.phone} /></div>
+            {c.area && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Area</span><span>{c.area}</span></div>}
+            {c.language && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Language</span><span>{c.language}</span></div>}
             {wa && edit && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">WhatsApp {first}</a>}
           </section>
           {c.udhaarPaise !== undefined && can("money.view") && (
@@ -103,7 +109,21 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               <span className="text-[13px] text-muted">{c.udhaarPaise > 0 ? <Link href="/app/udhaar">See the ledger</Link> : "Nothing owed."}</span>
             </section>
           )}
-          {c.notes && <Section id="notes-h" title="Notes"><p className="m-0 text-[15px] leading-relaxed text-ink-2">{c.notes}</p></Section>}
+          <Section id="msg-h" title="Messages">
+            <div className="flex items-start gap-2.5">
+              <input id="consent" type="checkbox" checked={consent} disabled={!edit || patch.isPending} onChange={(e) => patch.mutate({ whatsappOk: e.target.checked })} className="mt-1 size-[18px]" />
+              <label htmlFor="consent" className="flex flex-col gap-0.5 text-[15px] font-semibold">Okay to message on WhatsApp<span className="text-[13px] font-normal leading-snug text-muted">{consent && c.whatsappOkAt ? `${first} agreed on ${longDate(c.whatsappOkAt)}. ` : ""}Turn off and we stop service reminders and offers. Job updates still go out.</span></label>
+            </div>
+            <ErrorNote error={patch.error} />
+          </Section>
+          <Section id="notes-h" title="Notes" aside={edit ? <button type="button" className="font-semibold text-accent" onClick={() => { setNote(c.notes ?? ""); setEditNote(!editNote); }}>Edit</button> : undefined}>
+            {editNote ? (
+              <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); patch.mutate({ notes: note.trim() || null }); }}>
+                <textarea aria-label="Notes" rows={4} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} />
+                <div className="flex gap-2"><Btn type="submit" disabled={patch.isPending}>Save</Btn><Btn kind="secondary" onClick={() => setEditNote(false)}>Cancel</Btn></div>
+              </form>
+            ) : <p className="m-0 text-[15px] leading-relaxed text-ink-2">{c.notes || "No notes yet."}</p>}
+          </Section>
         </aside>
       </div>
     </Page>

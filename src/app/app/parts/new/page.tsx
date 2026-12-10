@@ -6,6 +6,6 @@ import { PartForm } from "@/components/PartForm";
 
 export default function NewPart() {
   const router = useRouter(); const qc = useQueryClient();
-  const m = useMutation({ mutationFn: api.createPart, onSuccess: (p) => { void qc.invalidateQueries({ queryKey: ["parts"] }); router.push(`/app/parts/${p.id}`); } });
-  return <PartForm onSubmit={(b) => m.mutate(b)} pending={m.isPending} error={m.error} />;
+  const m = useMutation({ mutationFn: ({ b }: { b: Parameters<typeof api.createPart>[0]; then?: "bill" }) => api.createPart(b), onSuccess: (p, v) => { void qc.invalidateQueries({ queryKey: ["parts"] }); router.push(v.then === "bill" ? `/app/purchases/new?partId=${p.id}` : `/app/parts/${p.id}`); } });
+  return <PartForm onSubmit={(b, then) => m.mutate({ b, then })} pending={m.isPending} error={m.error} />;
 }

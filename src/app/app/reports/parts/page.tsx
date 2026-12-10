@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { PartsExtra } from "@/lib/team";
 import { useRange } from "@/components/DateRange";
 import { useCan, useMe } from "@/hooks/useMe";
 import { fmtDate, fmtQty } from "@/lib/dates";
@@ -12,7 +13,7 @@ import { DataTable, EmptyState, ErrorState, Loading, NoAccess } from "@/componen
 export default function PartsReport() {
   const can = useCan(); const me = useMe();
   const { from, to, picker } = useRange();
-  const q = useQuery({ queryKey: ["report", "parts", from, to], queryFn: () => api.partsReport({ from, to }), enabled: can("reports.view") });
+  const q = useQuery({ queryKey: ["report", "parts", from, to], queryFn: () => api.partsReport({ from, to }) as Promise<Awaited<ReturnType<typeof api.partsReport>> & PartsExtra>, enabled: can("reports.view") });
   const sales = useQuery({ queryKey: ["report", "sales", from, to], queryFn: () => api.salesReport({ from, to }), enabled: can("reports.view") });
   if (!can("reports.view")) return <NoAccess need="Parts sales report" person={me.data?.user.name} role={me.data?.role.name} />;
   const r = q.data; const costs = r?.costPaise != null;
@@ -32,7 +33,7 @@ export default function PartsReport() {
         <>
           <RTiles>
             <RTile k="Parts revenue" v={formatPaise(r.revenuePaise)} note={s && s.labourPaise + s.partsPaise ? `${pct(s.partsPaise, s.labourPaise + s.partsPaise)} of sales before GST` : undefined} />
-            <RTile k="Parts sold" v={fmtQty(qty)} note={s ? `across ${s.jobs} jobs` : undefined} />
+            <RTile k="Parts sold" v={fmtQty(qty)} note={`across ${r.billCount ?? 0} ${r.billCount === 1 ? "job" : "jobs"}`} />
             {costs && <RTile k="Cost of parts" v={formatPaise(r.costPaise)} note="paid to suppliers" />}
             {costs && <RTile k="Margin kept" v={formatPaise(r.marginPaise)} note={`${pct(r.marginPaise ?? 0, r.revenuePaise)} of parts revenue`} tone="good" />}
           </RTiles>
@@ -50,9 +51,23 @@ export default function PartsReport() {
             <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>All parts</span><span className="tabular-nums">{fmtQty(qty)} · {formatPaise(r.revenuePaise)}{costs ? ` · margin ${formatPaise(r.marginPaise)}` : ""}</span></div>
             <span className="text-[13px] text-muted">{costs ? "Margin is selling price minus what you paid the supplier. Low margins are worth a second look. " : ""}{can("stock.costs") && <Link href="/app/valuation" className="underline">Stock value</Link>}{can("stock.costs") && " shows what is still on the shelf."}</span>
           </RSection>
+          {(r.brands?.length ?? 0) > 0 && (
+            <RSection id="br-h" title="By brand">
+              <div role="img" aria-label={r.brands!.map((b) => `${b.brand} ${pct(b.revenuePaise, r.revenuePaise)}`).join(", ")} className="flex flex-col gap-2">
+                {r.brands!.map((b) => (
+                  <div key={b.brand} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_90px] items-center gap-3 text-sm">
+                    <span className="truncate">{b.brand}</span>
+                    <span className="h-3 rounded-full bg-chip"><span className="block h-full rounded-full bg-night" style={{ width: `${Math.round((b.revenuePaise / (r.brands[0]?.revenuePaise || 1)) * 100)}%` }} /></span>
+                    <span className="text-right font-semibold tabular-nums">{formatPaise(b.revenuePaise)}</span>
+                  </div>))}
+              </div>
+              <span className="text-[13px] text-muted">Brands come from the brand you set on each part. Parts with no brand are grouped together.</span>
+            </RSection>
+          )}
           {s && (
             <RSection id="pl-h" title="Parts against labour">
               <ShareBar parts={[{ label: "Parts", paise: s.partsPaise, color: "#17140f" }, { label: "Labour", paise: s.labourPaise, color: "#c2410c" }]} />
+              <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Before GST</span><span className="tabular-nums">{formatPaise(s.partsPaise + s.labourPaise)}</span></div>
               <span className="text-[13px] text-muted">Same split as the <Link href="/app/reports/sales" className="underline">Sales report</Link>.</span>
             </RSection>
           )}

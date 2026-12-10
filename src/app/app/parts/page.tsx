@@ -67,7 +67,7 @@ export default function Parts() {
           <TileGrid>
             <StatTile label="Parts in stock" value={parts.length} note="Different parts on the shelf" />
             <StatTile label="Low or out" value={lowCount} note="At or below the minimum" tone={lowCount ? "owed" : "in"} />
-            <StatTile label="Racks" value={racks} note="Different racks in use" />
+            <StatTile label="Racks" value={racks} note={[...new Set(parts.map((p) => p.rack?.[0]?.toUpperCase()).filter(Boolean))].sort().join(", ") || "Different racks in use"} />
             {canBuy && <StatTile label="Stock value" value={formatPaise(value)} note="Count times buy price" />}
           </TileGrid>
           <div className="flex flex-wrap items-center gap-3">

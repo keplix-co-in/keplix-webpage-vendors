@@ -139,13 +139,14 @@ export function Features() {
   return (
     <section id="features" className="border-y border-line bg-white">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-24">
-        <h2 className={`${H2} max-w-[640px]`}>Everything the garage counter needs. Nothing it doesn’t.</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4"><h2 className={`${H2} max-w-[640px]`}>Everything the garage counter needs. Nothing it doesn’t.</h2><a href="#features" className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink">See all features<Icon d={ICON.arrow} stroke={1.8} /></a></div>
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-4 p-0">
           {features.map(([title, body, icon]) => (
             <li key={title} className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-[22px]">
               <span className="grid size-11 place-items-center rounded-xl border border-line bg-white text-accent"><Icon d={icon} size={22} stroke={1.8} /></span>
               <h3 className="m-0 font-heading text-xl font-bold tracking-[-0.01em]">{title}</h3>
               <p className="m-0 text-[15px] leading-[1.55] text-ink-2">{body}</p>
+              <a href="/signup" className="mt-auto text-sm font-semibold text-accent-dark">Learn more</a>
             </li>
           ))}
         </ul>

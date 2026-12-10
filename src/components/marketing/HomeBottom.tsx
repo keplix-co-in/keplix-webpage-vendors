@@ -23,12 +23,13 @@ export const HOME_FAQS = [
 
 export function Roles() {
   return (
-    <section className="text-night-text" style={dotsNight}>
+    <section id="roles" className="text-night-text" style={dotsNight}>
       <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-24">
         <div className="flex max-w-[720px] flex-col gap-3.5">
           <span className="text-[13px] font-semibold uppercase tracking-[.08em] text-[#f4b183]">Staff and roles</span>
           <h2 className={H2}>Each person sees only their part of the garage.</h2>
           <p className="m-0 text-lg leading-[1.6] text-night-muted">You decide who sees money, customer phone numbers and reports. Mechanics log in with a 6-digit PIN on their own phone. Change any rule, any time.</p>
+          <a href="#roles" className="inline-flex min-h-11 items-center gap-2 font-semibold text-night-text">How staff and roles work<Icon d={ICON.arrow} stroke={1.8} /></a>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-4">
           {roles.map((r) => (
@@ -53,7 +54,7 @@ const billLines = [["Front brake pads (set)", "₹2,400.00"], ["Brake job labour
 export function UpiSection() {
   const tick = <Icon d={ICON.check} size={20} stroke={2.2} className="mt-[3px] flex-none text-ok-bright" />;
   return (
-    <section>
+    <section id="upi">
       <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-center gap-14 px-6 py-24">
         <div className="flex flex-col gap-5">
           <span className="text-[13px] font-semibold uppercase tracking-[.08em] text-accent-dark">GST bill + UPI</span>
@@ -63,6 +64,7 @@ export function UpiSection() {
             <li className="flex gap-3">{tick}<span>Paid from another app? They type the 12-digit UTR and you confirm with one tap.</span></li>
             <li className="flex gap-3">{tick}<span>Not paid today? It goes into udhaar, with a polite WhatsApp reminder when it’s due.</span></li>
           </ul>
+          <a href="#upi" className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink">How UPI payments work<Icon d={ICON.arrow} stroke={1.8} /></a>
         </div>
         <div className="flex justify-center">
           <div role="img" aria-label="Example customer bill on a phone with a UPI pay button" className="w-80 max-w-full rounded-[32px] border border-line bg-white p-3.5 shadow-[0_30px_60px_-30px_rgba(23,20,15,.45)]">
@@ -124,12 +126,27 @@ export function HomePlans() {
   );
 }
 
+export function HindiBand() {
+  return (
+    <section className="border-y border-[#fbd5bd] bg-accent-soft" lang="hi">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-6 py-14">
+        <div className="flex flex-col gap-2">
+          <span className="text-[34px] font-bold text-ink">हिंदी में भी चलता है।</span>
+          <span className="text-[17px] text-ink-2" lang="en">Every screen, every WhatsApp message and every bill can be in Hindi. Your mechanics choose their own language.</span>
+        </div>
+        <Link href="/signup" className="inline-flex min-h-12 items-center rounded-xl bg-ink px-5 text-base font-semibold text-paper no-underline">हिंदी में देखें</Link>
+      </div>
+    </section>
+  );
+}
+
 export function HomeFaq() {
   return (
-    <section>
+    <section id="faq">
       <div className="mx-auto flex max-w-[860px] flex-col gap-7 px-6 py-24">
         <h2 className="m-0 font-heading text-[30px] font-bold tracking-[-0.03em] sm:text-[40px]">Questions garage owners ask</h2>
         <Faq items={HOME_FAQS} />
+        <Link href="/pricing#faq" className="inline-flex min-h-11 items-center self-start text-base font-semibold text-ink">All questions</Link>
       </div>
     </section>
   );
