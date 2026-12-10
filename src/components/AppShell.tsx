@@ -4,10 +4,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/hooks/useMe";
-import { groupedNav, visibleNav } from "@/lib/permissions";
+import { can, groupedNav, visibleNav } from "@/lib/permissions";
 import { getToken, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
-import { Loading } from "@/components/ui";
+import { Avatar, ErrorState, Loading } from "@/components/ui";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -16,6 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: me, error, isLoading } = useMe();
   const [checked, setChecked] = useState(false);
   const [hasToken, setHasToken] = useState(false);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     getToken().then((t) => {
@@ -31,54 +32,98 @@ export function AppShell({ children }: { children: ReactNode }) {
     } else if (error instanceof ApiError && error.code === NO_GARAGE) router.replace("/signup");
   }, [error, router, qc]);
 
-  if (!checked || !hasToken || isLoading) return <Loading />;
-  if (!me) return <div className="p-6"><p role="alert" className="text-bad">Could not load your garage. {error instanceof Error ? error.message : ""}</p></div>;
+  if (!checked || !hasToken || isLoading) return <div className="p-6"><Loading /></div>;
+  if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
   const nav = visibleNav(me.permissions);
-  const tabs = nav.filter((n) => n.tab);
   const active = (href: string) => path === href || path.startsWith(href + "/");
   const logout = async () => { await signOut(); qc.clear(); router.replace("/login"); };
+  const mechanicOnly = can(me.permissions, "jobs.view_own") && !can(me.permissions, "jobs.view_all");
+  const labelOf = (n: { href: string; label: string }) => (n.href === "/app/jobs" && mechanicOnly ? "My jobs" : n.label);
 
-  const initial = (me.user.name || "?").trim().charAt(0).toUpperCase();
+  // Phone tabs (PhoneTabs board): Today, Jobs, New job (accent), Money, More. Tabs the role cannot open are left out.
+  const has = (href: string) => nav.some((n) => n.href === href);
+  const money = ["/app/payments", "/app/bills", "/app/udhaar", "/app/expenses"].find(has);
+  const tabs: { href: string; label: string; icon: string; mid?: boolean }[] = [
+    { href: "/app/today", label: "Today", icon: NAV_ICONS["/app/today"] },
+    ...(has("/app/jobs") ? [{ href: "/app/jobs", label: mechanicOnly ? "My jobs" : "Jobs", icon: NAV_ICONS["/app/jobs"] }] : []),
+    ...(can(me.permissions, "jobs.create") ? [{ href: "/app/jobs/new", label: "New job", icon: "M12 5v14M5 12h14", mid: true }] : []),
+    ...(money ? [{ href: money, label: "Money", icon: NAV_ICONS["/app/cash"] }] : []),
+    { href: "/app/more", label: "More", icon: "M4 6h16M4 12h16M4 18h16" },
+  ];
+  const tabOn = (t: { href: string }) => (t.href === "/app/jobs" ? path === "/app/jobs" || (path.startsWith("/app/jobs/") && path !== "/app/jobs/new") : t.href === money ? [ "/app/payments", "/app/bills", "/app/udhaar", "/app/expenses", "/app/cash", "/app/daybook"].some(active) : active(t.href));
+
+  const trialEnds = me.garage.trialEndsAt ? new Date(me.garage.trialEndsAt).getTime() : 0;
+  const daysLeft = Math.ceil((trialEnds - now) / 86_400_000);
+  const planName = me.garage.plan ? me.garage.plan.charAt(0).toUpperCase() + me.garage.plan.slice(1) : "";
+  const showTrial = me.role.key === "owner" && daysLeft > 0;
+  const planLine = [me.garage.city, showTrial && planName ? `${planName} trial` : planName].filter(Boolean).join(" · ");
+
   return (
-    <div className="min-h-screen md:flex">
-      <aside className="hidden w-[248px] shrink-0 flex-col bg-night p-4 text-night-text md:flex">
-        <div className="mb-6 flex items-center gap-3 border-b border-night-line pb-4">
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent font-heading text-lg font-bold text-white">{(me.garage.name || "G").charAt(0).toUpperCase()}</span>
-          <div className="min-w-0"><div className="truncate font-heading text-base font-bold">{me.garage.name}</div><div className="text-xs text-night-muted">Garage OS</div></div>
+    <div className="min-h-screen bg-paper md:flex">
+      <aside className="hidden w-[248px] shrink-0 flex-col gap-[18px] bg-night px-3 pb-5 pt-4 text-night-text md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto">
+        <div className="flex items-center gap-2.5 border-b border-night-line px-2 pb-2.5 pt-1.5">
+          <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden className="shrink-0"><rect width="34" height="34" rx="9" fill="#c2410c" /><path d="M24.5 12.5a8 8 0 1 0 1 6.5H17" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="17" cy="19" r="2" fill="#fff" /></svg>
+          <div className="flex min-w-0 flex-col"><span className="truncate font-heading text-[15px] font-bold tracking-[-0.01em]">{me.garage.name}</span><span className="truncate text-xs text-night-muted">{planLine || "Garage OS"}</span></div>
         </div>
-        <nav aria-label="Main" className="flex flex-1 flex-col overflow-y-auto">
+        <nav aria-label="Main" className="flex flex-col gap-4">
           {groupedNav(me.permissions).map((g) => (
-            <div key={g.group} role="group" aria-label={g.group} className="mb-2 flex flex-col gap-1">
-              <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-night-muted">{g.group}</div>
+            <div key={g.group} role="group" aria-label={g.group} className="flex flex-col gap-0.5">
+              <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{g.group}</span>
               {g.items.map((n) => (
                 <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
-                  className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm ${active(n.href) ? "bg-night-text font-semibold text-ink" : "text-night-text hover:bg-night-2"}`}>
-                  <NavIcon href={n.href} />{n.label}
+                  className={`flex min-h-[38px] items-center gap-2.5 rounded-[10px] px-2.5 text-sm ${active(n.href) ? "bg-night-text font-[650] text-night" : "font-medium text-night-text hover:bg-night-2"}`}>
+                  <NavIcon href={n.href} /><span className="flex-1">{labelOf(n)}</span>
                 </Link>
               ))}
             </div>
           ))}
         </nav>
-        <div className="mt-2 flex items-center gap-3 border-t border-night-line pt-3">
-          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-night-2 text-sm font-semibold">{initial}</span>
-          <div className="min-w-0 text-xs"><div className="truncate font-semibold">{me.user.name}</div><div className="truncate text-night-muted">{me.role.name}</div></div>
+        <div className="mt-auto flex flex-col gap-2.5">
+          {showTrial && (
+            <div className="flex flex-col gap-1.5 rounded-xl border border-night-line bg-night-2 p-3">
+              <span className="text-[13px] font-[650]">{planName} trial · {daysLeft} {daysLeft === 1 ? "day" : "days"} left</span>
+              <span className="text-xs text-night-muted">Pick a plan any time. No card needed.</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2.5 rounded-[10px] px-2 py-1.5">
+            <Avatar name={me.user.name} size={32} />
+            <div className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{me.user.name}</span><span className="truncate text-xs text-night-muted">{me.role.name}</span></div>
+          </div>
+          <button onClick={logout} className="min-h-10 rounded-[10px] px-2.5 text-left text-sm text-night-text hover:bg-night-2">Log out</button>
         </div>
-        <button onClick={logout} className="mt-2 min-h-10 rounded-xl px-3 text-left text-sm text-night-text hover:bg-night-2">Log out</button>
       </aside>
-      <main className="min-w-0 flex-1 p-4 pb-24 md:p-8 md:pb-8">{children}</main>
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr bg-night text-night-text md:hidden">
-        {tabs.map((n) => (
-          <Link key={n.href} href={n.href} className={`py-3 text-center text-xs ${active(n.href) ? "font-bold text-white underline underline-offset-4" : "text-night-muted"}`}>{n.label}</Link>
-        ))}
-        <Link href="/app/more" className={`py-3 text-center text-xs ${active("/app/more") ? "font-bold text-white underline underline-offset-4" : "text-night-muted"}`}>More</Link>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {can(me.permissions, "jobs.create") && (
+          <div className="hidden items-center gap-3 border-b border-line bg-white px-8 py-3 md:flex">
+            <div className="ml-auto flex items-center gap-2">
+              <Link href="/app/jobs/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-dark">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job
+              </Link>
+            </div>
+          </div>
+        )}
+        <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">{children}</main>
+      </div>
+      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr gap-0.5 border-t border-line bg-white px-2 pb-3.5 pt-1.5 md:hidden">
+        {tabs.map((t) => {
+          const on = tabOn(t);
+          return (
+            <Link key={t.label} href={t.href} aria-current={on ? "page" : undefined} className={`flex min-h-[52px] flex-col items-center justify-center gap-[3px] rounded-xl text-[11px] ${on ? "font-[650] text-ink" : "font-medium text-muted"}`}>
+              <span className={`grid place-items-center rounded-xl ${t.mid ? "h-10 w-10 bg-accent text-white" : `h-[30px] w-[30px] ${on ? "bg-chip" : ""}`}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
+              </span>
+              <span>{t.label}</span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );
 }
 
 /** 18px stroke icon per nav item, paths copied from the design canvas side menu (decorative). */
-const ICONS: Record<string, string> = {
+export const NAV_ICONS: Record<string, string> = {
   "/app/today": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   "/app/jobs": "M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7V21h3.3l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   "/app/appointments": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
@@ -101,5 +146,5 @@ const ICONS: Record<string, string> = {
   "/app/audit": "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
 };
 function NavIcon({ href }: { href: string }) {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d={ICONS[href] ?? ICONS["/app/today"]} /></svg>;
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d={NAV_ICONS[href] ?? NAV_ICONS["/app/today"]} /></svg>;
 }

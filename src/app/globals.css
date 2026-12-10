@@ -6,7 +6,7 @@
   --color-line: #e6e1d7;
   --color-line-strong: #d4cec2;
   --color-night: #16130e;
-  --color-night-2: #26211a;
+  --color-night-2: #221e17;
   --color-night-line: #342e25;
   --color-night-text: #ede8df;
   --color-night-muted: #b3ab9e;
@@ -18,6 +18,14 @@
   --color-ok: #135c32;
   --color-ok-bright: #15803d;
   --color-bad: #b42318;
+  --color-bad-ink: #9b1c1c;
+  --color-bad-soft: #fde0dc;
+  --color-sunken: #f2efe8;
+  --color-chip: #efece5;
+  --color-line-soft: #efece5;
+  --color-accent-soft: #fff0e6;
+  --color-money-in: #15803d;
+  --shadow-raised: 0 1px 2px rgba(23,20,15,.05), 0 12px 32px -16px rgba(23,20,15,.18);
   --font-heading: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -25,4 +33,7 @@
 
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
 h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+@keyframes gos-pulse { 50% { opacity: .5; } }
+.gos-skel { background: var(--color-line); border-radius: 6px; animation: gos-pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gos-skel { animation: none; } }

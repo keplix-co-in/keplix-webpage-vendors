@@ -68,12 +68,12 @@ describe("sidebar groups", () => {
   it("groups items by Work/Money/Stock/Reports/Team and hides what the role lacks", () => {
     const g = groupedNav(["jobs.view_all", "appointments.view", "expenses.view", "stock.view", "stock.costs", "suppliers.view", "reports.view", "attendance.view"]);
     expect(g.map((x) => x.group)).toEqual(["Work", "Money", "Stock", "Reports", "Team"]);
-    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Expenses", "Cash", "Day book"]);
-    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Parts", "Purchases", "Suppliers", "Valuation"]);
+    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Expenses", "Daily hisab", "Day book"]);
+    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Inventory", "Purchases", "Suppliers", "Stock value"]);
   });
   it("mechanic sees appointments, parts and attendance but no money or reports", () => {
     const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));
-    expect(labels).toEqual(expect.arrayContaining(["Aaj", "Jobs", "Appointments", "Parts", "Attendance"]));
-    for (const hidden of ["Expenses", "Cash", "Purchases", "Suppliers", "Valuation", "Reports"]) expect(labels).not.toContain(hidden);
+    expect(labels).toEqual(expect.arrayContaining(["Today", "Jobs board", "Appointments", "Inventory", "Team & attendance"]));
+    for (const hidden of ["Expenses", "Daily hisab", "Purchases", "Suppliers", "Valuation", "Reports"]) expect(labels).not.toContain(hidden);
   });
 });

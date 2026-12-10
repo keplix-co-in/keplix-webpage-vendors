@@ -12,3 +12,9 @@ export function useCan() {
   const { data } = useMe();
   return (perm: Permission | Permission[]) => can(data?.permissions, perm);
 }
+
+/** True when the signed-in member is the garage owner (role key "owner"). Staff add/invite is owner-only. */
+export function useIsOwner() {
+  const { data } = useMe();
+  return data?.role.key === "owner";
+}

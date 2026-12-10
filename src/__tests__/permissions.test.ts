@@ -15,11 +15,11 @@ describe("can()", () => {
   });
 });
 describe("visibleNav", () => {
-  it("shows a mechanic only Aaj, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Aaj", "Jobs", "Customers"]); });
+  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers"]); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
     expect(l).toContain("Bills"); expect(l).toContain("Audit log");
-    expect(l).not.toContain("Jobs"); expect(l).not.toContain("Staff"); expect(l).not.toContain("Roles");
+    expect(l).not.toContain("Jobs board"); expect(l).not.toContain("Staff"); expect(l).not.toContain("Roles");
   });
-  it("always keeps Aaj", () => { expect(labels([])).toEqual(["Aaj"]); });
+  it("always keeps Today", () => { expect(labels([])).toEqual(["Today"]); });
 });
