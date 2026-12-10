@@ -113,7 +113,7 @@ export function Phone({ value }: { value: string | null | undefined }) {
 
 export const STATUS_LABEL: Record<string, string> = {
   received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved",
-  in_progress: "In progress", qc: "QC", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled",
+  in_progress: "In progress", qc: "Quality check", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled",
   issued: "Issued", unpaid: "Unpaid", partial: "Part paid", paid: "Paid", booked: "Booked", arrived: "Arrived", no_show: "No show", pending: "Pending", confirmed: "Confirmed", rejected: "Rejected",
 };
 const CHIP = {

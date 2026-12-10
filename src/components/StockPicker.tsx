@@ -12,7 +12,7 @@ export function StockPicker({ onPick }: { onPick: (p: Part) => void }) {
   return (
     <div className="col-span-2 md:col-span-6">
       <Input aria-label="Search stock" type="search" placeholder="Add from stock: search part" value={q} onChange={(e) => setQ(e.target.value)} />
-      {(q.length > 0 || list.data) && (
+      {q.trim().length > 0 && (
         <ul className="mt-1 max-h-48 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-white text-sm" aria-label="Stock results">
           {(list.data ?? []).slice(0, 20).map((p) => (
             <li key={p.id}>
@@ -23,7 +23,7 @@ export function StockPicker({ onPick }: { onPick: (p: Part) => void }) {
               </button>
             </li>
           ))}
-          {list.data?.length === 0 && <li className="px-3 py-2 text-muted">No matching part.</li>}
+          {list.data?.length === 0 && <li className="px-3 py-2 text-muted">No part matches “{q}”. Add it under Inventory first.</li>}
         </ul>
       )}
     </div>

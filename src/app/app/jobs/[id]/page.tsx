@@ -130,7 +130,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           <Section id="log-h" title="Work log">
             <ol className="m-0 flex list-none flex-col p-0">
               {(j.events ?? []).map((e) => (
-                <li key={e.id} className="flex gap-4 border-t border-[#f0ece4] py-2.5 text-[15px]"><span className="w-[72px] flex-none pt-0.5 font-mono text-[13px] text-ink-2">{hhmm(e.createdAt)}</span><span className="capitalize">{e.type.replace(/_/g, " ")}</span></li>
+                <li key={e.id} className="flex gap-4 border-t border-[#f0ece4] py-2.5 text-[15px]"><span className="w-[72px] flex-none pt-0.5 font-mono text-[13px] text-ink-2">{hhmm(e.createdAt)}</span><span>{logText(e)}</span></li>
               ))}
               {(j.events ?? []).length === 0 && <li className="text-sm text-ink-2">Nothing logged yet.</li>}
             </ol>
@@ -170,4 +170,20 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
       </div>
     </Page>
   );
+}
+
+/** Plain words for a job event, using its payload when there is one. */
+const STATUS_WORDS: Record<string, string> = { received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved", in_progress: "In work", qc: "Quality check", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled" };
+function logText(e: { type: string; payload?: unknown }): string {
+  const p = (e.payload ?? {}) as Record<string, unknown>;
+  switch (e.type) {
+    case "created": return "Job created";
+    case "status_changed": return `Status: ${STATUS_WORDS[String(p.from)] ?? p.from ?? "?"} → ${STATUS_WORDS[String(p.to)] ?? p.to ?? "?"}`;
+    case "line_added": return p.name ? `Added “${String(p.name)}”` : "Line added";
+    case "line_updated": return "Line changed";
+    case "line_removed": return "Line removed";
+    case "assigned": return "Mechanic changed";
+    case "billed": return p.number ? `Bill #${String(p.number)} made` : "Bill made";
+    default: return e.type.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  }
 }

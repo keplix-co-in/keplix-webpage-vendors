@@ -21,7 +21,7 @@ const JOB_TONE: Record<string, Tone> = {
   booked: "work", confirmed: "work", arrived: "done", no_show: "bad", pending: "estimate", rejected: "bad",
 };
 export const JOB_LABEL: Record<string, string> = {
-  received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved", in_progress: "In work", qc: "QC",
+  received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved", in_progress: "In work", qc: "Quality check",
   ready: "Ready", delivered: "Delivered", cancelled: "Cancelled", issued: "Issued", unpaid: "Unpaid", partial: "Part paid", paid: "Paid",
   booked: "Booked", confirmed: "Confirmed", arrived: "Arrived", no_show: "No show", pending: "Pending", rejected: "Rejected",
 };
@@ -104,7 +104,7 @@ export function Page({ children }: { children: ReactNode }) {
 
 export const dayAge = (iso: string | null | undefined, now = Date.now()) => (iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000)) : null);
 export const agoText = (days: number | null) => (days === null ? "—" : days === 0 ? "Today" : days === 1 ? "1 day" : `${days} days`);
-export const carName = (v?: { make?: string | null; model?: string | null } | null) => [v?.make, v?.model].filter(Boolean).join(" ") || "Vehicle";
+export const carName = (v?: { make?: string | null; model?: string | null } | null) => [v?.make, v?.model].filter(Boolean).join(" ") || "Car";
 export const jobNo = (n: number) => `J-${n}`;
 
 /** AppStates "no access" panel. Shown when the role lacks the permission the page needs. */
