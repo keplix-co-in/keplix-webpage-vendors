@@ -219,3 +219,32 @@ export function Loading() {
     </div>
   );
 }
+
+export interface Col<R> { header: string; cell: (r: R) => ReactNode; right?: boolean; w?: string }
+/** Canvas grid table: sunken header (12px/650), 10px cell padding, rows split by #efece5, scrolls sideways on phones. */
+export function DataTable<R>({ label, cols, rows, rowKey, min = 560, empty }: { label: string; cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; min?: number; empty?: ReactNode }) {
+  const tpl = cols.map((c) => c.w ?? "minmax(0,1fr)").join(" ");
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line text-sm">
+      <div role="table" aria-label={label} style={{ minWidth: min }}>
+        <div role="row" style={{ gridTemplateColumns: tpl }} className="grid bg-sunken text-xs font-[650] text-ink-2">
+          {cols.map((c) => <div key={c.header} role="columnheader" className={`px-2.5 py-2 ${c.right ? "text-right" : ""}`}>{c.header}</div>)}
+        </div>
+        {rows.map((r) => (
+          <div key={rowKey(r)} role="row" style={{ gridTemplateColumns: tpl }} className="grid items-center border-t border-line-soft">
+            {cols.map((c) => <div key={c.header} role="cell" className={`min-w-0 px-2.5 py-2.5 ${c.right ? "text-right tabular-nums" : ""}`}>{c.cell(r)}</div>)}
+          </div>
+        ))}
+        {rows.length === 0 && <div className="border-t border-line-soft px-2.5 py-5 text-center text-ink-2">{empty ?? "Nothing here yet."}</div>}
+      </div>
+    </div>
+  );
+}
+/** Breadcrumb link above a detail page title. */
+export function Crumb({ href, label, here }: { href: string; label: string; here?: string }) {
+  return <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-ink-2"><Link href={href} className="font-semibold">{label}</Link>{here && <><span aria-hidden>/</span><span className="truncate">{here}</span></>}</nav>;
+}
+/** Small pill chip with explicit tone. */
+export function Chip({ tone, children }: { tone: "received" | "estimate" | "work" | "done" | "bad"; children: ReactNode }) {
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650] ${CHIP[tone]}`}>{children}</span>;
+}

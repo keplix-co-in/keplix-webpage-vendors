@@ -1,46 +1,104 @@
 "use client";
 import { useState } from "react";
-import { useCan } from "@/hooks/useMe";
+import Link from "next/link";
+import { useCan, useMe } from "@/hooks/useMe";
 import type { Part, PartInput } from "@/lib/api";
-import { rupeesToPaise } from "@/lib/money";
-import { Button, ErrorNote, Field, Input } from "@/components/ui";
+import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { Button, ErrorNote, Field, Input, LinkButton, NoAccess, PageHeader } from "@/components/ui";
 
-/** New / edit part. Buy price is only editable with stock.costs (the server would 403 otherwise); opening stock only on create. */
+const UNITS = ["pcs", "litre", "set"];
+const UNIT_LABEL: Record<string, string> = { pcs: "Pcs", litre: "Litre", set: "Set" };
+const SECTION = "flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]";
+
+/** Add / edit part (PartNew board). Buy price only with stock.costs; opening stock only on create. */
 export function PartForm({ part, onSubmit, pending, error }: { part?: Part; onSubmit: (b: PartInput) => void; pending: boolean; error: unknown }) {
   const can = useCan();
+  const me = useMe();
   const [f, setF] = useState({
     name: part?.name ?? "", partNo: part?.partNo ?? "", brand: part?.brand ?? "", unit: part?.unit ?? "pcs", hsn: part?.hsn ?? "",
-    gstRate: String(part?.gstRate ?? 0), buy: part?.buyPaise != null ? String(part.buyPaise / 100) : "", sell: part ? String(part.sellPaise / 100) : "",
+    gstRate: String(part?.gstRate ?? 18), buy: part?.buyPaise != null ? String(part.buyPaise / 100) : "", sell: part ? String(part.sellPaise / 100) : "",
     reorder: String(part?.reorderLevel ?? 0), rack: part?.rack ?? "", opening: "", active: part?.active ?? true,
   });
+  if (!can("stock.edit")) return <NoAccess need="Add or edit parts" person={me.data?.user.name} role={me.data?.role.name} />;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  const canBuy = can("stock.costs");
+  const buy = rupeesToPaise(f.buy); const sell = rupeesToPaise(f.sell);
+  const loss = canBuy && buy != null && sell != null && sell < buy;
+  const margin = canBuy && buy != null && sell ? `${Math.round(((sell - buy) / sell) * 100)}%` : "—";
+  const units = UNITS.includes(f.unit) ? UNITS : [...UNITS, f.unit];
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const b: PartInput = {
       name: f.name, partNo: f.partNo || null, brand: f.brand || null, unit: f.unit || "pcs", hsn: f.hsn || null, rack: f.rack || null,
-      gstRate: Number(f.gstRate) || 0, sellPaise: rupeesToPaise(f.sell) ?? 0, reorderLevel: Number(f.reorder) || 0,
+      gstRate: Number(f.gstRate) || 0, sellPaise: sell ?? 0, reorderLevel: Number(f.reorder) || 0,
     };
-    if (can("stock.costs") && f.buy !== "") b.buyPaise = rupeesToPaise(f.buy) ?? 0;
+    if (canBuy && f.buy !== "") b.buyPaise = buy ?? 0;
     if (part) b.active = f.active;
     else if (Number(f.opening) > 0) b.openingQty = Number(f.opening);
     onSubmit(b);
   }
+  const back = part ? `/app/parts/${part.id}` : "/app/parts";
   return (
-    <form className="grid gap-3 md:grid-cols-3" onSubmit={submit}>
-      <Field label="Name"><Input required value={f.name} onChange={set("name")} /></Field>
-      <Field label="Part no"><Input value={f.partNo} onChange={set("partNo")} className="font-mono" /></Field>
-      <Field label="Brand"><Input value={f.brand} onChange={set("brand")} /></Field>
-      <Field label="Unit"><Input required value={f.unit} onChange={set("unit")} placeholder="pcs, litre, set" /></Field>
-      <Field label="HSN"><Input value={f.hsn} onChange={set("hsn")} className="font-mono" /></Field>
-      <Field label="GST %"><Input type="number" min="0" max="100" step="any" value={f.gstRate} onChange={set("gstRate")} /></Field>
-      {can("stock.costs") && <Field label="Buy price (₹)"><Input inputMode="decimal" value={f.buy} onChange={set("buy")} /></Field>}
-      <Field label="Sell price (₹)"><Input required inputMode="decimal" value={f.sell} onChange={set("sell")} /></Field>
-      <Field label="Reorder level"><Input type="number" min="0" step="any" value={f.reorder} onChange={set("reorder")} /></Field>
-      <Field label="Rack"><Input value={f.rack} onChange={set("rack")} /></Field>
-      {!part && <Field label="Opening stock"><Input type="number" min="0" step="any" value={f.opening} onChange={set("opening")} /></Field>}
-      {part && <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active</label>}
-      <div className="flex items-end"><Button type="submit" disabled={pending}>Save part</Button></div>
-      <div className="md:col-span-3"><ErrorNote error={error} /></div>
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-ink-2"><Link href="/app/parts" className="font-semibold">Inventory</Link><span aria-hidden>/</span><span>{part ? part.name : "New part"}</span></nav>
+      <PageHeader title={part ? "Edit part" : "Add a part"} subtitle="Tell the shelf about a part once. After that it shows up on estimates, bills and the low stock list.">
+        <LinkButton href={back} variant="ghost">Cancel</LinkButton>
+        <Button type="submit" disabled={pending}>Save part</Button>
+      </PageHeader>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+          <section aria-labelledby="b-h" className={SECTION}>
+            <h2 id="b-h" className="font-sans text-[17px] font-[650]">Basics</h2>
+            <Field label="Part name" hint="Write it the way your mechanics say it, so search finds it."><Input required value={f.name} onChange={set("name")} placeholder="Front brake pad set, Creta" /></Field>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <Field label="Part number" hint="Printed on the box. Must be unique."><Input value={f.partNo} onChange={set("partNo")} placeholder="BP-0986-C21" className="font-mono" /></Field>
+              <Field label="Brand" hint="Bosch, Castrol, Maruti Genuine."><Input value={f.brand} onChange={set("brand")} placeholder="Bosch" /></Field>
+            </div>
+            <div className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Unit</span>
+              <div role="group" aria-label="Unit" className="flex flex-wrap gap-2">
+                {units.map((u) => <button key={u} type="button" aria-pressed={f.unit === u} onClick={() => setF({ ...f, unit: u })} className={`min-h-10 rounded-[10px] border px-3.5 text-sm font-semibold ${f.unit === u ? "border-ink bg-ink text-paper" : "border-line-strong bg-white text-ink"}`}>{UNIT_LABEL[u] ?? u}</button>)}
+              </div>
+              <span className="text-[13px] text-muted">Pcs for single items, litre for oil and coolant, set for pads and kits.</span></div>
+          </section>
+          <section aria-labelledby="t-h" className={SECTION}>
+            <h2 id="t-h" className="font-sans text-[17px] font-[650]">Tax and price</h2>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <Field label="HSN code" hint="Same code your GST bill will print."><Input value={f.hsn} onChange={set("hsn")} placeholder="8708" className="font-mono" /></Field>
+              <Field label="GST %" hint="5, 12, 18 or 28."><Input type="number" min="0" max="100" step="any" value={f.gstRate} onChange={set("gstRate")} placeholder="18" /></Field>
+            </div>
+            <div className="grid gap-3.5 sm:grid-cols-3">
+              {canBuy && <Field label="Buy price (₹)" hint="What you pay the supplier, before GST."><Input inputMode="decimal" value={f.buy} onChange={set("buy")} placeholder="1650" /></Field>}
+              <Field label="Sell price (₹)" hint="What the customer pays, before GST." error={loss ? `Sell price is lower than the buy price. You would lose ${formatPaise((buy ?? 0) - (sell ?? 0))} on every ${f.unit}.` : null}><Input required inputMode="decimal" value={f.sell} onChange={set("sell")} placeholder="2400" invalid={loss} /></Field>
+              {canBuy && <div className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Margin</span><div className={`flex min-h-11 items-center text-xl font-bold ${loss ? "text-bad" : "text-ok"}`}>{margin}</div><span className="text-[13px] text-muted">Worked out for you as you type.</span></div>}
+            </div>
+          </section>
+          <section aria-labelledby="s-h" className={SECTION}>
+            <h2 id="s-h" className="font-sans text-[17px] font-[650]">Shelf and stock</h2>
+            <div className="grid gap-3.5 sm:grid-cols-3">
+              {!part && <Field label="Opening stock" hint="How many are on the shelf right now."><Input type="number" min="0" step="any" value={f.opening} onChange={set("opening")} placeholder="0" /></Field>}
+              <Field label="Reorder level" hint="Low stock alert comes when you have fewer than this."><Input type="number" min="0" step="any" value={f.reorder} onChange={set("reorder")} placeholder="2" /></Field>
+              <Field label="Rack location" hint="Rack and shelf, for example A2."><Input value={f.rack} onChange={set("rack")} placeholder="A2" /></Field>
+            </div>
+            {part && <label className="flex min-h-11 items-center gap-2.5 text-[15px]"><input type="checkbox" className="h-5 w-5 accent-ink" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active (shows in lists and on job cards)</label>}
+          </section>
+        </div>
+        <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+          <section aria-labelledby="pv-h" className={SECTION}>
+            <h2 id="pv-h" className="font-sans text-[17px] font-[650]">How it will look</h2>
+            <div className="flex flex-col gap-0.5 rounded-xl border border-line-soft bg-paper p-3">
+              <span className="text-[15px] font-semibold">{f.name || "Part name"}</span>
+              <span className="text-[13px] text-muted">{f.partNo || f.brand ? [f.partNo, f.brand].filter(Boolean).join(" · ") : "Part number · Brand"}</span>
+              <span className="text-[13px] text-ink-2">{f.sell ? `${part ? `In stock ${part.onHand}` : f.opening ? `In stock ${f.opening}` : "No stock yet"}${f.rack ? ` · Rack ${f.rack}` : ""} · Sell ${formatPaise(sell)} + GST ${f.gstRate}%` : "Stock, rack and sell price show here"}</span>
+            </div>
+            <span className="text-[13px] text-muted">This is the line your counter sees in Inventory.</span>
+          </section>
+          <div className="flex flex-col gap-2.5">
+            <Button type="submit" disabled={pending}>Save part</Button>
+            <ErrorNote error={error} />
+            <span className="text-[13px] text-muted">Saved parts are written to the audit log.</span>
+          </div>
+        </aside>
+      </div>
     </form>
   );
 }
