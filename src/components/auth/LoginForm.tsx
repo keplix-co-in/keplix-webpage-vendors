@@ -2,60 +2,53 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { api } from "@/lib/api";
 import { setStaffToken, supabase } from "@/lib/session";
-import { Button, ErrorNote, Field, Input } from "@/components/ui";
+import { Icon, ICON } from "@/components/marketing/shared";
+import { AuthShell, BrandLink, ExamplePanel, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
 
+/** Login.dc.html: owner/manager, Google + email/password, link to staff PIN login. */
 export function LoginForm() {
   const router = useRouter();
-  const [tab, setTab] = useState<"owner" | "staff">("owner");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState(""); const [pin, setPin] = useState("");
-  const [err, setErr] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  const [pwErr, setPwErr] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
 
-  async function run(fn: () => Promise<void>) {
-    setBusy(true); setErr(null);
-    try { await fn(); router.push("/app/today"); } catch (e) { setErr(e); } finally { setBusy(false); }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setErr(""); setPwErr("");
+    try {
+      const c = supabase(); if (!c) throw new Error("Sign-in is not configured");
+      setStaffToken(null);
+      const { error } = await c.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (/invalid login/i.test(error.message)) setPwErr("That password is not right. Try again or reset it."); else throw error;
+        return;
+      }
+      router.push("/app/today");
+    } catch (x) { setErr(msgOf(x)); } finally { setBusy(false); }
   }
-  const owner = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
-    const c = supabase(); if (!c) throw new Error("Sign-in is not configured");
-    setStaffToken(null);
-    const { error } = await c.auth.signInWithPassword({ email, password }); if (error) throw error;
-  }); };
-  const staff = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
-    const { token } = await api.staffLogin({ phone, pin }); setStaffToken(token);
-  }); };
-  const google = async () => {
-    const c = supabase(); if (!c) return setErr(new Error("Sign-in is not configured"));
+  async function google() {
+    const c = supabase(); if (!c) return setErr("Sign-in is not configured");
     setStaffToken(null);
     await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/app/today` } });
-  };
-
+  }
   return (
-    <div className="mt-6">
-      <div role="tablist" className="mb-4 grid grid-cols-2 rounded-lg border border-line bg-card p-1 text-sm">
-        <button role="tab" aria-selected={tab === "owner"} onClick={() => setTab("owner")} className={`rounded-md py-2 ${tab === "owner" ? "bg-night text-white" : ""}`}>Owner</button>
-        <button role="tab" aria-selected={tab === "staff"} onClick={() => setTab("staff")} className={`rounded-md py-2 ${tab === "staff" ? "bg-night text-white" : ""}`}>Staff login</button>
+    <AuthShell tagline="Your garage is where you left it. Log in and carry on."
+      panel={<ExamplePanel rows={[["HR 51 BK 7730", "Estimate sent", "#fdf0c8", "#7a4b05"], ["DL 8C AF 4421", "In work", "#dde8fd", "#1d3f99"]]} />}>
+      <BrandLink />
+      <H1 title="Log in" sub="Owner or manager. Welcome back." />
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <GoogleButton onClick={google} disabled={busy} />
+        <OrDivider />
+        <TextField id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <TextField id="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
+          error={pwErr || undefined} labelExtra={<Link href="/forgot-password" className="text-sm font-semibold text-ink">Forgot password?</Link>} />
+        <FormError message={err} />
+        <button type="submit" disabled={busy} className={btnOutline}>Log in</button>
+      </form>
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-4">
+        <span className="text-[15px] text-ink-2">Mechanic or staff?</span>
+        <Link href="/login/staff" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink">Log in with your PIN <Icon d={ICON.arrow} stroke={1.8} /></Link>
       </div>
-      <div className="space-y-4">
-        {tab === "owner" ? (
-          <form onSubmit={owner} className="space-y-4">
-            <Field label="Email"><Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-            <Field label="Password"><Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-            <ErrorNote error={err} />
-            <Button type="submit" disabled={busy} className="w-full">Log in</Button>
-            <Button type="button" variant="ghost" onClick={google} className="w-full">Continue with Google</Button>
-            <p className="text-sm text-muted">New here? <Link href="/signup" className="text-accent-dark underline">Create a garage</Link></p>
-          </form>
-        ) : (
-          <form onSubmit={staff} className="space-y-4">
-            <Field label="Phone"><Input type="tel" inputMode="numeric" required autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-            <Field label="6-digit PIN"><Input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} required value={pin} onChange={(e) => setPin(e.target.value)} className="font-mono tracking-widest" /></Field>
-            <ErrorNote error={err} />
-            <Button type="submit" disabled={busy} className="w-full">Log in</Button>
-          </form>
-        )}
-      </div>
-    </div>
+      <p className="m-0 text-[15px] text-ink-2">New here? <Link href="/signup" className="font-semibold text-ink">Start your 30-day trial</Link></p>
+    </AuthShell>
   );
 }
