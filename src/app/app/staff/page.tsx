@@ -1,51 +1,53 @@
 "use client";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
-import { useCan } from "@/hooks/useMe";
-import { Button, Card, ErrorNote, Field, Input, Loading, PageHeader, Phone, Select } from "@/components/ui";
+import Link from "next/link";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api, type Staff } from "@/lib/api";
+import { useCan, useIsOwner, useMe } from "@/hooks/useMe";
+import { staffStatus } from "@/lib/staff";
+import { Avatar, Button, Chip, DataTable, EmptyState, ErrorNote, ErrorState, LinkButton, Loading, NoAccess, PageHeader, Phone, ViewOnly } from "@/components/ui";
 
+const waLink = (phone: string | null | undefined, text: string) => `https://wa.me/${(phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+
+/** Staff board. Only the garage owner sees Add staff / PIN links (the server enforces this too). */
 export default function StaffPage() {
-  const can = useCan(); const qc = useQueryClient();
-  const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff });
-  const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: can("roles.manage") || can("staff.manage") });
-  const [f, setF] = useState({ name: "", phone: "", roleId: "" });
+  const can = useCan(); const me = useMe(); const owner = useIsOwner();
+  const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("staff.view") });
   const [wa, setWa] = useState<Record<string, string>>({});
-  const add = useMutation({
-    mutationFn: async () => {
-      const s = await api.addStaff(f);
-      return { s, inv: await api.inviteStaff(s.id) }; // add + invite in one click
-    },
-    onSuccess: ({ s, inv }) => { setWa((w) => ({ ...w, [s.id]: inv.whatsappText })); setF({ name: "", phone: "", roleId: "" }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
-  });
   const invite = useMutation({ mutationFn: (id: string) => api.inviteStaff(id).then((r) => ({ id, r })), onSuccess: ({ id, r }) => setWa((w) => ({ ...w, [id]: r.whatsappText })) });
-  const link = (phone: string | null | undefined, text: string) => `https://wa.me/${(phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+  if (!can("staff.view")) return <NoAccess need="Manage staff" person={me.data?.user.name} role={me.data?.role.name} />;
+  const list = staff.data ?? [];
   return (
-    <>
-      <PageHeader title="Staff" />
-      {can("staff.manage") && (
-        <Card className="mb-4"><form className="grid gap-2 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-          <Field label="Name"><Input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <Field label="Phone"><Input required type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-          <Field label="Role"><Select required value={f.roleId} onChange={(e) => setF({ ...f, roleId: e.target.value })}><option value="">Choose…</option>{roles.data?.roles.filter((r) => r.key !== "owner").map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
-          <div className="flex items-end"><Button type="submit" disabled={add.isPending}>Add and invite</Button></div>
-          <div className="md:col-span-4"><ErrorNote error={add.error ?? invite.error} /></div>
-        </form></Card>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Staff" subtitle={`Who can log in to ${me.data?.garage.name ?? "your garage"}, and what they can open.`}>
+        {!owner && <ViewOnly />}
+        {owner && <LinkButton href="/app/staff/new">Add staff</LinkButton>}
+      </PageHeader>
+      {can("roles.manage") && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-[18px]">
+          <div className="flex flex-col"><span className="text-[15px] font-semibold">What each role can do</span><span className="text-sm text-ink-2">Manager runs the counter. Mechanic sees only own jobs, no prices, no phone numbers. Accountant handles money and reports.</span></div>
+          <LinkButton href="/app/settings/roles" variant="ghost">See and edit roles</LinkButton>
+        </section>
       )}
-      {staff.isLoading && <Loading />}<ErrorNote error={staff.error} />
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
-        {staff.data?.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-            <span className="font-medium">{s.name}</span><span className="text-muted">{s.role.name}</span><Phone value={s.phone} />
-            {can("staff.manage") && s.role.key !== "owner" && (
-              <span className="ml-auto flex gap-2">
-                {wa[s.id] ? <a target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-lg bg-ok px-4 font-semibold text-white" href={link(s.phone, wa[s.id])}>Send invite on WhatsApp</a>
-                  : <Button variant="ghost" onClick={() => invite.mutate(s.id)}>Invite</Button>}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
+      {staff.isLoading && <Loading />}
+      {staff.error && <ErrorState what="staff" error={staff.error} onRetry={() => staff.refetch()} />}
+      {staff.data && list.length === 0 && <EmptyState title="No staff yet" body="Add the people who work with you. They get a WhatsApp invite and set their own PIN." />}
+      <ErrorNote error={invite.error} />
+      {list.length > 0 && (
+        <section className="rounded-2xl border border-line bg-card p-[18px]">
+          <DataTable label="Staff" min={owner ? 760 : 560} rows={list} rowKey={(s) => s.id} cols={[
+            { header: "Person", w: "minmax(0,2fr)", cell: (s) => <span className="flex items-center gap-2.5"><Avatar name={s.name} /><Link href={`/app/staff/${s.id}`} className="truncate font-semibold hover:underline">{s.name}</Link></span> },
+            { header: "Role", w: "110px", cell: (s) => s.role.name },
+            { header: "Phone", w: "130px", cell: (s) => <Phone value={s.phone} /> },
+            { header: "PIN", w: "80px", cell: (s) => <span className={s.hasPin ? "font-semibold text-ok" : "font-semibold text-[#7a4b05]"}>{s.hasPin ? "Set" : "Not set"}</span> },
+            { header: "Status", w: "110px", cell: (s) => { const st = staffStatus(s); return <Chip tone={st.t}>{st.l}</Chip>; } },
+            ...(owner ? [{ header: "", w: "190px", cell: (s: Staff) => s.role.key === "owner" || !s.active ? null : wa[s.id]
+              ? <a target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-xl bg-ok px-3 text-sm font-semibold text-white" href={waLink(s.phone, wa[s.id])}>Send on WhatsApp</a>
+              : <Button size="sm" variant="ghost" disabled={invite.isPending} onClick={() => invite.mutate(s.id)}>{s.hasPin ? "Reset PIN" : "Send PIN link"}</Button> }] : []),
+          ]} />
+        </section>
+      )}
+      <section className="rounded-2xl border border-line bg-card p-[18px]"><span className="block text-[15px] font-semibold">Someone left the garage?</span><span className="text-sm text-ink-2">Open their name and deactivate them. They are logged out at once. Their old jobs and notes stay.</span></section>
+    </div>
   );
 }

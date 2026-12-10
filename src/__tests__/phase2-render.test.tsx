@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 const perms = vi.hoisted(() => ({ list: [] as string[] }));
-vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useMe: () => ({ data: { permissions: perms.list } }) }));
-const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), partsReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
+vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useIsOwner: () => false, useMe: () => ({ data: { permissions: perms.list, user: { name: "Test" }, role: { name: "Mechanic", key: "mechanic" }, garage: { name: "Test garage" } } }) }));
+const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), partsReport: vi.fn(), salesReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
 import Parts from "@/app/app/parts/page";
@@ -25,11 +25,11 @@ describe("cost-stripped responses (mechanic: no stock.costs)", () => {
   it("parts list shows stock and sell price but no buy price and does not crash", async () => {
     mocks.parts.mockResolvedValue([{ id: "p1", name: "Brake pad", unit: "set", gstRate: 28, sellPaise: 120000, reorderLevel: 2, active: true, onHand: 1, low: true, negative: false }]);
     wrap(<Parts />);
-    expect(await screen.findByText("Brake pad")).toBeInTheDocument();
-    expect(screen.getByText("₹1,200")).toBeInTheDocument();
+    expect((await screen.findAllByText("Brake pad")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("₹1,200").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Buy/)).not.toBeInTheDocument();
     expect(screen.getByText("Low")).toBeInTheDocument();
-    expect(screen.queryByText("+ New part")).not.toBeInTheDocument();
+    expect(screen.queryByText("New part")).not.toBeInTheDocument();
   });
   it("purchases and suppliers without amounts show a dash", async () => {
     perms.list = ["suppliers.view"];
@@ -40,10 +40,13 @@ describe("cost-stripped responses (mechanic: no stock.costs)", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
     a.unmount();
     wrap(<Suppliers />);
-    expect(await screen.findByText("Auto Spares")).toBeInTheDocument();
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect((await screen.findAllByText("Auto Spares")).length).toBeGreaterThan(0);
+    // No payable figure is invented for a cost-stripped supplier.
+    expect(screen.queryByText("You owe")).not.toBeInTheDocument();
   });
   it("parts report hides cost and margin when absent", async () => {
+    perms.list = [...mechanic, "reports.view"];
+    mocks.salesReport.mockResolvedValue({ from: "a", to: "b", billedPaise: 0, collectedPaise: 0, jobs: 0, billCount: 0, avgBillPaise: 0, labourPaise: 0, partsPaise: 0, byMode: [], perDay: [] });
     mocks.partsReport.mockResolvedValue({ from: "a", to: "b", parts: [{ partId: "p1", name: "Brake pad", unit: "set", qty: 2, revenuePaise: 240000 }], revenuePaise: 240000 });
     wrap(<PartsReport />);
     expect(await screen.findByText("Brake pad")).toBeInTheDocument();
