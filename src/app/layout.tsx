@@ -1,0 +1,26 @@
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Providers } from "@/lib/query";
+import "./globals.css";
+
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site),
+  title: { default: "Garage OS - jobs, bills and udhaar for Indian garages", template: "%s | Garage OS" },
+  description: "Run your garage from your phone: job cards, estimates, GST bills, UPI payments with UTR confirmation and udhaar tracking.",
+  openGraph: { type: "website", siteName: "Garage OS" },
+};
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#15130f" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${bricolage.variable} ${geist.variable} ${geistMono.variable}`}>
+      <body className="min-h-screen antialiased"><Providers>{children}</Providers></body>
+    </html>
+  );
+}

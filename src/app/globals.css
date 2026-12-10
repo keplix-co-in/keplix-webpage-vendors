@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #faf6ef;
+  --color-card: #ffffff;
+  --color-line: #e8e0d2;
+  --color-night: #15130f;
+  --color-night-2: #26221b;
+  --color-ink: #1c1a16;
+  --color-muted: #6b6455;
+  --color-accent: #f26a1b;
+  --color-accent-dark: #c9500c;
+  --color-ok: #1f7a3d;
+  --color-bad: #b42318;
+  --font-heading: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

@@ -1,0 +1,25 @@
+import { can, visibleNav } from "@/lib/permissions";
+
+const mechanic = ["jobs.view_own", "jobs.edit", "customers.view"];
+const accountant = ["bills.view", "payments.view", "udhaar.view", "audit.view", "customers.view"];
+const labels = (p: string[]) => visibleNav(p).map((n) => n.label);
+
+describe("can()", () => {
+  it("is false without permissions", () => {
+    expect(can(undefined, "jobs.edit")).toBe(false);
+    expect(can([], "jobs.edit")).toBe(false);
+  });
+  it("accepts any of a list", () => {
+    expect(can(mechanic, ["jobs.view_all", "jobs.view_own"])).toBe(true);
+    expect(can(mechanic, "bills.view")).toBe(false);
+  });
+});
+describe("visibleNav", () => {
+  it("shows a mechanic only Aaj, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Aaj", "Jobs", "Customers"]); });
+  it("hides jobs and staff from an accountant", () => {
+    const l = labels(accountant);
+    expect(l).toContain("Bills"); expect(l).toContain("Audit log");
+    expect(l).not.toContain("Jobs"); expect(l).not.toContain("Staff"); expect(l).not.toContain("Roles");
+  });
+  it("always keeps Aaj", () => { expect(labels([])).toEqual(["Aaj"]); });
+});
