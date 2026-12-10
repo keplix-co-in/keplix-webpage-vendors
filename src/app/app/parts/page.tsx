@@ -25,7 +25,7 @@ export default function Parts() {
       </div>
       {list.isLoading && <Loading />}<ErrorNote error={list.error} />
       {list.data?.length === 0 && <Empty>{low ? "Nothing is low on stock." : "No parts yet."}</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {list.data?.map((p) => (
           <li key={p.id}>
             <Link href={`/app/parts/${p.id}`} className="flex flex-wrap items-center gap-3 p-3 text-sm">

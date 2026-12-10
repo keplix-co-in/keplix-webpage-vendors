@@ -52,7 +52,7 @@ export default function Cash() {
         <Button variant="ghost" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>‹</Button><span className="font-mono text-sm">{month}</span>
         <Button variant="ghost" aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))}>›</Button></h2>
       {book.data?.closings.length === 0 && <Empty>No closings this month.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
         {book.data?.closings.map((c) => (
           <li key={c.date} className="flex flex-wrap items-center gap-3 p-3"><button className="w-28 text-left underline" onClick={() => setDate(c.date.slice(0, 10))}>{fmtDate(c.date)}</button>
             <span className="text-xs text-muted">expected</span><Money paise={c.expectedPaise} /><span className="text-xs text-muted">counted</span><Money paise={c.countedPaise} />

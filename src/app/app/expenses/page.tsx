@@ -49,7 +49,7 @@ export default function Expenses() {
       </div>
       {list.isLoading && <Loading />}<ErrorNote error={list.error ?? del.error} />
       {list.data?.expenses.length === 0 && <Empty>No expenses in this range.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
         {list.data?.expenses.map((e) => (
           <li key={e.id} className="flex flex-wrap items-center gap-3 p-3">
             <span className="w-24 text-xs text-muted">{fmtDate(e.date)}</span><span className="font-medium">{e.category?.name ?? "—"}</span>

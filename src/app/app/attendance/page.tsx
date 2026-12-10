@@ -30,7 +30,7 @@ export default function Attendance() {
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? set.error} />
       {q.data && q.data.staff.length === 0 && <p className="text-sm text-muted">No staff to show.</p>}
       {q.data && q.data.staff.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-line bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
           <table className="min-w-full text-xs">
             <caption className="sr-only">Attendance register for {month}</caption>
             <thead><tr><th scope="col" className="sticky left-0 bg-card p-2 text-left">Staff</th>{days.map((d) => <th key={d} scope="col" className="p-1 font-mono">{d.slice(8)}</th>)}<th scope="col" className="p-2">P / H / A / L</th></tr></thead>

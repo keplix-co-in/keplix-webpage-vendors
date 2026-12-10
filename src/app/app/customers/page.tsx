@@ -27,7 +27,7 @@ export default function Customers() {
       {list.isLoading && <Loading />}
       <ErrorNote error={list.error} />
       {list.data?.length === 0 && <Empty>No customers found.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {list.data?.map((c) => (
           <li key={c.id}><Link href={`/app/customers/${c.id}`} className="flex flex-wrap items-center gap-3 p-3">
             <span className="font-medium">{c.name}</span><Phone value={c.phone} />

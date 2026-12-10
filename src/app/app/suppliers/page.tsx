@@ -30,7 +30,7 @@ export default function Suppliers() {
       )}
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.length === 0 && <Empty>No suppliers yet.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {q.data?.map((s) => (
           <li key={s.id}><Link href={`/app/suppliers/${s.id}`} className="flex flex-wrap items-center gap-3 p-3 text-sm">
             <span className="flex-1 font-medium">{s.name}{!s.active && <span className="ml-2 text-xs text-muted">(inactive)</span>}</span>

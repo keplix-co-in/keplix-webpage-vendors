@@ -76,7 +76,7 @@ export default function Appointments() {
       <div className="mb-4 max-w-xs"><Field label="Day"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field></div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.length === 0 && <Empty>No appointments on this day.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">{q.data?.map((a) => <AppointmentRow key={a.id} a={a} onChange={refresh} />)}</ul>
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">{q.data?.map((a) => <AppointmentRow key={a.id} a={a} onChange={refresh} />)}</ul>
     </>
   );
 }

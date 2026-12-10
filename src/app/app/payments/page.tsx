@@ -18,7 +18,7 @@ export default function Payments() {
       {q.data?.length === 0 && <Empty>Nothing waiting for confirmation.</Empty>}
       <ul className="space-y-2">
         {q.data?.map((p) => (
-          <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3 text-sm">
+          <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3 text-sm">
             <Link href={`/app/bills/${p.billId}`} className="underline">Bill #{p.bill?.number ?? "—"}</Link>
             <span>{p.bill?.customer?.name ?? "—"}</span><Money paise={p.amountPaise} /><span className="font-mono">{p.utr ?? "—"}</span>
             {can("payments.confirm") && <span className="ml-auto flex gap-2"><Button disabled={ok.isPending} onClick={() => ok.mutate(p.id)}>Confirm</Button><Button variant="ghost" disabled={no.isPending} onClick={() => no.mutate(p.id)}>Reject</Button></span>}

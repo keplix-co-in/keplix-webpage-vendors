@@ -16,7 +16,7 @@ function Bills() {
       </PageHeader>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.length === 0 && <Empty>No bills.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {q.data?.map((b) => (
           <li key={b.id}><Link href={`/app/bills/${b.id}`} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
             <span className="font-mono">#{b.number}</span><span>{b.customer?.name ?? "—"}</span><span className="text-muted">{b.vehicle?.plate ?? (b.job ? `Job #${b.job.number}` : "")}</span>

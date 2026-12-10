@@ -14,7 +14,7 @@ export default function Purchases() {
       <PageHeader title="Purchases">{can("purchases.manage") && <LinkButton href="/app/purchases/new">+ Enter purchase</LinkButton>}</PageHeader>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.length === 0 && <Empty>No purchases entered yet.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {q.data?.map((b) => (
           <li key={b.id}><Link href={`/app/purchases/${b.id}`} className="flex flex-wrap items-center gap-3 p-3 text-sm">
             <span className="font-medium">{b.supplier?.name ?? "—"}</span><span className="font-mono">#{b.billNo}</span>

@@ -22,7 +22,7 @@ export function PricingTable() {
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {PLANS.map((p) => (
-          <div key={p.name} className="rounded-xl border border-line bg-card p-6">
+          <div key={p.name} className="rounded-2xl border border-line bg-card p-6">
             <h2 className="text-xl font-bold">{p.name}</h2>
             <p className="mt-2 font-heading text-3xl font-extrabold">{p.monthly === 0 ? "₹0" : formatPaise(yearly ? yearlyPaise(p.monthly) : p.monthly)}
               <span className="text-sm font-normal text-muted">{p.monthly === 0 ? "" : yearly ? " /year" : " /month"}</span></p>

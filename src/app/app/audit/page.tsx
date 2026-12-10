@@ -10,7 +10,7 @@ export default function Audit() {
       <PageHeader title="Audit log" />
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.length === 0 && <Empty>Nothing logged yet.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
         {q.data?.map((a) => <li key={a.id} className="flex flex-wrap gap-3 p-3"><span className="font-mono text-xs text-muted">{new Date(a.createdAt).toLocaleString("en-IN")}</span><span>{a.actor?.name ?? (a.actorMembershipId ? "Staff" : "System")}</span><span className="font-medium">{a.action}</span><span className="font-mono text-xs">{a.entity}:{a.entityId}</span></li>)}
       </ul>
     </>

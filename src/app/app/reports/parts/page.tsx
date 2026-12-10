@@ -23,7 +23,7 @@ export default function PartsReport() {
             {costs && <div><div className="text-xs text-muted">Margin</div><Money paise={r.marginPaise} className="font-bold text-ok" /></div>}
           </Card>
           {r.parts.length === 0 && <Empty>No parts sold in this range.</Empty>}
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
             {r.parts.map((p) => (
               <li key={p.partId} className="flex flex-wrap items-center gap-3 p-3">
                 <Link href={`/app/parts/${p.partId}`} className="flex-1 underline">{p.name}</Link><span className="font-mono">{fmtQty(p.qty)} {p.unit}</span>

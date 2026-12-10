@@ -18,7 +18,7 @@ export default function Valuation() {
             {q.data.negativeCount > 0 && <Link href="/app/parts" className="text-sm text-bad underline">{q.data.negativeCount} parts have negative stock (counted as 0)</Link>}
           </Card>
           {q.data.parts.length === 0 && <Empty>No parts yet.</Empty>}
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
             {q.data.parts.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
                 <Link href={`/app/parts/${p.id}`} className="flex-1 underline">{p.name}</Link>

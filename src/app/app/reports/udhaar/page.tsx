@@ -18,7 +18,7 @@ export default function AgeingReport() {
             <Card><div className="text-xs text-muted">Total</div><Money paise={r.totalPaise} className="font-bold text-accent-dark" /></Card>
           </div>
           {r.customers.length === 0 && <Empty>No one owes you anything.</Empty>}
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card text-sm">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-card text-sm">
             {r.customers.map((c) => (
               <li key={c.customer.id} className="flex flex-wrap items-center gap-3 p-3">
                 <Link href={`/app/customers/${c.customer.id}`} className="flex-1 font-medium underline">{c.customer.name}</Link><Phone value={c.customer.phone} />

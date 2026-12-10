@@ -11,7 +11,7 @@ export default function Udhaar() {
       <PageHeader title="Udhaar" />
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       {q.data?.customers.length === 0 && <Empty>No one owes you anything.</Empty>}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {q.data?.customers.map((r) => (
           <li key={r.customer.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
             <Link href={`/app/customers/${r.customer.id}`} className="font-medium underline">{r.customer.name}</Link>

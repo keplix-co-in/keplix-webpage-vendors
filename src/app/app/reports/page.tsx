@@ -12,7 +12,7 @@ export default function Reports() {
     <>
       <PageHeader title="Reports" />
       <ul className="grid gap-3 md:grid-cols-2">
-        {REPORTS.map((r) => <li key={r.href}><Link href={r.href} className="block rounded-xl border border-line bg-card p-4 hover:bg-paper"><div className="font-bold">{r.title}</div><div className="text-sm text-muted">{r.desc}</div></Link></li>)}
+        {REPORTS.map((r) => <li key={r.href}><Link href={r.href} className="block rounded-2xl border border-line bg-card p-4 hover:bg-paper"><div className="font-bold">{r.title}</div><div className="text-sm text-muted">{r.desc}</div></Link></li>)}
       </ul>
     </>
   );

@@ -32,7 +32,7 @@ export default function Home() {
         </section>
         <section className="mx-auto grid max-w-5xl gap-4 px-4 md:grid-cols-3" aria-label="Features">
           {features.map(([t, d]) => (
-            <div key={t} className="rounded-xl border border-line bg-card p-5"><h2 className="text-lg font-bold">{t}</h2><p className="mt-1 text-sm text-muted">{d}</p></div>
+            <div key={t} className="rounded-2xl border border-line bg-card p-5"><h2 className="text-lg font-bold">{t}</h2><p className="mt-1 text-sm text-muted">{d}</p></div>
           ))}
         </section>
       </main>

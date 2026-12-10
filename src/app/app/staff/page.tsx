@@ -33,7 +33,7 @@ export default function StaffPage() {
         </form></Card>
       )}
       {staff.isLoading && <Loading />}<ErrorNote error={staff.error} />
-      <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
         {staff.data?.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
             <span className="font-medium">{s.name}</span><span className="text-muted">{s.role.name}</span><Phone value={s.phone} />
