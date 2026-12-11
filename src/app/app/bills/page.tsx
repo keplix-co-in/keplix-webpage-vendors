@@ -49,7 +49,7 @@ function Bills() {
   const lockIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>;
   return (
     <Page>
-      <TitleBlock title="Bills" subtitle="Every GST bill you made. Money goes straight to your UPI ID, Garage OS takes nothing.">
+      <TitleBlock title="Bills" subtitle="Every GST bill you made. Money goes straight to your UPI ID, KEPLIX takes nothing.">
         {canExport ? (
           <button type="button" onClick={exportCsv} disabled={busy} className={btnClass("secondary")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Export for CA

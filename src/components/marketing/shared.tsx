@@ -15,8 +15,8 @@ export function Logo({ size = 34, className = "" }: { size?: number; className?:
   return (
     <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true" className={className}>
       <rect width="34" height="34" rx="9" fill="#c2410c" />
-      <path d="M24.5 12.5a8 8 0 1 0 1 6.5H17" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="17" cy="19" r="2" fill="#ffffff" />
+      {/* KEPLIX "K" mark (was the old Garage OS "G"). */}
+      <path d="M12 9v16M23 9l-8.5 8L23 25" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

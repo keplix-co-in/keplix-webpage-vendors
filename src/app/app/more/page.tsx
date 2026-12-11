@@ -27,7 +27,7 @@ export default function More() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">More</h1>
-        <p className="text-sm text-ink-2">Everything else in Garage OS. You only see what your role allows.</p>
+        <p className="text-sm text-ink-2">Everything else in KEPLIX. You only see what your role allows.</p>
       </div>
       <div className="flex min-h-11 items-center gap-3 rounded-2xl border border-line bg-card px-3.5 py-3">
         <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft font-bold text-accent-dark">{initials || "?"}</span>

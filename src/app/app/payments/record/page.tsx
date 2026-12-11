@@ -155,7 +155,7 @@ function Record() {
             <span className="text-sm text-ink-2">{[car, v?.plate, b.job ? `Job J-${b.job.number}` : null].filter(Boolean).join(" · ")}</span>
             <div className="flex justify-between border-t border-line pt-2.5 text-[15px]"><span>Taxable + GST</span><span className="tabular-nums">{formatPaise(b.subtotalPaise)} + {formatPaise(b.taxPaise)}</span></div>
             <div className="flex justify-between text-lg font-bold"><span>Total due</span><span className="tabular-nums">{formatPaise(b.balancePaise)}</span></div>
-            <span className={HINT}>UPI goes straight to {me?.garage.upiId ?? "your UPI ID"}. Garage OS takes ₹0.</span>
+            <span className={HINT}>UPI goes straight to {me?.garage.upiId ?? "your UPI ID"}. KEPLIX takes ₹0.</span>
           </section>
           <span className={HINT}>{roleNote}</span>
         </aside>

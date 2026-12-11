@@ -68,7 +68,7 @@ function Card({ d }: { d: J }) {
         <Sign who="Customer signature" line={`${ci.signedByName ?? j.customer?.name} · I agree with the marks, photos and items listed above.`} drawn={d.signature} />
         <Sign who="Service advisor signature" line={d.garage?.name} />
       </div>
-      <footer className="flex justify-between border-t border-line pt-2 text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from Garage OS</span><span>Page 1 of 1</span></footer>
+      <footer className="flex justify-between border-t border-line pt-2 text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from KEPLIX</span><span>Page 1 of 1</span></footer>
     </article>
   );
 }

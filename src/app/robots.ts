@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com";
+/** The app is private. Marketing and SEO live on the main KEPLIX website. */
 export default function robots(): MetadataRoute.Robots {
-  return { rules: [{ userAgent: "*", allow: "/", disallow: ["/app", "/pay/", "/join/"] }], sitemap: `${site}/sitemap.xml` };
+  return { rules: [{ userAgent: "*", disallow: "/" }] };
 }

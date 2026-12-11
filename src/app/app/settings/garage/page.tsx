@@ -59,7 +59,7 @@ export default function GarageSettings() {
   const upiBad = !!f.upiId && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(f.upiId);
   const unchangedUpi = same(f.upiId, g.upiId);
   const submit = () => { if (gstinBad) return setErr("GSTIN must be 15 characters."); if (upiBad) return setErr("That UPI ID does not look right. It looks like name@bank."); setErr(null); save.mutate(); };
-  const upiUri = f.upiId ? `upi://pay?pa=${encodeURIComponent(f.upiId)}&pn=${encodeURIComponent(f.upiName || f.name || "Garage")}&am=1&cu=INR&tn=${encodeURIComponent("Garage OS check")}` : "#";
+  const upiUri = f.upiId ? `upi://pay?pa=${encodeURIComponent(f.upiId)}&pn=${encodeURIComponent(f.upiName || f.name || "Garage")}&am=1&cu=INR&tn=${encodeURIComponent("KEPLIX check")}` : "#";
   const radio = (v: (typeof GST)[number]) => { const on = gst === v.v; return (
     <label key={v.v} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3.5 ${on ? "border-2 border-ink bg-paper" : "border border-line-strong bg-white"}`}>
       <input type="radio" name="gst" checked={on} disabled={ro} onChange={() => set("gstType", v.v)} className="mt-1" />
@@ -111,7 +111,7 @@ export default function GarageSettings() {
             </div>
           </section>
           <section aria-labelledby="up-h" className={SEC}>
-            <h2 id="up-h" className={H2}>UPI and bank</h2><p className={SUB}>Customers pay straight to you. Garage OS takes ₹0.</p>
+            <h2 id="up-h" className={H2}>UPI and bank</h2><p className={SUB}>Customers pay straight to you. KEPLIX takes ₹0.</p>
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-[220px] flex-1"><Field label="UPI ID" error={upiBad ? "It looks like name@bank." : null}><Input value={f.upiId ?? ""} disabled={ro} invalid={upiBad} onChange={(e) => set("upiId", e.target.value.trim())} placeholder="sharmaauto@okicici" /></Field></div>
               {unchangedUpi && g.upiId && !ro && <a href={upiUri} onClick={() => setUpiOpened(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-[18px] text-[15px] font-semibold hover:bg-paper"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>Verify with ₹1</a>}

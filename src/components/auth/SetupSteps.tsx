@@ -33,7 +33,7 @@ const GST = [
 ] as const;
 export function StepGst({ f, set }: { f: Form; set: (k: keyof Form, v: string) => void }) {
   return (
-    <Col><StepHead title="How is your garage registered for GST?" sub="Garage OS will put the right taxes on your bills." />
+    <Col><StepHead title="How is your garage registered for GST?" sub="KEPLIX will put the right taxes on your bills." />
       <div role="group" aria-label="GST type" className="flex flex-col gap-2.5">
         {GST.map(([k, title, note]) => {
           const on = f.gstType === k;
@@ -52,7 +52,7 @@ export function StepGst({ f, set }: { f: Form; set: (k: keyof Form, v: string) =
 
 export function StepUpi({ f, set }: { f: Form; set: (k: keyof Form, v: string) => void }) {
   return (
-    <Col><StepHead title="Where should customer UPI money go?" sub="Customers pay straight to this UPI ID. Garage OS takes ₹0." />
+    <Col><StepHead title="Where should customer UPI money go?" sub="Customers pay straight to this UPI ID. KEPLIX takes ₹0." />
       <TextField id="upi" label="Your UPI ID" autoCapitalize="none" placeholder="yourname@bank" help="We will show a QR with this ID on every bill." value={f.upiId} onChange={(e) => set("upiId", e.target.value.trim())} />
       <div className="rounded-xl bg-[#fff0e6] px-4 py-3.5 text-sm leading-[1.5] text-accent-dark">Test it: pay yourself ₹1 from your own phone. Then you know the QR works before a real customer pays.</div>
     </Col>

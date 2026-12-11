@@ -220,7 +220,7 @@ export default function Today() {
               {showMoneyBlock && (
                 <Section id="money-h" title="Money today" aside={<Link href="/app/cash">Daily hisab</Link>} className="flex-[1_1_320px] gap-2.5">
                   {moneyRows.map((m) => <div key={m.k} className="flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]" style={{ fontWeight: m.w }}><span>{m.k}</span><span className="tabular-nums" style={{ color: m.color }}>{m.v}</span></div>)}
-                  <span className="text-[13px] text-muted">{d?.upiId ? `UPI goes straight to ${d.upiId}. ` : ""}Garage OS takes ₹0.</span>
+                  <span className="text-[13px] text-muted">{d?.upiId ? `UPI goes straight to ${d.upiId}. ` : ""}KEPLIX takes ₹0.</span>
                 </Section>
               )}
             </div>

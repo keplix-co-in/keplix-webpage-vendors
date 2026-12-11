@@ -35,7 +35,7 @@ export function StaffLoginForm() {
       <div className="flex flex-1 flex-col gap-3.5 px-5 pt-5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-[10px] bg-night text-night-text"><Icon d={ICON.wrench} stroke={1.8} /></span>
-          <div className="flex flex-col"><span className="font-heading text-lg font-bold leading-tight">Garage OS</span><span className="text-[13px] text-muted">Staff login</span></div>
+          <div className="flex flex-col"><span className="font-heading text-lg font-bold leading-tight">KEPLIX</span><span className="text-[13px] text-muted">Staff login</span></div>
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="phone" className="text-[15px] font-semibold">Your phone number</label>

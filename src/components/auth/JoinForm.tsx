@@ -47,7 +47,7 @@ export function JoinForm({ token }: { token: string }) {
   return (
     <form onSubmit={submit} className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col bg-paper text-ink">
       <div className="flex flex-1 flex-col gap-3.5 px-5 pt-5">
-        <div className="flex items-center gap-2.5 font-heading text-lg font-bold"><Logo size={30} />Garage OS</div>
+        <div className="flex items-center gap-2.5 font-heading text-lg font-bold"><Logo size={30} />KEPLIX</div>
         {info.isLoading && <p className="text-sm text-muted" aria-live="polite">Loading your invite…</p>}
         {info.error && (
           <div role="alert" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4">

@@ -26,7 +26,7 @@ export function SupplierPay({ supplierId, owedPaise }: { supplierId: string; owe
         <Button type="submit" disabled={pay.isPending || !amount}>Record payment</Button>
       </div>
       <ErrorNote error={pay.error} />
-      <span className="text-[13px] text-muted">Paid from the garage account. Garage OS does not touch the money.</span>
+      <span className="text-[13px] text-muted">Paid from the garage account. KEPLIX does not touch the money.</span>
     </form>
   );
 }

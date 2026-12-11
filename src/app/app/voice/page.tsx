@@ -39,7 +39,7 @@ export default function VoicePage() {
   };
   return (
     <Page>
-      <TitleBlock title="Voice notes" subtitle="Mechanics speak, Garage OS writes it down. You check it before it goes on the job card." />
+      <TitleBlock title="Voice notes" subtitle="Mechanics speak, KEPLIX writes it down. You check it before it goes on the job card." />
       <ErrorNote error={q.error ?? create.error ?? addJob.error} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
@@ -90,7 +90,7 @@ function NoteCard({ n, d, money, addJob, onSaved }: { n: J; d: J; money: boolean
 
 const ASKS = ["Aaj kitna collection hua?", "Kaun si gaadi ready hai?", "Sanjay Bansal ka kitna baaki hai?"];
 
-/** "Ask Garage OS": owner-only. Answers come from the garage's own numbers by simple rules, no AI service. */
+/** "Ask KEPLIX": owner-only. Answers come from the garage's own numbers by simple rules, no AI service. */
 function Assistant() {
   const [asked, setAsked] = useState(ASKS[0]!); const [typed, setTyped] = useState(""); const [listening, setListening] = useState(false);
   const sum = useQuery({ queryKey: ["today-summary"], queryFn: api.todaySummary });
@@ -123,7 +123,7 @@ function Assistant() {
   return (
     <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
       <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
-        <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Ask Garage OS</h2>
+        <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Ask KEPLIX</h2>
         <div className="flex items-center gap-3"><button type="button" aria-label="Hold to speak" onMouseDown={listen} className="grid size-12 flex-none place-items-center rounded-full text-white" style={{ background: listening ? "#b42318" : "#17140f" }}><Ico d={ICON.mic} s={22} /></button><span className="text-sm text-ink-2">Hold the mic and ask in Hindi or English. Only you can use this.</span></div>
         <div className="flex flex-wrap gap-2">{ASKS.map((a) => <button key={a} type="button" onClick={() => setAsked(a)} className="min-h-9 rounded-full border px-3 text-sm font-semibold" style={asked === a ? { background: "#fff0e6", borderColor: "#c2410c" } : { background: "#fff", borderColor: "#d4cec2" }}>{a}</button>)}</div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setAsked(typed.trim()); setTyped(""); } }}><input aria-label="Type a question" className={FIELD_INPUT} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type a question" /><Btn kind="secondary" type="submit">Ask</Btn></form>

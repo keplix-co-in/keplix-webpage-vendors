@@ -9,7 +9,7 @@ export const btnOutline = "inline-flex min-h-12 items-center justify-center gap-
 export function BrandLink() {
   return (
     <Link href="/" className="inline-flex items-center gap-2.5 font-heading text-xl font-bold tracking-[-0.02em] text-ink no-underline">
-      <Logo />Garage OS
+      <Logo />KEPLIX
     </Link>
   );
 }

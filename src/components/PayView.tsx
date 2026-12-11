@@ -104,7 +104,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
           {d.garage.phone && <a href={`tel:${d.garage.phone}`} className={outlineBtn}><Icon d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke={1.8} />{t("Call garage", "गैराज को कॉल करें")}</a>}
         </div>
       </main>
-      <footer className="py-3.5 text-center text-xs text-muted">Made with Garage OS</footer>
+      <footer className="py-3.5 text-center text-xs text-muted">Made with KEPLIX</footer>
     </div>
   );
 }

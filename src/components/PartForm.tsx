@@ -113,7 +113,7 @@ export function PartForm({ part, onSubmit, pending, error }: { part?: Part; onSu
               <Field label="Rack location" hint="Rack and shelf, for example A2."><Input value={f.rack} onChange={set("rack")} placeholder="A2" /></Field>
             </div>
             <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-56 flex-1"><Field label="Barcode" hint="Garage OS makes one for you. Print it from Label print."><Input readOnly value={barcode} placeholder="Not made yet" className="font-mono" /></Field></div>
+              <div className="min-w-56 flex-1"><Field label="Barcode" hint="KEPLIX makes one for you. Print it from Label print."><Input readOnly value={barcode} placeholder="Not made yet" className="font-mono" /></Field></div>
               <Button variant="ghost" disabled={!part || !!barcode || gen.isPending} onClick={() => gen.mutate()}>Generate barcode</Button>
               {!part && <span className="basis-full text-[13px] text-muted">Save the part first, then Generate barcode makes one.</span>}
             </div>

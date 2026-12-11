@@ -64,7 +64,7 @@ export function HelpCentre() {
             <div className="flex flex-wrap gap-3">
               {wa && <a href={wa} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-semibold text-white no-underline">WhatsApp us</a>}
               <a href="mailto:support@keplix.co.in" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold no-underline ${wa ? "border border-line-strong bg-white text-ink" : "bg-accent text-white"}`}>Email us</a>
-              <a href="/pricing#faq" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-white px-5 text-[15px] font-semibold text-ink no-underline">Read the FAQ</a>
+              <a href="https://keplix.co.in/faq" target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-white px-5 text-[15px] font-semibold text-ink no-underline">Read the FAQ</a>
             </div>
           </div>
         </div>

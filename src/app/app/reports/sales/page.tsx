@@ -65,7 +65,7 @@ export default function SalesReport() {
             <RSection id="m-h" title="How it was paid">
               {paid.length === 0 ? <p className="text-sm text-ink-2">No payments in these dates.</p> : <ShareBar parts={paid} />}
               <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Billed</span><span className="tabular-nums">{formatPaise(r.billedPaise)}</span></div>
-              <span className="text-[13px] text-muted">UPI went straight to {me.data?.garage.upiId ?? "your UPI ID"}. Garage OS took ₹0. See who owes you in <Link href="/app/reports/udhaar" className="underline">Udhaar ageing</Link>.</span>
+              <span className="text-[13px] text-muted">UPI went straight to {me.data?.garage.upiId ?? "your UPI ID"}. KEPLIX took ₹0. See who owes you in <Link href="/app/reports/udhaar" className="underline">Udhaar ageing</Link>.</span>
             </RSection>
           </div>
           <div className="flex flex-wrap items-start gap-5">

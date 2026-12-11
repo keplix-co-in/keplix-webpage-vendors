@@ -37,7 +37,7 @@ export default function Payments() {
   const empty = !list.isLoading && rows.length === 0;
   return (
     <Page>
-      <TitleBlock title="Payments" subtitle="Every rupee received, with the UTR to prove it. Money from UPI goes straight to your bank; Garage OS takes ₹0.">
+      <TitleBlock title="Payments" subtitle="Every rupee received, with the UTR to prove it. Money from UPI goes straight to your bank; KEPLIX takes ₹0.">
         <Link href="/app/payments/match" className={btnClass("secondary")}>{ico("M4 6h16M4 12h10M4 18h6")}Match bank statement</Link>
         {can("payments.record") && <Link href="/app/payments/record" className={btnClass("primary")}>{ico("M12 5v14M5 12h14")}Record payment</Link>}
       </TitleBlock>
@@ -75,7 +75,7 @@ export default function Payments() {
           ))}
         </TableShell>
       )}
-      <div className="flex flex-col gap-1"><p className={FOOT_NOTE}>Garage OS stops the same UTR from being used twice, so a repeated number is blocked and never counted in the totals.</p><p className={FOOT_NOTE}>Who can do what: Owner, Manager and Accountant can confirm a UTR and record payments. Mechanics cannot open this page.</p></div>
+      <div className="flex flex-col gap-1"><p className={FOOT_NOTE}>KEPLIX stops the same UTR from being used twice, so a repeated number is blocked and never counted in the totals.</p><p className={FOOT_NOTE}>Who can do what: Owner, Manager and Accountant can confirm a UTR and record payments. Mechanics cannot open this page.</p></div>
     </Page>
   );
 }

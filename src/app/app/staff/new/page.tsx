@@ -96,7 +96,7 @@ export default function AddStaff() {
             <span className="text-sm text-ink-2">This is what {first} will get. It goes from the garage WhatsApp number once you press Send invite.</span>
             <div className="rounded-xl bg-[#e7f6e4] p-3.5">
               <div className="rounded-lg rounded-tl-none bg-white p-3 text-sm leading-relaxed shadow-sm">
-                Namaste {first}, {me.data?.user.name ?? "Owner"} ne aapko {garage} ke Garage OS mein {role?.name ?? "staff"} ki tarah add kiya hai.<br /><br />Apna 6-digit PIN banane ke liye yahan dabaiye:<br /><span className="font-mono text-[13px] text-[#1d3f99]">garageos.in/join/[invite link]</span><br /><br />Link 48 ghante tak chalega.
+                Namaste {first}, {me.data?.user.name ?? "Owner"} ne aapko {garage} ke KEPLIX mein {role?.name ?? "staff"} ki tarah add kiya hai.<br /><br />Apna 6-digit PIN banane ke liye yahan dabaiye:<br /><span className="font-mono text-[13px] text-[#1d3f99]">garageos.in/join/[invite link]</span><br /><br />Link 48 ghante tak chalega.
               </div>
             </div>
             <span className="text-[13px] text-muted">The link works once, on one phone, for 48 hours. You can send it again from the staff page.</span>

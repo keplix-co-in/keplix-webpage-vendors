@@ -103,7 +103,7 @@ export default function Suppliers() {
                       <LinkButton href={`/app/suppliers/${sel.id}`} variant="quiet">Other amount or mode</LinkButton>
                     </div>
                     <ErrorNote error={payNow.error} />
-                    <span className="text-[13px] text-muted">Paid by UPI from the garage account. Garage OS does not touch the money.</span>
+                    <span className="text-[13px] text-muted">Paid by UPI from the garage account. KEPLIX does not touch the money.</span>
                   </div>
                 )}
                 {(sel.payablePaise ?? 1) <= 0 && <span className="text-sm font-semibold text-ok">Nothing due. All bills are paid.</span>}
