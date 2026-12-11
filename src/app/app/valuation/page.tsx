@@ -69,7 +69,7 @@ export default function Valuation() {
                 ))}
               </div></div>
               <div className="flex items-center justify-between rounded-xl bg-paper px-3 py-2.5 text-sm"><span>Money stuck</span><strong className="text-bad">{formatPaise(d.deadTotalPaise)}</strong></div>
-              <span className="text-[13px] text-muted">Try a discount in the next estimate, or send the parts back to the supplier.</span>
+              <span className="text-[13px] text-muted">Try a discount in the next estimate, or return to the supplier with a debit note. <Link href="/app/purchases/return" className="underline">Return to supplier</Link></span>
             </section>
           </div>
           <section aria-labelledby="sv-f" className={SEC}>
@@ -84,7 +84,7 @@ export default function Valuation() {
                 </div>
               ))}
             </div></div>
-            <span className="text-[13px] text-muted">Cover = days the stock lasts at the 90-day pace. Under 15 days: order soon. <Link href="/app/parts" className="underline">Open Inventory</Link></span>
+            <span className="text-[13px] text-muted">Cover = days the stock lasts at the 90-day pace. Under 15 days: order soon. <Link href="/app/parts?low=1" className="underline">Open Low stock</Link></span>
           </section>
           <p className="text-[13px] text-ink-2">Only Owner and Accountant see stock value, because it shows buying prices. Manager and Mechanic do not.</p>
         </>

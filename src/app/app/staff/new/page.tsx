@@ -61,16 +61,16 @@ export default function AddStaff() {
               <Field label="Mobile number (WhatsApp)" hint="The invite goes to this WhatsApp number." error={phoneErr}><Input inputMode="numeric" value={f.phone} invalid={!!phoneErr} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Role" hint="A role is a set of permissions. Mechanics never see prices or customer phones.">
+              <Field label="Role" hint={<>A role is a set of permissions. {role && <><Link href={`/app/settings/roles/${role.id}`} className="font-semibold underline">See or edit what {role.name} can do</Link>. </>}Mechanics never see prices or customer phones.</>}>
                 <Select value={role?.id ?? ""} onChange={(e) => setF({ ...f, roleId: e.target.value })}>{assignable.map((r) => <option key={r.id} value={r.id}>{r.name}{r.isSystem ? "" : " (custom)"}</option>)}</Select>
               </Field>
-              <Field label="Branch" hint="Only one branch for now."><Select disabled value="main"><option value="main">{garage}</option></Select></Field>
+              <Field label="Branch" hint="Only one branch for now. A second branch can be added under Branches."><Select disabled value="main"><option value="main">{garage}{me.data?.garage.city ? `, ${me.data.garage.city}` : ""}</option></Select></Field>
             </div>
             <Field label="What they do (optional)" hint="Shown under their name on the staff list, for example Senior mechanic."><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
             {role && <Link href={`/app/settings/roles/${role.id}`} className="w-fit text-sm font-semibold underline">See or edit what {role.name} can do</Link>}
           </section>
           <section aria-labelledby="pay-h" className={card}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pay-h" className={h2}>Salary</h2><span className="text-[13px] text-muted">Only Owner sees this</span></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pay-h" className={h2}>Salary</h2><span className="text-[13px] text-muted">Only Owner and Accountant see this</span></div>
             <div role="group" aria-label="Pay type" className="flex gap-2">{seg("monthly", "Monthly salary")}{seg("daily", "Daily wage")}</div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label={sal === "monthly" ? "Monthly salary (₹)" : "Daily wage (₹ per day present)"} hint={sal === "monthly" ? "Paid for the days present, Sunday is the weekly off." : "Paid only for days marked present. Half day pays half."}><Input inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={sal === "monthly" ? "18,000" : "700"} /></Field>
@@ -96,7 +96,7 @@ export default function AddStaff() {
             <span className="text-sm text-ink-2">This is what {first} will get. It goes from the garage WhatsApp number once you press Send invite.</span>
             <div className="rounded-xl bg-[#e7f6e4] p-3.5">
               <div className="rounded-lg rounded-tl-none bg-white p-3 text-sm leading-relaxed shadow-sm">
-                Namaste {first}, {garage} ne aapko Garage OS mein add kiya hai.<br /><br />Apna 6-digit PIN banane ke liye yahan dabaiye:<br /><span className="font-mono text-[13px] text-[#1d3f99]">garageos.in/join/[invite link]</span><br /><br />Link 48 ghante tak chalega.
+                Namaste {first}, {me.data?.user.name ?? "Owner"} ne aapko {garage} ke Garage OS mein {role?.name ?? "staff"} ki tarah add kiya hai.<br /><br />Apna 6-digit PIN banane ke liye yahan dabaiye:<br /><span className="font-mono text-[13px] text-[#1d3f99]">garageos.in/join/[invite link]</span><br /><br />Link 48 ghante tak chalega.
               </div>
             </div>
             <span className="text-[13px] text-muted">The link works once, on one phone, for 48 hours. You can send it again from the staff page.</span>
@@ -110,7 +110,7 @@ export default function AddStaff() {
               <span className="text-[15px] font-bold">Invite sent to {done.name}</span>
               <span className="text-sm">{done.name.split(" ")[0]} shows as Invited on the staff list until the PIN is set. This is written to the audit log.</span>
               <a href={done.wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center rounded-xl bg-ok px-4 text-[15px] font-semibold text-white">Send on WhatsApp</a>
-              <Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">Open their staff page</Link>
+              <Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">Open his staff page</Link>
             </section>
           )}
           <Button onClick={submit} disabled={add.isPending || !!done}>{add.isPending ? "Sending…" : "Send invite"}</Button>

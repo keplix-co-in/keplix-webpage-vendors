@@ -36,6 +36,7 @@ export default function Suppliers() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Suppliers" subtitle="Who you buy parts from, what you owe them, and every bill and payment.">
         {!can("purchases.manage") && <ViewOnly />}
+        {can("purchases.manage") && <LinkButton href="/app/purchases/new" variant="ghost">Add purchase bill</LinkButton>}
         {can("purchases.manage") && <Button onClick={() => setAdding(!adding)}>Add supplier</Button>}
       </PageHeader>
       {adding && (

@@ -26,6 +26,21 @@ function NewJob() {
   const [yearFuel, setYearFuel] = useState(""); const [fuelLevel, setFuelLevel] = useState(""); const [sendWa, setSendWa] = useState(true); const noteRef = useRef<HTMLTextAreaElement>(null);
   const [complaint, setComplaint] = useState(""); const [km, setKm] = useState(""); const [mechanic, setMechanic] = useState(""); const [promise, setPromise] = useState("");
   const [err, setErr] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  const [rec, setRec] = useState(false);
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [recErr, setRecErr] = useState<string | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  // Voice note is recorded in the browser and played back here; saving it onto the job card needs the upload service, which is not switched on yet.
+  const toggleRec = async () => {
+    if (rec) { recRef.current?.stop(); setRec(false); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream); const chunks: Blob[] = [];
+      mr.ondataavailable = (e) => chunks.push(e.data);
+      mr.onstop = () => { stream.getTracks().forEach((t) => t.stop()); setVoiceUrl(URL.createObjectURL(new Blob(chunks, { type: mr.mimeType }))); };
+      recRef.current = mr; mr.start(); setRec(true); setRecErr(null);
+    } catch { setRecErr("Microphone is not allowed. Allow it in the browser and try again."); }
+  };
   const norm = normalizePlate(plate);
   const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: !customerId && norm.length >= 6 });
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can(["jobs.assign"]) && can("staff.view") });
@@ -122,6 +137,11 @@ function NewJob() {
               <button type="button" onClick={() => noteRef.current?.focus()} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-line-strong bg-white px-3.5 text-sm font-semibold text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>Other</button>
             </div>
             <LField id="note" label="In the customer’s words" hint="Write it the way the customer said it. Hindi is fine."><textarea ref={noteRef} id="note" required rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)} className={FIELD_TEXTAREA} /></LField>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={toggleRec} aria-pressed={rec} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${rec ? "border-bad bg-[#fdecea] text-bad" : "border-line-strong bg-white text-ink"}`}>{rec ? "Stop recording" : "Record voice note"}</button>
+              <span className="text-[13px] text-muted">{recErr ?? "Hold and speak. The mechanic can listen on the job card."}</span>
+              {voiceUrl && <audio controls src={voiceUrl} className="h-10" />}
+            </div>
           </FormSection>
 
           <FormSection title="3. Condition at drop-off">

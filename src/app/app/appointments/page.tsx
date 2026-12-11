@@ -119,7 +119,7 @@ export default function Appointments() {
                       <span className="text-sm font-semibold leading-tight">{a.customer?.name ?? "â€”"}</span>
                       {a.vehicle && <span><Plate plate={a.vehicle.plate} size="sm" /></span>}
                       <span className="text-xs leading-snug text-ink-2">{a.serviceNote}</span>
-                      <span className="text-xs text-muted">{c.showDay ? `${fmtDay(istDay(a.startsAt), { weekday: "short", day: "numeric" })} · ` : ""}{bayOf(a)}{a.status === "no_show" ? " · No-show" : a.status === "cancelled" ? " · Cancelled" : ""}</span>
+                      <span className="text-xs text-muted">{c.showDay ? `${fmtDay(istDay(a.startsAt), { weekday: "short", day: "numeric" })} Â· ` : ""}{bayOf(a)}{a.status === "no_show" ? " Â· No-show" : a.status === "cancelled" ? " Â· Cancelled" : ""}</span>
                     </Link>
                   );
                 })}

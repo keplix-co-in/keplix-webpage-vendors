@@ -21,7 +21,7 @@ export default function Templates() {
   const grid = "grid-cols-[minmax(0,2.2fr)_70px_90px_minmax(0,1.2fr)_minmax(0,1.3fr)]";
   return (
     <Page>
-      <Link href="/app/settings/garage" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline">Settings</Link>
+      <Link href="/app/settings/health-checks/new" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Health check builder</Link>
       <TitleBlock title="Health check templates" subtitle="The checklists your mechanics follow. Pick one for each type of vehicle."><ALink href="/app/settings/health-checks/new" kind="primary">New template</ALink></TitleBlock>
       <ErrorNote error={q.error ?? dup.error} />
       <div className="flex flex-wrap items-start gap-6">

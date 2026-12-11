@@ -35,6 +35,7 @@ export default function Purchases() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Purchases" subtitle="Every bill from your suppliers. See what came in and what you still owe.">
         {!can("purchases.manage") && <ViewOnly />}
+        {can("purchases.manage") && <LinkButton href="/app/purchases/return" variant="ghost">Return to supplier</LinkButton>}
         {can("purchases.manage") && <LinkButton href="/app/purchases/orders" variant="ghost">Purchase orders</LinkButton>}
         {can("purchases.manage") && <LinkButton href="/app/purchases/new">Add purchase bill</LinkButton>}
       </PageHeader>

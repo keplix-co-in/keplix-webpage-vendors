@@ -96,7 +96,7 @@ export default function GarageSettings() {
             <h2 id="in-h" className={H2}>Invoice numbers</h2><p className={SUB}>Numbers go up by one and never repeat. Changing the prefix starts a new series.</p>
             <div className="grid gap-3.5 md:grid-cols-2">
               <Field label="Prefix"><Input value={f.invoicePrefix ?? ""} disabled={ro} onChange={(e) => set("invoicePrefix", e.target.value)} placeholder="GOS/26-27/" /></Field>
-              <Field label="Next bill number" hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}. It can only go up.` : "No bill made yet. It can only go up."}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={ro} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
+              <Field label="Next bill number" hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}.` : "No bill made yet."}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={ro} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
           </section>
           <section aria-labelledby="up-h" className={SEC}>
@@ -144,7 +144,7 @@ export default function GarageSettings() {
               {f.billTerms && <span className="whitespace-pre-line text-[13px] text-muted">{f.billTerms.split("\n")[0]}</span>}
             </div>
           </section>
-          <section className="rounded-2xl border border-line bg-card p-[18px] text-sm text-ink-2">Only people with the garage-edit permission can change these. Every change is saved in the {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">audit log</Link> : "audit log"}.</section>
+          <section className="rounded-2xl border border-line bg-card p-[18px] text-sm text-ink-2">Only the owner can edit these. Every change is saved in the {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">audit log</Link> : "audit log"}.</section>
         </aside>
       </div>
     </div>

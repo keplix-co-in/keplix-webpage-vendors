@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { formatPlate } from "@/lib/plate";
 import { formatPaise } from "@/lib/money";
+import { AskAccess } from "./AskAccess";
+export { OfflineBanner, SlowSyncBanner } from "./SyncBanners";
 
 type BtnVariant = "primary" | "ghost" | "danger" | "dark" | "quiet";
 const BTN: Record<BtnVariant, string> = {
@@ -26,7 +28,7 @@ export function LinkButton({ href, children, variant = "primary", size = "md", c
 const field = "w-full min-h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px] text-ink placeholder:text-muted";
 const fieldErr = "border-bad shadow-[0_0_0_3px_#fde0dc]";
 /** Label above (13px/600), hint 13px muted, error 13px red. */
-export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string | null }) {
+export function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: ReactNode; error?: string | null }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[13px] font-semibold text-ink-2">{label}</span>
@@ -178,6 +180,8 @@ export function EmptyState({ title, body, children, icon = STATE_ICON }: { title
     </div>
   );
 }
+/** Short stable reference for support, from the error text. */
+const refOf = (e: unknown) => { const t = e instanceof Error ? e.message : "error"; let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9000; return String(1000 + h); };
 /** Canvas error state: says what happened, that data is safe, retry. */
 export function ErrorState({ what, error, onRetry }: { what: string; error?: unknown; onRetry?: () => void }) {
   return (
@@ -186,18 +190,19 @@ export function ErrorState({ what, error, onRetry }: { what: string; error?: unk
       <p className="text-[17px] font-[650]">Could not load {what}</p>
       <p className="max-w-[300px] text-sm leading-normal text-ink-2">Something went wrong on our side. Your data is safe. Try again in a moment.</p>
       {error instanceof Error && <p className="text-xs text-ink-2">{error.message}</p>}
-      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+      <div className="flex flex-wrap justify-center gap-2.5">{onRetry && <Button onClick={onRetry}>Try again</Button>}<LinkButton href="/app/help" variant="ghost">Get help</LinkButton></div>
+      <span className="text-xs text-muted">Ref E-{refOf(error)}</span>
     </div>
   );
 }
 /** Role cannot open this page: the only thing the page renders. */
-export function NoAccess({ need, person, role }: { need: string; person?: string; role?: string }) {
+export function NoAccess({ need, person, role, owner = "the owner" }: { need: string; person?: string; role?: string; owner?: string }) {
   return (
     <section className="flex flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-6 py-14 text-center">
       <span aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
       <h2 className="text-2xl font-bold tracking-[-0.02em]">This page is not part of your role</h2>
       <p className="max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person && role ? <>{person} is set up as <strong>{role}</strong>. </> : null}Seeing this needs the “{need}” permission. Only the owner can change roles.</p>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">Back to Today</LinkButton></div>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">Back to Today</LinkButton><AskAccess owner={owner} need={need} /></div>
     </section>
   );
 }

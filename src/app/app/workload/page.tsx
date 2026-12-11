@@ -45,7 +45,8 @@ export default function Workload() {
 
   if (!allowed) return <Page><NoAccess need="See all jobs" role={me?.role.name} person={me?.user.name} /></Page>;
 
-  const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const now = new Date();
+  const date = `${now.toLocaleDateString("en-GB", { weekday: "long" })}, ${now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
   const suggest = d ? [...d.mechanics].sort((a, b) => b.freeHours - a.freeHours)[0] : undefined;
   const bays = d?.bays ?? [];
   const inUse = bays.filter((b) => b.job).length;

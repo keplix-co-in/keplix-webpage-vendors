@@ -29,5 +29,5 @@ export const ARTICLES: Article[] = [
 ];
 
 export const VIDEOS: { t: string; len: string }[] = [
-  { t: "Your first job card", len: "1:30" }, { t: "Estimate to bill", len: "2:10" }, { t: "Taking UPI payments", len: "1:45" }, { t: "Adding your staff", len: "1:20" },
+  { t: "Make your first job card", len: "1:30" }, { t: "Send an estimate and get approval", len: "2:10" }, { t: "Taking UPI payments", len: "1:45" }, { t: "Adding your staff", len: "1:20" },
 ];

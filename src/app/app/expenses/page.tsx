@@ -20,6 +20,7 @@ export default function Expenses() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("expenses.view"); const create = can("expenses.create"); const owner = can("roles.manage");
   const [cat, setCat] = useState(""); const [amt, setAmt] = useState(""); const [note, setNote] = useState(""); const [by, setBy] = useState<PaidFrom>("cash"); const [msg, setMsg] = useState("");
+  const [photo, setPhoto] = useState("");
   const cats = useQuery({ queryKey: ["expense-categories"], queryFn: () => api.expenseCategories(), enabled: allowed });
   const list = useQuery({ queryKey: ["expenses", "list"], queryFn: () => api.expenses(), enabled: allowed });
   const reqs = useQuery({ queryKey: ["expenses", "requests"], queryFn: () => api.expenseRequests(), enabled: allowed });
@@ -50,6 +51,10 @@ export default function Expenses() {
                 <div className="flex flex-col gap-1.5"><label htmlFor="exp-note" className={FIELD_LABEL}>Note</label><input id="exp-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Brake cleaner, 6 cans" className={FIELD_INPUT} /></div>
               </div>
               <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Paid by</span><div className="flex gap-2">{BY.map((p) => <button key={p.v} type="button" aria-pressed={by === p.v} onClick={() => setBy(p.v)} className={pill(by === p.v)}>{p.label}</button>)}</div><span className={HINT}>Cash comes out of the drawer in today’s hisab. UPI does not.</span></div>
+              <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Photo of the slip</span>
+                <label htmlFor="exp-photo" className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-[10px] border border-dashed border-line-strong bg-white px-4 text-sm font-semibold">{photo ? `Slip added, ${photo}` : "Take a photo or choose one"}</label>
+                <input id="exp-photo" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")} />
+                <span className={HINT}>Optional, but your accountant will thank you.</span></div>
               <ErrorNote error={add.error} />
               {msg && <p role="status" className="m-0 text-sm font-semibold text-ok">{msg}</p>}
               <div className="flex flex-wrap items-center gap-3"><button type="submit" className={btnClass("primary")} disabled={add.isPending || !catId || !(rupeesToPaise(amt) ?? 0)}>Save expense</button><Link href="/app/expenses/new" className="text-sm font-semibold">More options: date, GST, bank</Link></div>

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCan, useMe } from "@/hooks/useMe";
 import { api, ApiError, type Part, type PartInput } from "@/lib/api";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { PhotoPick } from "@/components/steps";
 import { Button, ErrorNote, Field, Input, LinkButton, NoAccess, PageHeader } from "@/components/ui";
 
 const CATS = ["Brakes", "Engine oil", "Filters", "Fluids", "Electrical", "Tyres", "Suspension", "Body"];
@@ -22,6 +23,7 @@ export function PartForm({ part, onSubmit, pending, error }: { part?: Part; onSu
   const [fits, setFits] = useState<string[]>(part?.fits ?? []);
   const [fitText, setFitText] = useState("");
   const [addingFit, setAddingFit] = useState(false);
+  const [photo, setPhoto] = useState(part?.photoUrl ?? "");
   const [cat, setCat] = useState(part?.category ?? "");
   const [f, setF] = useState({
     name: part?.name ?? "", partNo: part?.partNo ?? "", brand: part?.brand ?? "", unit: part?.unit ?? "pcs", hsn: part?.hsn ?? "",
@@ -46,7 +48,7 @@ export function PartForm({ part, onSubmit, pending, error }: { part?: Part; onSu
     const b: PartInput = {
       name: f.name, partNo: f.partNo || null, brand: f.brand || null, unit: f.unit || "pcs", hsn: f.hsn || null, rack: f.rack || null,
       gstRate: Number(f.gstRate) || 0, sellPaise: sell ?? 0, reorderLevel: Number(f.reorder) || 0,
-      category: cat || null, mrpPaise: f.mrp ? rupeesToPaise(f.mrp) : null, fits,
+      category: cat || null, photoUrl: photo || null, mrpPaise: f.mrp ? rupeesToPaise(f.mrp) : null, fits,
     };
     if (canBuy && f.buy !== "") b.buyPaise = buy ?? 0;
     if (part) b.active = f.active;
@@ -112,12 +114,22 @@ export function PartForm({ part, onSubmit, pending, error }: { part?: Part; onSu
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-56 flex-1"><Field label="Barcode" hint="Garage OS makes one for you. Print it from Label print."><Input readOnly value={barcode} placeholder="Not made yet" className="font-mono" /></Field></div>
-              {part ? <Button variant="ghost" disabled={!!barcode || gen.isPending} onClick={() => gen.mutate()}>Generate barcode</Button> : <span className="pb-2.5 text-[13px] text-muted">Save the part first, then make the barcode.</span>}
+              <Button variant="ghost" disabled={!part || !!barcode || gen.isPending} onClick={() => gen.mutate()}>Generate barcode</Button>
+              {!part && <span className="basis-full text-[13px] text-muted">Save the part first, then Generate barcode makes one.</span>}
             </div>
             {part && <label className="flex min-h-11 items-center gap-2.5 text-[15px]"><input type="checkbox" className="h-5 w-5 accent-ink" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Active (shows in lists and on job cards)</label>}
           </section>
         </div>
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+          <section aria-labelledby="ph-h" className={SECTION}>
+            <h2 id="ph-h" className="font-sans text-[17px] font-[650]">Photo</h2>
+            <PhotoPick label="Add a photo of the box" onData={setPhoto} className="flex min-h-32 flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-line-strong bg-paper text-sm font-semibold text-ink-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {photo ? <img src={photo} alt="Part box" className="max-h-40" /> : <span>Add a photo of the box</span>}
+            </PhotoPick>
+            {photo && <Button variant="ghost" size="sm" onClick={() => setPhoto("")}>Remove photo</Button>}
+            <span className="text-[13px] text-muted">Helps new staff find the right part. Optional.</span>
+          </section>
           <section aria-labelledby="pv-h" className={SECTION}>
             <h2 id="pv-h" className="font-sans text-[17px] font-[650]">How it will look</h2>
             <div className="flex flex-col gap-0.5 rounded-xl border border-line-soft bg-paper p-3">

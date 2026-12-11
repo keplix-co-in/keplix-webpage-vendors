@@ -158,7 +158,7 @@ function SearchInner() {
           </section>
           <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
             <h2 className="m-0 font-sans text-[15px] font-[650] tracking-normal">Quick keys</h2>
-            {[["Open search from anywhere", "/"], ["Move up or down", "↑ ↓"], ["Open the result", "Enter"]].map(([a, k]) => <div key={a} className="flex items-center justify-between text-sm"><span>{a}</span><span className="rounded-md border border-line-strong bg-paper px-1.5 py-0.5 font-mono text-xs">{k}</span></div>)}
+            {[["Open search from anywhere", "/"], ["Move up or down", "Up  Down"], ["Open the result", "Enter"]].map(([a, k]) => <div key={a} className="flex items-center justify-between text-sm"><span>{a}</span><span className="rounded-md border border-line-strong bg-paper px-1.5 py-0.5 font-mono text-xs">{k}</span></div>)}
             <span className="text-[13px] text-muted">Try a plate, a name, a phone number, a job number (J-1184) or a bill number.</span>
           </section>
           <section className="flex flex-col gap-1.5 rounded-2xl border border-dashed border-line-strong bg-paper p-[18px]">

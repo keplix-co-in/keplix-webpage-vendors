@@ -18,12 +18,16 @@ const check = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 function Record() {
   const router = useRouter(); const qc = useQueryClient();
   const can = useCan(); const { data: me } = useMe();
-  const billId = useSearchParams().get("bill") ?? "";
+  const fromUrl = useSearchParams().get("bill") ?? "";
+  const [picked, setPicked] = useState("");
   const [tab, setTab] = useState<Tab>("utr");
   const [utr, setUtr] = useState(""); const [got, setGot] = useState(""); const [how, setHow] = useState<"card" | "bank" | "cheque">("card"); const [ref, setRef] = useState("");
   const [partAmt, setPartAmt] = useState(""); const [partBy, setPartBy] = useState<"cash" | "upi">("cash"); const [partUtr, setPartUtr] = useState(""); const [promise, setPromise] = useState("");
   const allowed = can("payments.record");
-  const unpaid = useQuery({ queryKey: ["bills", "unpaid"], queryFn: () => api.bills({ unpaid: "1" }), enabled: allowed && !billId });
+  // Opened bare: list the unpaid bills and open the one waiting on a customer-typed UTR first, so the whole flow shows.
+  const unpaid = useQuery({ queryKey: ["bills", "unpaid"], queryFn: () => api.bills({ unpaid: "1" }), enabled: allowed && !fromUrl });
+  const list = unpaid.data ?? [];
+  const billId = fromUrl || picked || (list.find((x) => (x.pendingCount ?? 0) > 0) ?? list[0])?.id || "";
   const bq = useQuery({ queryKey: ["bill", billId], queryFn: () => api.bill(billId), enabled: allowed && !!billId });
   const utrUsed = useQuery({ queryKey: ["utr-check", utr], queryFn: () => api.utrCheck(utr), enabled: /^\d{12}$/.test(utr) });
   const done = async () => { for (const k of ["bill", "bills", "payments", "udhaar", "today"]) await qc.invalidateQueries({ queryKey: [k] }); router.push(`/app/bills/${billId}`); };
@@ -39,6 +43,7 @@ function Record() {
   const reject = useMutation({ mutationFn: (id: string) => api.rejectPayment(id, "Money not received"), onSuccess: done });
 
   if (!allowed) return <Page><NoAccess need="Record payment" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!billId && (unpaid.isLoading || unpaid.error)) return <Page><TitleBlock title="Record payment" subtitle="Pick the bill the money is for." />{unpaid.isLoading && <Loading />}<ErrorNote error={unpaid.error} /></Page>;
   if (!billId) {
     return (
       <Page>
@@ -74,6 +79,10 @@ function Record() {
       <TitleBlock title="Record payment" subtitle="Match the money with your bank app, then confirm. Nothing is marked paid until you do.">
         <ALink href={`/app/bills/${b.id}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>Back to bill</ALink>
       </TitleBlock>
+      {!fromUrl && list.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2.5"><label htmlFor="pick-bill" className={FIELD_LABEL}>Bill</label>
+          <select id="pick-bill" value={billId} onChange={(e) => setPicked(e.target.value)} className={`${FIELD_INPUT} max-w-sm`}>{list.map((x) => <option key={x.id} value={x.id}>{billNo(x.number, x.issuedAt)} · {x.customer?.name} · {formatPaise(x.balancePaise)} due</option>)}</select></div>
+      )}
       {!open && <p role="status" className="m-0 rounded-xl bg-[#d8f3e1] px-4 py-3 font-semibold text-ok">Nothing is due on this bill.</p>}
       <div className={FORM_COLS}>
         <div className={FORM_MAIN}>

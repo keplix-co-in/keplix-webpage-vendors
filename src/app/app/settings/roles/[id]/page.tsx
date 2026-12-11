@@ -46,7 +46,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
       <Crumb href="/app/settings/roles" label="Back to roles and permissions" />
       <PageHeader title={`Edit role: ${role.name}`} subtitle={locked ? "The Owner role has everything and cannot be reduced." : "Switch on only what the job needs."}>
         <LinkButton href="/app/settings/roles" variant="ghost">Cancel</LinkButton>
-        {!locked && <Button onClick={() => save.mutate()} disabled={!changed || save.isPending}>{save.isPending ? "Saving…" : "Save role"}</Button>}
+        {!locked && <Button onClick={() => save.mutate()} disabled={!changed || save.isPending}>{save.isPending ? "Savingâ€¦" : "Save role"}</Button>}
       </PageHeader>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm"><span><b>Every change here is logged.</b> The audit log records who changed which permission, and when.</span><span aria-live="polite" className="ml-auto font-semibold text-ink-2">{changed ? `${Math.max(1, nChanges)} unsaved change${nChanges > 1 ? "s" : ""}` : "No changes yet"}</span></div>
       <ErrorNote error={save.error} />

@@ -21,7 +21,7 @@ export default function ExpenseNew() {
   const allowed = can("expenses.create");
   const today = todayIST();
   const [amt, setAmt] = useState(""); const [date, setDate] = useState(today); const [cat, setCat] = useState(""); const [from, setFrom] = useState<PaidFrom>("cash");
-  const [to, setTo] = useState(""); const [note, setNote] = useState(""); const [gst, setGst] = useState(false); const [gstin, setGstin] = useState(""); const [gstAmt, setGstAmt] = useState(""); const [repeat, setRepeat] = useState(false);
+  const [to, setTo] = useState(""); const [note, setNote] = useState(""); const [gst, setGst] = useState(false); const [gstin, setGstin] = useState(""); const [gstAmt, setGstAmt] = useState(""); const [repeat, setRepeat] = useState(false); const [photo, setPhoto] = useState("");
   const [tried, setTried] = useState(false); const [done, setDone] = useState("");
   const cats = useQuery({ queryKey: ["expense-categories"], queryFn: () => api.expenseCategories(), enabled: allowed });
   const todayList = useQuery({ queryKey: ["expenses", "today", today], queryFn: () => api.expenses({ from: today, to: today }), enabled: allowed });
@@ -53,12 +53,16 @@ export default function ExpenseNew() {
               <div className="flex flex-col gap-1.5"><label htmlFor="en-amt" className={FIELD_LABEL}>Amount paid (₹)</label><input id="en-amt" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="0" aria-invalid={amtBad || undefined} className={`${FIELD_INPUT} ${amtBad ? bad : ""}`} />{amtBad && <span className="text-[13px] font-semibold text-bad">Enter the amount, for example 1200.</span>}<span className={HINT}>Total paid, with GST if any.</span></div>
               <div className="flex flex-col gap-1.5"><label htmlFor="en-date" className={FIELD_LABEL}>Date</label><input id="en-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} className={FIELD_INPUT} /><span className={HINT}>Today. Change it if you are entering an old slip.</span></div>
             </div>
-            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>What was it for?</span><div className="flex flex-wrap gap-2">{(cats.data ?? []).map((c) => <button key={c.id} type="button" aria-pressed={catId === c.id} onClick={() => setCat(c.id)} className={pill(catId === c.id)}>{c.name}</button>)}</div></div>
+            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>What was it for?</span><div className="flex flex-wrap gap-2">{(cats.data ?? []).map((c) => <button key={c.id} type="button" aria-pressed={catId === c.id} onClick={() => setCat(c.id)} className={pill(catId === c.id)}>{c.name}</button>)}</div><span className={HINT}>Categories come from <Link href="/app/settings/garage" className="font-semibold">Expense categories</Link>, each with a monthly budget.</span></div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
-              <div className="flex flex-col gap-1.5"><label htmlFor="en-to" className={FIELD_LABEL}>Paid to</label><input id="en-to" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Shop or person" className={FIELD_INPUT} /></div>
+              <div className="flex flex-col gap-1.5"><label htmlFor="en-to" className={FIELD_LABEL}>Paid to</label><input id="en-to" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Shop or person" className={FIELD_INPUT} /><span className={HINT}>Supplier name. Saved for next time.</span></div>
               <div className="flex flex-col gap-1.5"><label htmlFor="en-note" className={FIELD_LABEL}>Note</label><input id="en-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Coolant, 30 litres" className={FIELD_INPUT} /></div>
             </div>
             <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Paid from</span><div className="flex flex-wrap gap-2">{FROMS.map((p) => <button key={p.v} type="button" aria-pressed={from === p.v} onClick={() => setFrom(p.v)} className={pill(from === p.v)}>{p.label}</button>)}</div><span className={HINT}>Cash drawer lowers today’s closing cash. Bank and UPI do not. Owner’s pocket is noted as money the garage owes the owner.</span></div>
+            <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Bill photo</span>
+              <label htmlFor="en-photo" className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-[10px] border border-dashed border-line-strong bg-white px-4 text-sm font-semibold">{photo ? `Bill added, ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "Take a photo or choose one"}</label>
+              <input id="en-photo" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")} />
+              <span className={HINT}>Optional, but your accountant will thank you.</span></div>
           </FormSection>
           <FormSection title="GST on this bill" hint="If the supplier gave you a GST bill, add it to claim input credit against your GST payable.">
             <div className="flex items-start gap-3"><input id="en-gst" type="checkbox" checked={gst} onChange={(e) => setGst(e.target.checked)} className="mt-1 size-5" /><div className="flex flex-col"><label htmlFor="en-gst" className="text-[15px] font-semibold">This bill has GST</label><span className={HINT}>Tick only if the bill shows the supplier’s GSTIN.</span></div></div>
@@ -71,7 +75,8 @@ export default function ExpenseNew() {
             </>}
           </FormSection>
           <FormSection title="Repeat every month" hint="For rent and other fixed bills, so you do not have to type them again.">
-            <div className="flex items-start gap-3"><input id="en-rec" type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} className="mt-1 size-5" /><div className="flex flex-col"><label htmlFor="en-rec" className="text-[15px] font-semibold">Repeat this expense</label><span className={HINT}>Every month on the {Number(date.slice(8))}{["th", "st", "nd", "rd"][(Number(date.slice(8)) % 100 > 10 && Number(date.slice(8)) % 100 < 14) || Number(date.slice(8)) % 10 > 3 ? 0 : Number(date.slice(8)) % 10]}. The repeat is saved with this expense for you to act on.</span></div></div>
+            <div className="flex items-start gap-3"><input id="en-rec" type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} className="mt-1 size-5" /><div className="flex flex-col"><label htmlFor="en-rec" className="text-[15px] font-semibold">Repeat this expense</label><span className={HINT}>Every month on the {Number(date.slice(8))}{["th", "st", "nd", "rd"][(Number(date.slice(8)) % 100 > 10 && Number(date.slice(8)) % 100 < 14) || Number(date.slice(8)) % 10 > 3 ? 0 : Number(date.slice(8)) % 10]}. We add it on the same date each month and ask you to confirm.</span></div></div>
+            <div className="flex flex-col gap-1.5"><label htmlFor="en-how" className={FIELD_LABEL}>How often</label><select id="en-how" disabled={!repeat} className={FIELD_INPUT} defaultValue="m"><option value="m">Every month on the {Number(date.slice(8))}{["th", "st", "nd", "rd"][(Number(date.slice(8)) % 100 > 10 && Number(date.slice(8)) % 100 < 14) || Number(date.slice(8)) % 10 > 3 ? 0 : Number(date.slice(8)) % 10]}</option></select><span className={HINT}>Only used when Repeat is ticked.</span></div>
           </FormSection>
           {needApproval && <div role="status" className="flex gap-3 rounded-2xl bg-[#fdf0c8] px-4 py-3.5 text-[#7a4b05]"><div className="flex flex-col gap-0.5"><b>Needs the Owner’s OK</b><span className="text-sm">Expenses above {formatPaise(todayList.data?.approvalLimitPaise ?? 500000)} added by a Manager go to the owner for approval before they count in the hisab.</span></div></div>}
           <ErrorNote error={save.error} />
@@ -88,6 +93,7 @@ export default function ExpenseNew() {
             <div className="flex justify-between gap-3 text-sm"><span className="text-ink-2">Today’s expenses</span><b className="tabular-nums">{formatPaise(before)} to {formatPaise(before + (date === today && !needApproval ? amtP : 0))}</b></div>
             <div className="flex justify-between gap-3 text-sm"><span className="text-ink-2">Cash drawer</span><b>{from === "cash" && amtP > 0 ? `− ${formatPaise(amtP)}` : `No change${from === "cash" ? "" : ` (${FROMS.find((f) => f.v === from)!.label.toLowerCase()})`}`}</b></div>
             <div className="flex justify-between gap-3 text-sm"><span className="text-ink-2">GST input credit</span><b className="tabular-nums">{formatPaise(gstP)}</b></div>
+            <div className="flex justify-between gap-3 text-sm"><span className="text-ink-2">Consumables budget</span><b>{(() => { const c = cats.data?.find((x) => x.id === catId); return c && /consum/i.test(c.name) ? `${formatPaise(amtP)} added` : "No change"; })()}</b></div>
           </section>
           <section className={ASIDE_CARD}>
             <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Who can add expenses</h2>

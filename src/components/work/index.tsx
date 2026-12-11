@@ -37,7 +37,7 @@ export function Plate({ plate, size = "md" }: { plate: string | null | undefined
   const sm = size === "sm";
   return (
     <span className={`inline-flex items-stretch overflow-hidden whitespace-nowrap bg-white font-mono font-semibold text-ink ${sm ? "rounded-[5px] border-[1.5px] border-ink text-xs tracking-[.05em]" : "rounded-md border-2 border-ink text-base tracking-[.06em]"}`}>
-      <span aria-hidden className={`flex items-end bg-[#1d3f99] text-white ${sm ? "px-0.5 pb-px text-[7px]" : "px-[3px] pb-0.5 text-[8px]"}`}>IND</span>
+      <span className={`flex items-end bg-[#1d3f99] text-white ${sm ? "px-0.5 pb-px text-[7px]" : "px-[3px] pb-0.5 text-[8px]"}`}>IND</span>
       <span className={sm ? "px-1.5 py-px" : "px-2 py-0.5"}>{formatPlate(plate)}</span>
     </span>
   );

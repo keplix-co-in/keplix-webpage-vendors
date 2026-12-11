@@ -69,7 +69,7 @@ export default function WarrantyPage() {
               ))}
               {d.comebacks.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">No comebacks in the last 30 days.</div>}
             </TableShell>
-            <p className="m-0 text-[13px] text-muted">A comeback is the same vehicle back within 30 days for the same complaint. The comeback job is billed at ₹0 and its cost is counted against the original job and mechanic. Open a row to see both job cards.</p>
+            <p className="m-0 text-[13px] text-muted">A comeback is the same vehicle back within 30 days for the same complaint. The comeback job is billed at ₹0 and its cost is counted against the original job and mechanic. Open a row to see both job cards{d.comebacks[0] ? <>: <Link href={`/app/jobs/${d.comebacks[0].jobId}`} className="font-semibold">{jobNo(d.comebacks[0].jobNumber)} job card</Link></> : null}.</p>
           </section>
         )}
       </>)}

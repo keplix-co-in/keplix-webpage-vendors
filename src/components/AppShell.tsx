@@ -119,6 +119,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 /** 18px stroke icon per nav item, paths copied from the design canvas side menu (decorative). */
 export const NAV_ICONS: Record<string, string> = {
   "/app/today": "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  "/app/workload": "M3 5h18M3 12h12M3 19h7",
+  "/app/pickup": "M3 16V7h11v9M14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "/app/warranty": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
+  "/app/voice": "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  "/app/cashbook": "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6",
+  "/app/closing": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  "/app/settings/booking": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
+  "/app/settings/health-checks": "M9 3h6v4H9zM6 5H5v16h14V5h-1M9 13l2 2 4-4",
   "/app/jobs": "M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7V21h3.3l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   "/app/appointments": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   "/app/customers": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",

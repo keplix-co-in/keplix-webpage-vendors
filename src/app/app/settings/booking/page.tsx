@@ -58,7 +58,7 @@ export default function BookingSettingsPage() {
             <div className={`flex flex-wrap items-center gap-5 ${s.enabled ? "" : "opacity-45"}`}>
               <div role="img" aria-label="QR code for the booking link" className="size-[132px] flex-none rounded-xl border border-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg }} />
               <div className="flex min-w-[240px] flex-1 flex-col gap-1.5"><label htmlFor="b-link" className="text-[13px] font-semibold text-ink-2">Your link</label><input id="b-link" readOnly value={link} className={FIELD_INPUT} /><span className={hint}>The customer booking page opens at this address when it goes live.</span>
-                <div><Btn kind="secondary" onClick={download}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Download QR</Btn></div></div>
+                <div className="flex flex-wrap gap-2"><Btn kind="secondary" onClick={() => void navigator.clipboard?.writeText(`https://${link}`)}>Copy link</Btn><a href={`https://wa.me/?text=${encodeURIComponent(`Book a service at ${garage.name}: https://${link}`)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Share on WhatsApp</a><Btn kind="secondary" onClick={download}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Download QR</Btn></div></div>
             </div>
           </Card>
           <div className={`flex flex-col gap-5 ${s.enabled ? "" : "opacity-45"}`}>
@@ -75,7 +75,7 @@ export default function BookingSettingsPage() {
               <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))]">
                 <div className="flex flex-col gap-1.5"><label htmlFor="b-len" className="text-[13px] font-semibold text-ink-2">Slot length</label>
                   <select id="b-len" disabled={dis} value={s.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })} className={FIELD_INPUT}>{[[30, "30 minutes"], [60, "1 hour"], [90, "90 minutes"], [120, "2 hours"]].map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select><span className={hint}>Time a car is expected to take the bay.</span></div>
-                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note="How many cars you can take at the same time." value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
+                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note={`Matches your ${s.carsPerSlot} working bays.`} value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-adv" label="Book up to" note="Days ahead a customer can pick a slot." value={s.advanceDays} min={1} disabled={dis} onSave={(n) => set({ advanceDays: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-min" label="Shortest notice" note="Hours before the slot. Stops last-minute bookings." value={s.noticeHours} min={0} disabled={dis} onSave={(n) => set({ noticeHours: n })} />
               </div>
@@ -117,14 +117,16 @@ export default function BookingSettingsPage() {
           <h2 id="pv-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">What the customer sees</h2>
           <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
             <div className="flex items-center gap-2.5"><span aria-hidden className="grid size-9 place-items-center rounded-lg bg-accent text-sm font-bold text-white">{garage.name.slice(0, 1)}</span><span className="flex flex-col"><span className="text-[15px] font-semibold">{garage.name}</span><span className="text-xs text-muted">{garage.city}</span></span></div>
-            {s.enabled ? (
-              <div className="flex flex-col gap-2"><span className="text-sm font-semibold">Book a service</span><span className="text-xs text-ink-2">1. Pick a service</span>
+            {true ? (
+              <div className={`flex flex-col gap-2 ${s.enabled ? "" : "opacity-45"}`}><span className="text-sm font-semibold">Book a service</span><span className="text-xs text-ink-2">1. Pick a service</span>
                 <div className="flex flex-wrap gap-1.5">{s.services.filter((x) => x.online).slice(0, 3).map((x) => <span key={x.name} className="rounded-lg border border-line-strong bg-white px-2 py-1 text-xs font-semibold">{x.name}</span>)}</div>
                 <span className="text-xs text-ink-2">2. Pick a day and time</span>
                 <div className="flex flex-wrap gap-1.5">{["09:00", "10:30", "12:00"].map((t) => <span key={t} className="rounded-lg border border-line-strong bg-white px-2 py-1 text-xs font-semibold">{t}</span>)}</div>
                 <span className="mt-1 rounded-lg bg-accent px-3 py-2 text-center text-sm font-semibold text-white">Continue</span></div>
-            ) : <span className="text-sm text-ink-2">Booking is closed. Please call the garage.</span>}
+            ) : null}
+            {!s.enabled && <span className="text-sm text-ink-2">Booking is closed. Please call the garage.</span>}
           </div>
+          <a href={`/book/${garage.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold">Open the full customer page</a>
         </aside>
       </div>
       <p className="m-0 text-[13px] text-muted">Owner edits everything here. Manager can read it. Mechanics and Accountants do not open this page. Every change is written to the audit log.</p>

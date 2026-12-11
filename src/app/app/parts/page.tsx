@@ -17,7 +17,7 @@ export default function Parts() {
   const can = useCan();
   const me = useMe();
   const qc = useQueryClient();
-  const [low, setLow] = useState(false);
+  const [low, setLow] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("low") === "1");
   const [selId, setSelId] = useState<string | null>(null);
   const [delta, setDelta] = useState(0);
   const [reason, setReason] = useState("");

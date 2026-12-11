@@ -55,8 +55,8 @@ export default function Attendance() {
       <PageHeader title={`Attendance register, ${mon}`} subtitle="Who came to work, day by day. Tap Mark present for today. Sunday is the weekly off.">
         {!manage && <ViewOnly />}
         <div className="flex items-center gap-1.5" role="group" aria-label="Month">
-          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg">‹</button>
-          <button type="button" aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg disabled:opacity-50">›</button>
+          <button type="button" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg">â€¹</button>
+          <button type="button" aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))} className="h-11 w-11 rounded-xl border border-line-strong bg-card text-lg disabled:opacity-50">â€º</button>
         </div>
         <Button variant="ghost" onClick={csv} disabled={!q.data || staff.length === 0}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>Export register</Button>

@@ -56,3 +56,11 @@ export const apiE = {
   booking: () => request<BookingView>("/booking-settings"),
   saveBooking: (b: Partial<BookingSettings>) => request<{ settings: BookingSettings }>("/booking-settings", { method: "PUT", body: body(b) }),
 };
+
+export interface PublicBook { garage: { name: string; city: string; phone: string }; enabled: boolean; services: { name: string; time: string }[]; advanceDays: number; noticeHours: number; autoConfirm: boolean }
+export interface PublicSlots { date: string; open: boolean; reason: string | null; slots: { time: string; startsAt: string; free: number }[] }
+export const publicBook = {
+  info: (slug: string) => request<PublicBook>(`/public/book/${slug}`, { auth: false }),
+  slots: (slug: string, date: string) => request<PublicSlots>(`/public/book/${slug}/slots${qs({ date })}`, { auth: false }),
+  book: (slug: string, b: Record<string, unknown>) => request<{ booked: boolean; confirmed: boolean; id: string }>(`/public/book/${slug}`, { method: "POST", body: body(b), auth: false }),
+};

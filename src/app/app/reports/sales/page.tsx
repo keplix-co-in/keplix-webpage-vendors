@@ -24,7 +24,7 @@ export default function SalesReport() {
   if (!can("reports.view")) return <NoAccess need="Sales report" person={me.data?.user.name} role={me.data?.role.name} />;
   const r = q.data; const p = r?.prev;
   const len = Math.round((day(to) - day(from)) / 86_400_000) + 1;
-  const prevName = p ? (isFullMonth(p.from, p.to) ? monthOf(p.from) : `the ${len} days before`) : "";
+  const prevName = p ? ((isFullMonth(p.from, p.to) || p.from.endsWith("-01")) ? monthOf(p.from) : `the ${len} days before`) : "";
   const thisName = isFullMonth(from, to) ? monthOf(from) : "These dates";
   const maxDay = r ? Math.max(1, ...r.perDay.map((d) => d.billedPaise)) : 1;
   const peak = r?.perDay.reduce((a, d) => (d.billedPaise > (a?.billedPaise ?? -1) ? d : a), undefined as undefined | (typeof r.perDay)[number]);

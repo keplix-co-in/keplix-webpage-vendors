@@ -134,12 +134,12 @@ export interface Part {
   id: string; name: string; partNo?: string | null; brand?: string | null; unit: string; hsn?: string | null;
   gstRate: number; buyPaise?: number; sellPaise: number; reorderLevel: number; rack?: string | null; active: boolean;
   onHand: number; low: boolean; negative: boolean;
-  category?: string | null; mrpPaise?: number | null; barcode?: string | null; fits?: string[];
+  category?: string | null; mrpPaise?: number | null; barcode?: string | null; fits?: string[]; photoUrl?: string | null;
 }
 export type PartInput = Partial<{
   name: string; partNo: string | null; brand: string | null; unit: string; hsn: string | null; gstRate: number;
   buyPaise: number; sellPaise: number; reorderLevel: number; rack: string | null; active: boolean; openingQty: number;
-  category: string | null; mrpPaise: number | null; fits: string[];
+  category: string | null; mrpPaise: number | null; fits: string[]; photoUrl: string | null;
 }>;
 export interface StockMovement {
   id: string; partId: string; type: "in"|"out"|"adjust"|"return"; qty: number; refType: "purchase"|"job"|"bill"|"count"|"manual";
@@ -187,7 +187,7 @@ export interface SupplierDetail {
 export interface PurchaseInput {
   supplierId: string; billNo: string; billDate: string;
   lines: { partId: string; qty: number; ratePaise: number; gstRate?: number }[];
-  paidPaise?: number; paidMode?: PayMode; paidRef?: string; freightPaise?: number; purchaseOrderId?: string;
+  paidPaise?: number; paidMode?: PayMode; paidRef?: string; freightPaise?: number; purchaseOrderId?: string; billPhoto?: string;
 }
 export type PoStatus = "sent" | "partial" | "received" | "cancelled";
 export interface PurchaseOrderLine { id: string; partId: string; qty: number; receivedQty: number; pendingQty: number; gstRate: number; ratePaise?: number; valuePaise?: number; part?: { id: string; name: string; unit: string } }
