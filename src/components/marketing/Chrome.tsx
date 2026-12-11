@@ -10,7 +10,6 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="mx-auto flex max-w-[1200px] items-center gap-3 px-6 py-3.5">
           <Link href="/" className="inline-flex items-center gap-2.5 text-ink no-underline">
             <Logo />
-            <span className="font-heading text-xl font-bold tracking-[-0.02em]">KEPLIX</span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
             <Link href="/login" className="inline-flex min-h-11 items-center rounded-xl px-3.5 text-[15px] font-semibold text-ink no-underline hover:bg-chip">Sign in</Link>

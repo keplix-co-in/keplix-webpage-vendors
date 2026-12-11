@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getToken } from "@/lib/session";
-import { ICON, Icon, Logo, dotsNight } from "@/components/marketing/shared";
+import { ICON, Icon, dotsNight } from "@/components/marketing/shared";
 
 const SLIDES = [
   { icon: ICON.wrench, title: "Every job in one place", body: "Job cards, photos and estimates. Your mechanics see their work. The customer approves from their phone." },
@@ -33,7 +33,8 @@ export function Landing() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col gap-6 px-6 pb-8 pt-8 text-ink">
-      <div className="flex items-center gap-2.5 font-heading text-2xl font-bold tracking-[-0.02em]"><Logo size={38} />KEPLIX</div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo, copied from keplix-website/public */}
+      <img src="/keplix-logo.png" alt="KEPLIX" width={160} height={48} className="h-12 w-auto" />
       <div className="flex flex-1 flex-col justify-center gap-5">
         <ul ref={scroller} aria-label="What KEPLIX does" className="m-0 flex list-none snap-x snap-mandatory overflow-x-auto p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}

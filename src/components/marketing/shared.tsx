@@ -11,14 +11,11 @@ export function whatsappHref(): string | null {
   return n ? `https://wa.me/${n}` : null;
 }
 
+/** KEPLIX brand logo (car + wordmark), copied from keplix-website/public.
+ *  `size` is the height in px; the wordmark is part of the image. */
 export function Logo({ size = 34, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true" className={className}>
-      <rect width="34" height="34" rx="9" fill="#c2410c" />
-      {/* KEPLIX "K" mark (was the old Garage OS "G"). */}
-      <path d="M12 9v16M23 9l-8.5 8L23 25" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element -- static brand asset
+  return <img src="/keplix-logo.png" alt="KEPLIX" height={size} style={{ height: size, width: "auto" }} className={className} />;
 }
 
 export function Icon({ d, size = 18, stroke = 2, className = "" }: { d: string; size?: number; stroke?: number; className?: string }) {

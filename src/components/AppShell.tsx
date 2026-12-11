@@ -64,7 +64,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-paper md:flex">
       <aside className="hidden w-[248px] shrink-0 flex-col gap-[18px] bg-night px-3 pb-5 pt-4 text-night-text md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto">
         <div className="flex items-center gap-2.5 border-b border-night-line px-2 pb-2.5 pt-1.5">
-          <svg width="32" height="32" viewBox="0 0 34 34" aria-hidden className="shrink-0"><rect width="34" height="34" rx="9" fill="#c2410c" /><path d="M12 9v16M23 9l-8.5 8L23 25" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo (white text, for the dark sidebar) */}
+          <img src="/keplix-logo-light.png" alt="KEPLIX" width={64} height={19} className="h-5 w-auto shrink-0" />
           <div className="flex min-w-0 flex-col"><span className="truncate font-heading text-[15px] font-bold tracking-[-0.01em]">{me.garage.name}</span><span className="truncate text-xs text-night-muted">{planLine || "KEPLIX"}</span></div>
         </div>
         <nav aria-label="Main" className="flex flex-col gap-4">
