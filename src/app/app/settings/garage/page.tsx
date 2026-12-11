@@ -1,9 +1,11 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { teamApi, type GarageProfile } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
+import { shrink } from "@/components/steps";
 import { fmtDate } from "@/lib/dates";
 import { Button, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Textarea, ViewOnly } from "@/components/ui";
 
@@ -34,7 +36,7 @@ export default function GarageSettings() {
   const save = useMutation({
     mutationFn: () => {
       const body: Record<string, unknown> = {};
-      const keys = ["name", "phone", "address", "gstType", "placeOfSupply", "invoicePrefix", "upiId", "upiName", "bankAccountName", "bankName", "bankIfsc", "showBank", "hoursOpen", "hoursClosed", "billTerms", "gstin", "bankAccountNo"] as const;
+      const keys = ["name", "phone", "address", "gstType", "placeOfSupply", "invoicePrefix", "upiId", "upiName", "bankAccountName", "bankName", "bankIfsc", "showBank", "hoursOpen", "hoursClosed", "billTerms", "gstin", "bankAccountNo", "logoDataUrl"] as const;
       for (const k of keys) if (k in edits) body[k] = typeof edits[k] === "string" && (edits[k] as string).trim() === "" && !["name", "phone", "gstType"].includes(k) ? null : edits[k];
       if (edits.languages) body.languages = edits.languages;
       if (edits.nextBill !== undefined && Number(edits.nextBill) !== g!.nextBillNumber) body.nextBillNumber = Number(edits.nextBill);
@@ -49,6 +51,7 @@ export default function GarageSettings() {
   const ro = !can("garage.edit");
   const dirty = Object.keys(edits).length > 0;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setEdits((e) => ({ ...e, [k]: v }));
+  const logo = f.logoDataUrl || null;
   const gst = f.gstType ?? "unregistered";
   const langs = f.languages ?? ["en"];
   const nextNo = Number(f.nextBill ?? g.nextBillNumber);
@@ -77,6 +80,14 @@ export default function GarageSettings() {
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
           <section aria-labelledby="gd-h" className={SEC}>
             <h2 id="gd-h" className={H2}>Garage details</h2><p className={SUB}>Printed on every bill and estimate.</p>
+            <div className="flex items-center gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-sunken text-sm font-bold text-muted">{logo ? <img src={logo} alt="Garage logo" className="h-full w-full object-contain" /> : "Logo"}</div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[13px] font-semibold">Garage logo, square</span>
+                <span className="text-[13px] text-muted">PNG or JPG, up to 2 MB</span>
+                {!ro && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? "Change" : "Upload"}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr("Logo must be 2 MB or smaller."); return; } set("logoDataUrl", await shrink(file, 240)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>Remove</button>}</div>}
+              </div>
+            </div>
             <Field label="Garage name"><Input value={f.name ?? ""} disabled={ro} onChange={(e) => set("name", e.target.value)} /></Field>
             <Field label="Garage phone" hint="Shown on bills. Customers can call this number."><Input inputMode="tel" value={f.phone ?? ""} disabled={ro} onChange={(e) => set("phone", e.target.value)} /></Field>
             <Field label="Address"><Input value={f.address ?? ""} disabled={ro} onChange={(e) => set("address", e.target.value)} placeholder="Plot 21, Sector 14, Gurugram, Haryana 122001" /></Field>
@@ -135,6 +146,7 @@ export default function GarageSettings() {
           <section className={SEC}>
             <h2 className={H2}>Bill footer preview</h2>
             <div className="flex flex-col gap-1 rounded-xl border border-line-strong bg-paper p-4 text-sm">
+              {logo && <img src={logo} alt="" className="mb-1 h-10 w-10 object-contain" />}
               <span className="text-[15px] font-bold">{f.name}</span>
               {f.address && <span className="text-ink-2">{f.address}</span>}
               <span className="text-ink-2">{gst === "unregistered" ? "Unregistered" : f.gstin ? `GSTIN ${f.gstin}` : "GSTIN not added yet"} · {GST_PREVIEW[gst]}</span>

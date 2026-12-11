@@ -42,6 +42,8 @@ export default function Attendance() {
   const upto = isThisMonth ? Number(today.slice(8)) : days.length;
   const sundays = days.slice(0, upto).filter((d) => dow(d) === "Su").length;
   const workDays = upto - sundays;
+  const sundayDates = days.slice(0, upto).filter((d) => dow(d) === "Su").map((d) => Number(d.slice(8)));
+  const sundayList = sundayDates.length > 1 ? `${sundayDates.slice(0, -1).join(", ")} and ${sundayDates[sundayDates.length - 1]}` : sundayDates.join("");
   const otTotal = Object.values(q.data?.overtime ?? {}).reduce((a, b) => a + b, 0);
   const otNote = staff.filter((m) => (q.data?.overtime[m.membershipId] ?? 0) > 0).map((m) => `${m.name.split(" ")[0]} ${Math.round(((q.data?.overtime[m.membershipId] ?? 0) / 60) * 10) / 10} h`).join(", ") || "None this month";
   const fmtH = (mins: number) => `${Math.round((mins / 60) * 10) / 10} h`;
@@ -73,7 +75,7 @@ export default function Attendance() {
             {isThisMonth && <StatTile label="Present today" value={`${todayCount(["present", "half"])} of ${staff.length}`} note={unmarked.length === 0 ? "Everyone is marked" : unmarked.length === 1 ? `${firstName(unmarked[0]!)} not marked yet` : `${unmarked.length} not marked yet`} tone={unmarked.length ? undefined : "in"} />}
             {isThisMonth && <StatTile label="Absent or on leave today" value={todayCount(["absent", "leave"])} note={todayCount(["absent", "leave"]) ? "See the register below" : "Nobody off today"} />}
             <StatTile label="Overtime this month" value={fmtH(otTotal)} note={otNote} />
-            <StatTile label="Working days so far" value={workDays} note={`1 to ${upto} ${mon}, Sunday${sundays === 1 ? "" : "s"} off (${sundays})`} />
+            <StatTile label="Working days so far" value={workDays} note={`1 to ${upto} ${mon}, Sunday${sundays === 1 ? "" : "s"} ${sundayList} off`} />
           </TileGrid>
           <section aria-labelledby="rg-h" className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="rg-h" className="font-sans text-[17px] font-[650]">Monthly register</h2>

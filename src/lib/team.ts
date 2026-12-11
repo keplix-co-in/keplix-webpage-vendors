@@ -20,6 +20,7 @@ export interface StaffInput { name: string; phone: string; roleId: string; title
 export interface GarageProfile {
   id: string; name: string; phone?: string; city?: string; gstType?: "regular" | "composition" | "unregistered"; gstin?: string | null;
   upiId?: string | null; upiName?: string | null; upiVerifiedAt?: string | null; plan?: string;
+  logoDataUrl?: string | null;
   address?: string | null; placeOfSupply?: string | null; invoicePrefix?: string | null;
   bankAccountName?: string | null; bankName?: string | null; bankAccountNo?: string | null; bankIfsc?: string | null; showBank?: boolean;
   hoursOpen?: string | null; hoursClosed?: string | null; languages?: string[]; billTerms?: string | null;
