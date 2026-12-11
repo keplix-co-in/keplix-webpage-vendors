@@ -14,7 +14,7 @@ const CHIP: Record<PoStatus, { l: string; cls: string }> = {
   received: { l: "Received", cls: "bg-[#d8f3e1] text-[#135c32]" }, cancelled: { l: "Cancelled", cls: "bg-[#fde0dc] text-[#9b1c1c]" },
 };
 const DOT: Record<string, string> = { received: "bg-[#15803d]", sent: "bg-[#1d3f99]", cancelled: "bg-[#b42318]", info: "bg-[#b8b1a3]" };
-const stamp = (d: string) => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const stamp = (d: string) => { const t = new Date(d); const o = { timeZone: "Asia/Kolkata" } as const; return `${t.toLocaleDateString("en-IN", { ...o, day: "numeric", month: "short" })} ${t.toLocaleTimeString("en-IN", { ...o, hour: "numeric", minute: "2-digit" })}`; };
 export const poNo = (n: number) => `PO-${String(n).padStart(4, "0")}`;
 
 /** Purchase order detail (PODetail board). View: purchases.manage or suppliers.view. Receive / cancel: purchases.manage. Rates need stock.costs. */
@@ -89,7 +89,7 @@ export default function PoPage({ params }: { params: Promise<{ id: string }> }) 
                 <span className="text-[13px] text-muted">This opens a purchase entry with these quantities filled in. Stock goes up when you save it.</span>
               </>
             )}
-            {o.status === "received" && <span className="text-sm font-semibold text-ok">All parts received.{o.bills?.[0] && <> Purchase entry {o.bills[0].entryNo ? `PB-${String(o.bills[0].entryNo).padStart(4, "0")}` : o.bills[0].billNo} was created. <Link href="/app/purchases" className="underline">Open purchases</Link></>}</span>}
+            {o.status === "received" && <span className="text-sm font-semibold text-ok">All parts received.{o.bills?.[0] && <> Purchase entry {o.bills[0].entryNo ? `PB-${String(o.bills[0].entryNo).padStart(4, "0")}` : o.bills[0].billNo} was created.</>} <Link href="/app/purchases" className="underline">Open purchases</Link></span>}
             {o.status === "cancelled" && <span className="text-sm text-ink-2">This order was cancelled{o.cancelledAt ? ` on ${fmtDate(o.cancelledAt)}` : ""}. Nothing was received and nothing is owed.</span>}
           </section>
           <section aria-labelledby="pd-b" className={SEC}>

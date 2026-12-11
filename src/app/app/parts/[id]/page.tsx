@@ -54,6 +54,7 @@ export default function PartPage({ params }: { params: Promise<{ id: string }> }
       <PageHeader title={p.name} subtitle={<>{[p.brand, p.partNo && "part no"].filter(Boolean).join(" · ")}{p.partNo && <> <span className="font-mono">{p.partNo}</span></>}</>}>
         {!canEdit && can("stock.view") && !isMechanic && <ViewOnly />}
         {isMechanic && <LinkButton href="/app/purchases/orders" variant="ghost">Ask for this part</LinkButton>}
+        {canEdit && <LinkButton href={`/app/parts/${id}/label`} variant="ghost">Print label</LinkButton>}
         {canEdit && <LinkButton href="/app/parts" variant="ghost">Adjust stock</LinkButton>}
         {can("purchases.manage") && <LinkButton href={`/app/purchases/new?partId=${id}`} variant="ghost">Buy this part</LinkButton>}
         {canEdit && <LinkButton href={`/app/parts/${id}/edit`}>Edit part</LinkButton>}

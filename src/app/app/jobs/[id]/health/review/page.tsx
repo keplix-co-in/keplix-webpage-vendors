@@ -62,7 +62,7 @@ function Review({ id, d }: { id: string; d: J }) {
           <span className="text-sm font-semibold">Needs attention</span>
           {att.map((a) => <div key={a.key} className="flex items-center justify-between gap-2 text-[15px]">{a.label}<span className="rounded-full px-2.5 py-0.5 text-xs font-[650]" style={a.result === "urgent" ? { background: "#fde0dc", color: "#9b1c1c" } : { background: "#fdf0c8", color: "#7a4b05" }}>{a.result === "urgent" ? "Fix now" : "Fix soon"}</span></div>)}
           {att.length === 0 && <span className="text-sm text-ink-2">Everything is good. Nothing to fix.</span>}
-          {hc.sharedAt && <div className="rounded-xl bg-[#e8f7ee] p-3 text-sm font-semibold text-[#135c32]">Shared with the customer.</div>}
+          {hc.sharedAt && <div className="rounded-xl bg-[#e8f7ee] p-3 text-sm font-semibold text-[#135c32]">Sent to {d.job.customer?.name?.split(" ")[0] ?? "the customer"} on WhatsApp at {new Date(hc.sharedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. <a href={`/h/${hc.shareToken}`} target="_blank" rel="noreferrer" className="underline">Open customer view</a></div>}
           {msg && <span role="status" className="text-sm text-ink-2">{msg}</span>}
         </aside>
       </div>

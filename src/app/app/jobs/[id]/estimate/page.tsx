@@ -87,7 +87,7 @@ function Editor({ id, d }: { id: string; d: J }) {
                 {open && (
                   <form className="grid grid-cols-2 gap-2 md:grid-cols-6" onSubmit={(ev) => { ev.preventDefault(); addLine.mutate({ kind: custom.kind, name: custom.name, qty: Number(custom.qty) || 1, unitPaise: toPaise(custom.price) ?? 0, gstRate: Number(custom.gst) || 0 }, { onSuccess: () => { setOpen(false); setCustom({ ...custom, name: "", price: "" }); } }); }}>
                     <select aria-label="Kind" className={FIELD_INPUT} value={custom.kind} onChange={(ev) => setCustom({ ...custom, kind: ev.target.value })}><option value="labour">Labour</option><option value="part">Part</option></select>
-                    <input aria-label="Item" required placeholder="Item" className={`${FIELD_INPUT} md:col-span-2`} value={custom.name} onChange={(ev) => setCustom({ ...custom, name: ev.target.value })} />
+                    <input aria-label="Item" required placeholder="Search catalogue or stock" className={`${FIELD_INPUT} md:col-span-2`} value={custom.name} onChange={(ev) => setCustom({ ...custom, name: ev.target.value })} />
                     <input aria-label="Quantity" className={FIELD_INPUT} inputMode="decimal" value={custom.qty} onChange={(ev) => setCustom({ ...custom, qty: ev.target.value })} />
                     <input aria-label="Rate in rupees" required placeholder="₹" className={FIELD_INPUT} inputMode="decimal" value={custom.price} onChange={(ev) => setCustom({ ...custom, price: ev.target.value })} />
                     <input aria-label="GST percent" className={FIELD_INPUT} inputMode="decimal" value={custom.gst} onChange={(ev) => setCustom({ ...custom, gst: ev.target.value })} />

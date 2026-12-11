@@ -58,7 +58,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
             <div className="flex flex-col">
               {[
                 ["Customer", <span key="c" className="font-semibold">{a.customer?.name}</span>, <Phone key="p" value={a.customer?.phone} />, <Link key="l" href={`/app/customers/${a.customerId}`}>Open customer</Link>],
-                ["Vehicle", a.vehicle ? <Plate key="v" plate={a.vehicle.plate} size="sm" /> : <span key="v" className="text-muted">Not set</span>, a.vehicle ? carName(a.vehicle) : "Decide on arrival", null],
+                ["Vehicle", a.vehicle ? <Plate key="v" plate={a.vehicle.plate} size="sm" /> : <span key="v" className="text-muted">Not set</span>, a.vehicle ? carName(a.vehicle) : "Decide on arrival", a.vehicle ? <Link key="ov" href={`/app/customers/${a.customerId}`}>Open vehicle</Link> : null],
                 ["Service", <span key="s" className="font-semibold">{a.serviceNote}</span>, null, null],
                 ["Pickup", <span key="u" className="font-semibold">{a.pickupNeeded ? (a.pickupRun ? `Yes, ${dt(a.pickupRun.windowStart, { hour: "2-digit", minute: "2-digit", hour12: false })} to ${dt(a.pickupRun.windowEnd, { hour: "2-digit", minute: "2-digit", hour12: false })}` : "Yes") : "No"}</span>, a.pickupAddress ?? null, a.pickupNeeded ? <Link key="pl" href="/app/pickup">See in pickup and drop</Link> : null],
               ].map(([k, v, sub, link], i) => (

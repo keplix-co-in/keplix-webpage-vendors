@@ -36,7 +36,7 @@ export function Hero() {
     <section className="border-b border-line" style={dotsLight}>
       <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] items-center gap-14 px-6 pb-24 pt-[72px]">
         <div className="flex flex-col gap-6">
-          <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#fbd5bd] bg-[#fff0e6] px-3.5 py-1.5 text-sm font-semibold text-accent-dark">For car and bike garages in India</span>
+          <span className="inline-flex items-center gap-2 self-start rounded-full border border-[#fbd5bd] bg-[#fff0e6] px-3.5 py-1.5 text-sm font-semibold text-accent-dark">For car and bike garages in India · English + हिंदी</span>
           <h1 className="m-0 text-balance font-heading text-[40px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[64px]">Run your whole garage from one screen.</h1>
           <p className="m-0 max-w-[540px] text-pretty text-lg leading-[1.55] text-ink-2 sm:text-xl">Job cards, WhatsApp estimates, GST bills, UPI payments and udhaar, for workshops with 1 to 50 mechanics. Works on any phone. No training needed.</p>
           <div className="flex flex-wrap gap-3">

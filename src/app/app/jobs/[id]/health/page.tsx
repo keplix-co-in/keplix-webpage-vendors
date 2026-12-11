@@ -55,7 +55,7 @@ function Run({ id, d }: { id: string; d: J }) {
       <div className="flex flex-wrap items-start gap-6">
         <nav aria-label="Sections" className="sticky top-4 flex min-w-[180px] flex-col gap-1">
           {sections.map((n) => { const its = items.filter((i) => i.section === n && i.kind === "status"); const done = its.filter((i) => i.result).length; return (
-            <a key={n} href={`#sec-${n}`} className="flex justify-between rounded-lg px-3 py-2 text-[15px] no-underline" style={{ color: done === its.length ? "#135c32" : "#3b362f", fontWeight: done === its.length ? 500 : 650 }}>{n}<span>{done} of {its.length}</span></a>
+            <a key={n} href={`#sec-${n}`} className="flex justify-between rounded-lg px-3 py-2 text-[15px] no-underline" style={{ color: done === its.length ? "#135c32" : "#3b362f", fontWeight: done === its.length ? 500 : 650 }}>{n}<span>{done === 0 ? "Not started" : done === its.length ? `${done} of ${its.length} done` : `${done} of ${its.length}`}</span></a>
           ); })}
         </nav>
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">

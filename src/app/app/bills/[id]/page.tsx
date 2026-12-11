@@ -58,7 +58,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <span className="font-heading text-[22px] font-bold">{g?.name ?? "Garage"}</span>
-                {g?.city && <span className="text-sm text-ink-2">{g.city}</span>}
+                {(g?.address || g?.city) && <span className="text-sm text-ink-2">{g?.address ?? g?.city}</span>}
                 {g?.gstin && <span className="text-sm text-ink-2">GSTIN <span className="font-mono font-semibold">{g.gstin}</span>{g.gstType ? ` · ${g.gstType[0]!.toUpperCase()}${g.gstType.slice(1)}` : ""}</span>}
                 {g?.upiId && <span className="text-sm text-ink-2">UPI {g.upiId}</span>}
               </div>

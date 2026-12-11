@@ -35,6 +35,8 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
 
   const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job") });
   const checkinPhotos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin") });
+  const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id) });
+  const sd = stepsQ.data; const tm = (v: string) => new Date(v).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
   const extra = useQuery({ queryKey: ["job-extra", id], queryFn: () => steps.extra(id), retry: false });
   const tick = useMutation({ mutationFn: (v: { l: string; d: boolean }) => steps.tick(id, v.l, v.d), onSuccess: refresh });
   const addPhoto = useMutation({ mutationFn: (dataUrl: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
@@ -83,6 +85,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           {showMoney && !isMech && (
             <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Estimate</h2></div>
+              {sd?.estimate?.answeredAt && sd.estimate.status === "approved" && <span className="text-sm font-semibold text-[#135c32]">Approved by the customer at {tm(sd.estimate.answeredAt)} through the link</span>}
               <TableShell label="Estimate lines" minW={560}>
                 <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
                 {lines.map((l) => (
@@ -156,6 +159,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
           <Section id="cust-h" title="Customer" className="gap-2.5">
             <span className="text-lg font-[650]">{j.customer ? (can("customers.view") ? <Link href={`/app/customers/${j.customer.id}`} className="no-underline">{j.customer.name}</Link> : j.customer.name) : "—"}</span>
             {!isMech && <span className="flex items-center gap-2 text-[15px] tabular-nums"><Phone value={j.customer?.phone} /></span>}
+            {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} earlier visit{sd.earlierVisits.count > 1 ? "s" : ""} · last on {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
             {isMech && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
             {can("jobs.assign") ? (
               <label className="flex flex-col gap-1.5 text-sm text-ink-2">Mechanic
@@ -171,7 +175,11 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
               <h2 id="bill-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Bill so far</h2>
               <div className="flex justify-between gap-3 text-[15px]"><span>Labour</span><span className="tabular-nums">{formatPaise(sum("labour"))}</span></div>
               <div className="flex justify-between gap-3 text-[15px]"><span>Parts</span><span className="tabular-nums">{formatPaise(sum("part"))}</span></div>
-              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(j.estimatePaise ?? sum("labour") + sum("part"))}</span></div>
+              {sd?.tax?.regular && <>
+                <div className="flex justify-between gap-3 text-[15px]"><span>CGST</span><span className="tabular-nums">{formatPaise(sd.tax.cgstPaise)}</span></div>
+                <div className="flex justify-between gap-3 text-[15px]"><span>SGST</span><span className="tabular-nums">{formatPaise(sd.tax.sgstPaise)}</span></div>
+              </>}
+              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(sd?.tax?.regular ? sd.tax.totalPaise : j.estimatePaise ?? sum("labour") + sum("part"))}</span></div>
               <span className="text-[13px] leading-[1.45] text-muted">Only approved lines are billed. Tax is added when the bill is made.</span>
             </section>
           )}

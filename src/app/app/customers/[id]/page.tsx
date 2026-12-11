@@ -19,10 +19,11 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const allowed = can("customers.view");
   const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const [v, setV] = useState({ plate: "", make: "", model: "" }); const [open, setOpen] = useState(false);
+  const [editInfo, setEditInfo] = useState(false); const [info, setInfo] = useState({ area: "", language: "" });
   const [editNote, setEditNote] = useState(false); const [note, setNote] = useState("");
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
   const add = useMutation({ mutationFn: () => api.addVehicle(id, { plate: v.plate, make: v.make || undefined, model: v.model || undefined }), onSuccess: () => { setOpen(false); setV({ plate: "", make: "", model: "" }); refresh(); } });
-  const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setEditNote(false); refresh(); } });
+  const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setEditNote(false); setEditInfo(false); refresh(); } });
   if (!allowed) return <Page><NoAccess need="View customers" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const c = q.data;
@@ -100,6 +101,14 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
             <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Phone</span><Phone value={c.phone} /></div>
             {c.area && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Area</span><span>{c.area}</span></div>}
             {c.language && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Language</span><span>{c.language}</span></div>}
+            {edit && !editInfo && <button type="button" className="self-start text-sm font-semibold text-accent" onClick={() => { setInfo({ area: c.area ?? "", language: c.language ?? "" }); setEditInfo(true); }}>Edit details</button>}
+            {editInfo && (
+              <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); patch.mutate({ area: info.area.trim() || null, language: info.language.trim() || null }); }}>
+                <input aria-label="Area" placeholder="Area" value={info.area} onChange={(e) => setInfo({ ...info, area: e.target.value })} className={FIELD_INPUT} />
+                <input aria-label="Language" placeholder="Language" value={info.language} onChange={(e) => setInfo({ ...info, language: e.target.value })} className={FIELD_INPUT} />
+                <div className="flex gap-2"><Btn type="submit" disabled={patch.isPending}>Save</Btn><Btn kind="secondary" onClick={() => setEditInfo(false)}>Cancel</Btn></div>
+              </form>
+            )}
             {wa && edit && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">WhatsApp {first}</a>}
           </section>
           {c.udhaarPaise !== undefined && can("money.view") && (
