@@ -68,11 +68,19 @@ describe("bill tax rows", () => {
   });
 });
 describe("sidebar groups", () => {
-  it("groups items by Work/Money/Stock/Reports/Team and hides what the role lacks", () => {
+  it("follows the canvas side menu: groups, order, and hides what the role lacks", () => {
     const g = groupedNav(["jobs.view_all", "appointments.view", "expenses.view", "stock.view", "stock.costs", "suppliers.view", "reports.view", "attendance.view"]);
-    expect(g.map((x) => x.group)).toEqual(["Work", "Money", "Stock", "Reports", "Team"]);
-    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Expenses", "Daily hisab", "Day book", "Cash book"]);
-    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Inventory", "Purchases", "Suppliers", "Stock value"]);
+    expect(g.map((x) => x.group)).toEqual(["Work", "Money", "Stock", "Grow", "Reports", "Team"]);
+    expect(g.find((x) => x.group === "Work")!.items.map((i) => i.label)).toEqual(["Today", "Jobs board", "Appointments", "Voice notes"]);
+    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Daily hisab", "Expenses"]);
+    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Parts orders", "Inventory", "Suppliers"]);
+  });
+  it("hides an item whose module is switched off, and shows all when modules are unknown", () => {
+    const owner = ["jobs.view_all", "appointments.view", "appointments.manage", "customers.view"];
+    const off = groupedNav(owner, { appointments: false, voice: false, reminders: false, reviews: false, insurance: false }).flatMap((x) => x.items.map((i) => i.label));
+    expect(off).toEqual(["Today", "Jobs board", "Customers", "WhatsApp messages"]);
+    const unknown = groupedNav(owner).flatMap((x) => x.items.map((i) => i.label));
+    expect(unknown).toEqual(expect.arrayContaining(["Appointments", "Voice notes", "Service reminders", "Reviews", "Insurance claims"]));
   });
   it("mechanic sees appointments, parts and attendance but no money or reports", () => {
     const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));

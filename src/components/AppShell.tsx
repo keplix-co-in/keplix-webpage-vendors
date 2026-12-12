@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!checked || !hasToken || isLoading) return <div className="p-6"><Loading /></div>;
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
-  const nav = visibleNav(me.permissions);
+  const nav = visibleNav(me.permissions, me.modules);
   const active = (href: string) => path === href || path.startsWith(href + "/");
   const logout = async () => { await signOut(); qc.clear(); router.replace("/login"); };
   const mechanicOnly = can(me.permissions, "jobs.view_own") && !can(me.permissions, "jobs.view_all");
@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 flex-col"><span className="truncate font-heading text-[15px] font-bold tracking-[-0.01em]">{me.garage.name}</span><span className="truncate text-xs text-night-muted">{planLine || "KEPLIX"}</span></div>
         </div>
         <nav aria-label="Main" className="flex flex-col gap-4">
-          {groupedNav(me.permissions).map((g) => (
+          {groupedNav(me.permissions, me.modules).map((g) => (
             <div key={g.group} role="group" aria-label={g.group} className="flex flex-col gap-0.5">
               <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{g.group}</span>
               {g.items.map((n) => (
@@ -124,6 +124,22 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/pickup": "M3 16V7h11v9M14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   "/app/warranty": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   "/app/voice": "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  "/app/catalogue": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  "/app/purchases/orders": "M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "/app/reminders": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  "/app/reviews": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z",
+  "/app/campaigns": "M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8",
+  "/app/fleet": "M3 16v-4l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v4M3 16h18M6 16v3M18 16v3",
+  "/app/insurance": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  "/app/reports/monthly": "M6 2h9l5 5v15H6zM14 2v6h6",
+  "/app/reports/profit": "M3 17l6-6 4 4 8-8M15 7h6v6",
+  "/app/export": "M12 3v12M7 10l5 5 5-5M4 21h16",
+  "/app/team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 12-4.9M16 19l2 2 4-4",
+  "/app/payroll": "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13h.01",
+  "/app/messages": "M4 5h16v11H9l-5 4z",
+  "/app/settings/modules": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "/app/settings/plan": "M3 6h18v12H3zM3 10h18M7 15h4",
+  "/app/settings/branches": "M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   "/app/cashbook": "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6",
   "/app/closing": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
   "/app/settings/booking": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",

@@ -20,7 +20,7 @@ export default function More() {
   const { data } = useMe();
   const router = useRouter();
   const qc = useQueryClient();
-  const items = visibleNav(data?.permissions).filter((n) => n.href !== "/app/today" && n.href !== "/app/jobs");
+  const items = visibleNav(data?.permissions, data?.modules).filter((n) => n.href !== "/app/today" && n.href !== "/app/jobs");
   const name = data?.user.name ?? "";
   const initials = name.split(/\s+/).filter(Boolean).map((s) => s[0]).slice(0, 2).join("").toUpperCase();
   return (

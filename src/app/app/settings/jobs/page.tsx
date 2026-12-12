@@ -1,5 +1,5 @@
 "use client";
-import { Button, Field, Input, Select } from "@/components/ui";
+import { Button, Field, Input, LinkButton, Select } from "@/components/ui";
 import { FOOT, H2, Row, SEC, SUB, SettingsPage, useSection } from "@/components/settingsKit";
 
 interface V { prefix: string; showJobNo: boolean; statuses: string[]; bays: { name: string; type: string; usual: string }[]; checklist: string[]; approveBeforeWork: boolean; remind: string; lateAfter: string; defaultPromise: string }
@@ -14,6 +14,9 @@ export default function JobSettings() {
       <section className={SEC}><h2 className={H2}>Job numbers</h2><p className={SUB}>Every job card gets the next number. Mechanics see it on their phone.</p>
         <Field label="Prefix"><Input value={v.prefix} maxLength={6} disabled={!canEdit} onChange={(e) => set("prefix", e.target.value)} /></Field>
         <Row title="Show job number on the customer WhatsApp link" on={v.showJobNo} disabled={!canEdit} onChange={(x) => set("showJobNo", x)} /></section>
+      {/* Health-check templates left the side menu (canvas AppSidebar); they open from here. */}
+      <section className={SEC}><h2 className={H2}>Health checks</h2><p className={SUB}>The checklist mechanics fill in at check-in.</p>
+        <LinkButton href="/app/settings/health-checks" variant="ghost" size="sm" className="w-fit">Health check templates</LinkButton></section>
       <section className={SEC}><h2 className={H2}>Job statuses</h2><p className={SUB}>The steps a car goes through on your board.</p>
         {v.statuses.map((n, i) => <div key={i} className="flex items-center gap-2"><span className="w-6 text-sm text-muted">{i + 1}</span><Input value={n} disabled={!canEdit} onChange={(e) => set("statuses", edit(v.statuses, i, e.target.value))} />{canEdit && !LOCKED.includes(n) && <Button variant="ghost" size="sm" onClick={() => set("statuses", v.statuses.filter((_, j) => j !== i))}>Remove</Button>}</div>)}
         {canEdit && v.statuses.length < 12 && <Button variant="ghost" size="sm" className="w-fit" onClick={() => set("statuses", [...v.statuses, "New status"])}>Add a status</Button>}

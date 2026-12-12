@@ -73,6 +73,7 @@ function CustomersInner() {
     <Page>
       <TitleBlock title="Customers" subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? "your garage"}.`}>
         {edit && <><ALink href="/app/customers/import">{UP}Import from Excel</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
+        {can("appointments.manage") && <ALink href="/app/complaints">Complaints</ALink>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
       {imp && edit && <Importer onDone={refresh} />}

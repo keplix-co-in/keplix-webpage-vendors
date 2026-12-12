@@ -17,6 +17,8 @@ export interface Me {
   garage: Garage;
   role: { id: string; key: string; name: string };
   permissions: string[];
+  /** module on/off from Settings → Modules; missing on older backends */
+  modules?: Record<string, boolean>;
 }
 export interface Garage {
   id: string; name: string; phone?: string; city?: string; address?: string | null; placeOfSupply?: string | null; vehicleType?: "car"|"bike"|"both"; languages?: string[]; bankAccountNo?: string | null; bankIfsc?: string | null;

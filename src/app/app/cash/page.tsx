@@ -41,6 +41,7 @@ export default function Cash() {
       <TitleBlock title="Daily hisab" subtitle={`${dateLabel}. Count the drawer, check UPI against the bank app, then close the day.`}>
         <input type="date" aria-label="Day" max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />
         <ALink href={`/app/daybook?date=${date}`}>Day book</ALink>
+        <ALink href="/app/cashbook">Cash book</ALink>
       </TitleBlock>
       {day.isLoading && <Loading />}<ErrorNote error={day.error} />
       {d && (

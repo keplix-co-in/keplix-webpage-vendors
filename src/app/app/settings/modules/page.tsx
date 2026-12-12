@@ -9,6 +9,10 @@ const MODS: [string, string, string][] = [
   ["health", "Vehicle health check", "Inspection templates and customer report."], ["reports", "Reports", "Sales, parts, expenses, monthly."],
   ["whatsapp", "WhatsApp messages", "Templates, campaigns, message log."], ["attendance", "Attendance and payroll", "Register, salary sheet, incentives."],
   ["insurance", "Insurance claims", "Claims and insurers (coming later)."], ["fleet", "Fleet accounts", "Fleet customers and statements."],
+  ["reminders", "Service reminders", "Remind customers when the next service is due."], ["reviews", "Reviews", "Ask happy customers for a Google review."],
+  ["campaigns", "Campaigns", "Offers to customers who are due or lapsed."], ["packages", "Packages and AMC", "Yearly service packs and visits left."],
+  ["voice", "Voice notes", "Mechanics speak, the job card writes it down."], ["export", "Accountant export", "Tally and Excel files for your CA."],
+  ["branches", "Multi-branch", "Branch-wise numbers and an owner view across all."],
 ];
 const NAME: Record<string, string> = Object.fromEntries(MODS.map(([k, n]) => [k, n]));
 
