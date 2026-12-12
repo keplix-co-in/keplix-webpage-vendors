@@ -18,6 +18,7 @@ function Report({ id, d }: { id: string; d: J }) {
   const hc = d.check; const s = d.summary;
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["health", id] }); void qc.invalidateQueries({ queryKey: ["job-steps", id] }); void qc.invalidateQueries({ queryKey: ["estimate", id] }); };
   const add = useMutation({ mutationFn: (v: { key: string; add: boolean }) => steps.healthToEstimate(id, v.key, v.add), onSuccess: refresh });
+  const price = useMutation({ mutationFn: (v: { key: string; pricePaise: number | null }) => steps.healthItems(id, [v]), onSuccess: refresh });
   const share = useMutation({ mutationFn: () => steps.shareHealth(id), onSuccess: refresh });
   if (!hc) return <><StepHeader job={d.job} title={`Health report: ${carName(d.job.vehicle)}`} active="health" /><Section id="r0" title="No health check yet"><ALink href={`/app/jobs/${id}/health`}>Start the health check</ALink></Section></>;
   const items: J[] = hc.items.filter((i: J) => i.kind === "status" && (i.result === "urgent" || i.result === "soon")).sort((a: J, b: J) => (a.result === "urgent" ? -1 : 1) - (b.result === "urgent" ? -1 : 1));
@@ -30,7 +31,7 @@ function Report({ id, d }: { id: string; d: J }) {
   return (
     <>
       <StepHeader job={d.job} title={`Health report: ${carName(d.job.vehicle)}`} active="health" sub={`Finished check for job J-${d.job.number}. Turn the urgent items into estimate lines and share the report with the customer.`} />
-      <ErrorNote error={add.error ?? share.error} />
+      <ErrorNote error={add.error ?? share.error ?? price.error} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <section aria-label="Score" className="flex flex-wrap items-center gap-6 rounded-2xl border border-line bg-white p-5">
@@ -48,13 +49,15 @@ function Report({ id, d }: { id: string; d: J }) {
                   <span className="size-2.5 flex-none rounded-full" style={{ background: i.result === "urgent" ? "#b42318" : "#d97706" }} />
                   <div className="flex min-w-[200px] flex-1 flex-col"><span className="text-[15px] font-semibold">{i.label}</span><span className="text-sm text-ink-2">{i.note || i.section}</span></div>
                   <Chip tone={i.result === "urgent" ? "bad" : "estimate"}>{i.result === "urgent" ? "Urgent" : "Soon"}</Chip>
-                  {money && <span className="w-20 text-right font-semibold tabular-nums">{i.pricePaise ? inr(i.pricePaise) : "—"}</span>}
+                  {money && (manage
+                    ? <input aria-label={`Price for ${i.label} in rupees`} inputMode="decimal" placeholder="₹" className="h-9 w-24 rounded-[10px] border border-line-strong px-2 text-right text-[15px] font-semibold tabular-nums" defaultValue={i.pricePaise != null ? i.pricePaise / 100 : ""} onBlur={(e) => { const v = e.target.value === "" ? null : Math.round(Number(e.target.value) * 100); if (v !== (i.pricePaise ?? null) && (v === null || !Number.isNaN(v))) price.mutate({ key: i.key, pricePaise: v }); }} />
+                    : <span className="w-20 text-right font-semibold tabular-nums">{i.pricePaise ? inr(i.pricePaise) : "—"}</span>)}
                   {manage && <button type="button" disabled={add.isPending} onClick={() => add.mutate({ key: i.key, add: !added.has(i.key) })} className="min-h-9 rounded-[10px] border px-3 text-sm font-semibold" style={added.has(i.key) ? { background: "#d8f3e1", color: "#135c32", borderColor: "#15803d" } : { background: "#fff", borderColor: "#d4cec2" }}>{added.has(i.key) ? "Added" : "Add to estimate"}</button>}
                 </div>
               ))}
               {items.length === 0 && <div className="text-sm text-ink-2">Everything is OK. Nothing to fix.</div>}
             </div>
-            {money && <p className={HINT}>Estimates are parts at sell price plus labour. Set the price on each item in the health check.</p>}
+            {money && <p className={HINT}>Estimates are parts at sell price plus labour. Type the price on each line; it is saved when you leave the box.</p>}
           </Section>
         </div>
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">

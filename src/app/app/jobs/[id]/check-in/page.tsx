@@ -139,12 +139,12 @@ function Form({ id, d }: { id: string; d: J }) {
           <Section id="ci5" title="5. What the customer says is wrong">
             <div className="flex flex-wrap gap-2">{TAGS.map((t) => <button key={t} type="button" aria-pressed={tags.includes(t)} onClick={() => toggle(tags, setTags, t)} className={`min-h-9 rounded-full border px-3.5 text-sm font-semibold ${tags.includes(t) ? "border-[#c2410c] bg-[#fff0e6]" : "border-line-strong bg-white"}`}>{t}</button>)}</div>
             <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>In their own words</span><textarea className={FIELD_TEXTAREA} rows={4} value={text} onChange={(e) => setText(e.target.value)} /><span className={HINT}>Write it the way they said it. Hindi is fine.</span></label>
-            <Link href="/app/voice" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold"><Ico d={ICON.mic} />Add a voice note</Link>
+            <VoiceRow jobId={id} canEdit={!!d.can.edit} />
           </Section>
         </div>
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <Section id="ci-p" title="Promise and advance">
-            <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Promised delivery</span><input type="datetime-local" className={FIELD_INPUT} value={promise} disabled={!manager} onChange={(e) => setPromise(e.target.value)} aria-invalid={!!past} /><span className={HINT}>Shown to the customer as &quot;Ready by&quot;.</span>{past && <span role="alert" className="text-[13px] font-semibold text-bad">That time has already passed. Pick a later time.</span>}</label>
+            <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Promised delivery</span><input type="datetime-local" className={FIELD_INPUT} value={promise} disabled={!manager} onChange={(e) => setPromise(e.target.value)} aria-invalid={!!past} /><span className={HINT}>Shown to the customer as &quot;Ready by&quot;.</span>{past && <span role="alert" className="text-[13px] font-semibold text-bad">That time has already passed. Pick a time after {new Date(now).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase()}.</span>}</label>
             {money && <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Advance taken (₹)</span><input className={FIELD_INPUT} inputMode="decimal" value={advance} onChange={(e) => setAdvance(e.target.value)} /><span className={HINT}>{d.upiId ? `Paid by UPI to ${d.upiId} · ` : ""}adjusted against the final bill.</span></label>}
           </Section>
           <Section id="ci-c" title="Customer">
@@ -190,6 +190,42 @@ function SignPad({ onSign, name, disabled }: { onSign: (name: string, strokes: n
         <Btn kind="secondary" type="button" onClick={() => { strokes.current = []; ref.current!.getContext("2d")!.clearRect(0, 0, 300, 120); }}>Clear</Btn>
         <Btn type="button" disabled={disabled} onClick={() => { if (!strokes.current.some((s) => s.length > 1)) return; onSign(n, strokes.current as number[][][]); }}>Save signature</Btn>
       </div>
+    </div>
+  );
+}
+
+type Rec = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** Board "Record a voice note": speak in Hindi, the text is saved on this job. The audio itself is never kept (DPDP: text only). */
+function VoiceRow({ jobId, canEdit }: { jobId: string; canEdit: boolean }) {
+  const qc = useQueryClient();
+  const notes = useQuery({ queryKey: ["voice"], queryFn: steps.voice });
+  const [rec, setRec] = useState(false); const [secs, setSecs] = useState(0); const [msg, setMsg] = useState("");
+  const r = useRef<Rec | null>(null); const t0 = useRef(0); const txt = useRef("");
+  const create = useMutation({ mutationFn: (b: J) => steps.createVoice(b), onSuccess: () => { setMsg(""); void qc.invalidateQueries({ queryKey: ["voice"] }); } });
+  const mine: J[] = ((notes.data as J)?.notes ?? []).filter((n: J) => n.jobId === jobId);
+  const last = mine[0];
+  const toggle = () => {
+    const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+    const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (rec) { r.current?.stop(); return; }
+    if (!C) { setMsg("This browser cannot listen. Type it in the box above instead."); return; }
+    const x = new C(); x.lang = "hi-IN"; x.continuous = true; x.interimResults = false; txt.current = "";
+    x.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i]![0]!.transcript + " "; txt.current = t.trim(); };
+    x.onend = () => { setRec(false); const secs2 = Math.min(600, Math.round((Date.now() - t0.current) / 1000)); setSecs(secs2); if (txt.current) create.mutate({ jobId, durationSecs: secs2, transcriptHi: txt.current }); else setMsg("Nothing was heard. Try again."); };
+    r.current = x; t0.current = Date.now(); setMsg(""); x.start(); setRec(true);
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-3.5 py-2">
+        {canEdit && <button type="button" aria-label={rec ? "Stop recording" : "Record a voice note"} onClick={toggle} className="grid size-11 place-items-center rounded-full border-0 bg-[#17140f] text-[#faf8f4]"><Ico d={rec ? ICON.check : ICON.mic} /></button>}
+        <span className="text-sm font-[650]">{rec ? "Listening…" : last ? `Voice note · ${clock(last.durationSecs ?? secs)}` : "No voice note yet"}</span>
+        <span aria-hidden className="h-1.5 min-w-20 flex-1 overflow-hidden rounded-full bg-[#efece5]"><span className="block h-full bg-[#b3ab9e]" style={{ width: last || rec ? "100%" : "0%" }} /></span>
+        <span className={HINT}>Heard by the mechanic, not sent to the customer</span>
+      </div>
+      {last?.transcriptHi || last?.transcriptEn ? <span className="text-sm text-ink-2">{last.transcriptEn ?? last.transcriptHi}</span> : null}
+      {msg && <span role="alert" className="text-[13px] font-semibold text-bad">{msg}</span>}
     </div>
   );
 }

@@ -42,7 +42,6 @@ function Run({ id, d }: { id: string; d: J }) {
   const sections = [...new Set(items.map((i) => i.section))];
   const pct = s.total ? Math.round((s.checked * 100) / s.total) : 0;
   const photoFor = (key: string) => (d.photos as J[]).find((p) => p.slot === key);
-  const money = d.can.money;
   return (
     <>
       <StepHeader job={d.job} title={`Health check: ${carName(d.job.vehicle)}`} active="health"
@@ -85,14 +84,13 @@ function Run({ id, d }: { id: string; d: J }) {
                       )}
                       <PhotoPick label={`Add photo: ${i.label}`} onData={(dataUrl) => photo.mutate({ key: i.key, label: i.label, dataUrl })} className="flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong bg-white px-3 text-sm font-semibold"><Ico d={ICON.camera} />Add photo</PhotoPick>
                       <label className="flex min-w-[200px] flex-1 flex-col gap-1"><span className={FIELD_LABEL}>Note</span><input className={FIELD_INPUT} placeholder="What did you see?" defaultValue={i.note} onBlur={(e) => { if (e.target.value !== i.note) patch.mutate([{ key: i.key, note: e.target.value }]); }} /></label>
-                      {money && <label className="flex w-28 flex-col gap-1"><span className={FIELD_LABEL}>Price (₹)</span><input className={FIELD_INPUT} inputMode="decimal" defaultValue={i.pricePaise != null ? i.pricePaise / 100 : ""} onBlur={(e) => { const v = e.target.value === "" ? null : Math.round(Number(e.target.value) * 100); if (v === null || !Number.isNaN(v)) patch.mutate([{ key: i.key, pricePaise: v }]); }} /></label>}
                     </div>
                   )}
                 </div>
               ))}
             </section>
           ))}
-          <p className={HINT}>Owner, Manager and the mechanic on the job can do the check. No amounts or phone numbers appear for the mechanic. Accountants do not use it.</p>
+          <p className={HINT}>Owner, Manager and the mechanic on the job can do the check. No amounts or phone numbers appear on this screen for anyone. Accountants do not use it.</p>
         </div>
       </div>
     </>

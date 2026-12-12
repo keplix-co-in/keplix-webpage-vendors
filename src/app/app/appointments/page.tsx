@@ -35,7 +35,7 @@ function Pill({ s }: { s: [string, string, string] }) { return <span className="
 function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
   const can = useCan(); const router = useRouter();
   const [plate, setPlate] = useState("");
-  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(a.id, a.vehicleId ? {} : { newVehicle: { plate } }), onSuccess: (r) => { onChange(); router.push(`/app/jobs/${r.job.id}`); } });
+  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(a.id, a.vehicleId ? {} : { newVehicle: { plate } }), onSuccess: (r) => { onChange(); router.push(`/app/jobs/${r.job.id}/check-in`); } });
   const patch = useMutation({ mutationFn: (status: "booked" | "no_show") => api.updateAppointment(a.id, { status }), onSuccess: onChange });
   const open = a.status === "booked" || a.status === "confirmed";
   const manage = can("appointments.manage");

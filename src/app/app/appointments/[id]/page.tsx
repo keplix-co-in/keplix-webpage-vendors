@@ -30,7 +30,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const slots = useQuery({ queryKey: ["slots", rDay], queryFn: () => apiE.slots(rDay), enabled: panel === "resched" });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); };
   const patch = useMutation({ mutationFn: (b: Parameters<typeof api.updateAppointment>[1]) => api.updateAppointment(id, b), onSuccess: () => { setPanel(""); refresh(); } });
-  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(id, {}), onSuccess: (r) => { refresh(); router.push(`/app/jobs/${r.job.id}`); } });
+  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(id, {}), onSuccess: (r) => { refresh(); router.push(`/app/jobs/${r.job.id}/check-in`); } });
   if (!manage) return <Page><NoAccess need="Manage appointments" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const a = q.data;
@@ -109,7 +109,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
         </div>
         <aside aria-labelledby="act-h" className="sticky top-4 flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-2xl border border-line bg-white p-5">
           <h2 id="act-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">What next</h2>
-          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm leading-snug text-ink-2">Car is here. Starting the job copies the customer, vehicle and service, then opens the check-in.</p><Link href={`/app/jobs/${a.jobId}`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
+          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm leading-snug text-ink-2">Car is here. Starting the job copies the customer, vehicle and service, then opens the check-in.</p><Link href={`/app/jobs/${a.jobId}/check-in`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
           {a.status === "booked" && <button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "confirmed" })}>{IC("M5 12l5 5 9-10")}Mark confirmed</button>}
           {open && can("jobs.create") && <><p className="m-0 text-sm leading-snug text-ink-2">Car is here? Starting the job copies the customer, vehicle and service, then opens the check-in.</p><button type="button" className={btnClass("secondary")} disabled={arrive.isPending || !a.vehicleId} onClick={() => arrive.mutate()}>{IC("M5 12h14M13 6l6 6-6 6")}Mark as arrived</button>{!a.vehicleId && <span className="text-[13px] text-muted">Add the vehicle on the customer page first, or start the job from Appointments today.</span>}</>}
           {open && <><button type="button" className={btnClass("secondary")} onClick={() => setPanel("resched")}>{IC("M3 12a9 9 0 1 0 3-6.7M3 4v5h5")}Reschedule</button><button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "no_show" })}>Mark no-show</button><button type="button" className={btnClass("small", "!text-bad")} onClick={() => setPanel("cancel")}>Cancel appointment</button></>}
