@@ -2,7 +2,7 @@
 import { use, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorNote } from "@/components/ui";
-import { Btn, FIELD_TEXTAREA, FIELD_LABEL, HINT, NoAccess, Page, carName, btnClass } from "@/components/work";
+import { Btn, FIELD_TEXTAREA, HINT, NoAccess, Page, Plate, carName, btnClass } from "@/components/work";
 import { Ico, ICON, LoadGate, StepHeader } from "@/components/steps";
 import { steps, waLink, appOrigin, type J } from "@/lib/steps";
 
@@ -33,27 +33,31 @@ function Review({ id, d }: { id: string; d: J }) {
       <StepHeader job={d.job} title="Vehicle health check" active="health" sub="Walk around the car, mark each item, add photos. The customer gets a clear report on WhatsApp."
         actions={<><Btn kind="secondary" onClick={() => draft.mutate()} disabled={draft.isPending}>Save draft</Btn><a className={btnClass("primary")} target="_blank" rel="noreferrer" href={waLink(d.job.customer?.phone, `Health report for your ${carName(d.job.vehicle)}: ${link}`)} onClick={() => send.mutate()}><Ico d={ICON.send} />Send to customer</a></>} />
       <ErrorNote error={patch.error ?? draft.error ?? send.error} />
-      <div className="text-[15px] text-ink-2">{carName(d.job.vehicle)} · Job J-{d.job.number} · {d.job.customer?.name} · {d.job.customer?.phone} · Checked by {hc.doneByName ?? "the mechanic"} · {s.checked} of {s.total} items checked</div>
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white px-[18px] py-3.5">
+        <Plate plate={d.job.vehicle?.plate} size="xl" />
+        <div className="flex min-w-[240px] flex-1 flex-col gap-0.5"><span className="text-base font-[650]">{carName(d.job.vehicle)} · Job J-{d.job.number}</span><span className="text-sm text-ink-2">{d.job.customer?.name}{d.job.customer?.phone ? ` · ${d.job.customer.phone}` : ""} · Checked by {hc.doneByName ?? "the mechanic"}</span></div>
+        <span className="text-[13px] text-muted">{s.checked} of {s.total} items checked</span>
+      </div>
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           {sections.map((n) => (
-            <section key={n} className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{n}</h2>
+            <section key={n} className="flex flex-col gap-1 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{n}</h2>
               {items.filter((i) => i.section === n).map((i) => (
-                <div key={i.key} className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece4] py-2.5">
-                  <div className="flex min-w-[200px] flex-1 flex-col"><span className="text-[15px] font-semibold">{i.label}</span><span className="text-sm text-ink-2">{i.note}</span></div>
-                  <span className="flex items-center gap-1 text-sm text-ink-2"><Ico d={ICON.camera} s={16} />{photos.filter((p) => p.slot === i.key).length ? `${photos.filter((p) => p.slot === i.key).length} photo` : "No photo"}</span>
-                  <div role="group" aria-label={`${i.label} status`} className="flex overflow-hidden rounded-[10px] border border-line-strong">
-                    {SEG.map(([k, label, bg, fg]) => <button key={k} type="button" aria-pressed={i.result === k} onClick={() => patch.mutate([{ key: i.key, result: k }])} className="min-h-10 px-3.5 text-sm font-semibold" style={i.result === k ? { background: bg, color: fg } : { background: "transparent", color: "#3b362f" }}>{label}</button>)}
+                <div key={i.key} className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece4] py-2.5 first:border-t-0">
+                  <div className="flex min-w-[200px] flex-1 flex-col gap-0.5"><span className="text-[15px] font-semibold">{i.label}</span><span className="text-[13px] text-muted">{i.note}</span></div>
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><Ico d={ICON.camera} s={16} />{photos.filter((p) => p.slot === i.key).length ? `${photos.filter((p) => p.slot === i.key).length} photo` : "No photo"}</span>
+                  <div role="group" aria-label={`${i.label} status`} className="inline-flex gap-1 rounded-xl bg-[#f2efe8] p-1">
+                    {SEG.map(([k, label, bg, fg]) => <button key={k} type="button" aria-pressed={i.result === k} onClick={() => patch.mutate([{ key: i.key, result: k }])} className="min-h-10 rounded-lg px-3.5 text-[13px] font-[650]" style={i.result === k ? { background: bg, color: fg } : { background: "transparent", color: "#3b362f" }}>{label}</button>)}
                   </div>
                 </div>
               ))}
             </section>
           ))}
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5">
-            <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Notes for the customer</span><textarea className={FIELD_TEXTAREA} rows={3} value={note} onChange={(e) => setNote(e.target.value)} /><span className={HINT}>Write in simple words. This line appears at the top of the report.</span></label>
+          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
+            <label className="flex flex-col gap-2"><span className="text-[17px] font-[650]">Notes for the customer</span><textarea className={FIELD_TEXTAREA} rows={3} value={note} onChange={(e) => setNote(e.target.value)} /><span className={HINT}>Write in simple words. This line appears at the top of the report.</span></label>
           </section>
         </div>
-        <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
+        <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
           <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">What {d.job.customer?.name?.split(" ")[0]} will see</h2>
           <span className="text-[15px] font-semibold">Health report: {carName(d.job.vehicle)}</span>
           <div className="grid grid-cols-3 gap-2 text-center">

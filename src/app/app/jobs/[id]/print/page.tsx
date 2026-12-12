@@ -42,38 +42,47 @@ function Card({ d }: { d: J }) {
   const j = d.job; const ci = d.checkIn ?? {}; const v = j.vehicle ?? {}; const prices = d.estimatePaise !== undefined;
   const marks: J[] = ci.marks ?? []; const belong: string[] = ci.belongings ?? [];
   const phone = j.customer?.phone && !/x/i.test(j.customer.phone) ? j.customer.phone : null;
+  const cols = prices ? "grid-cols-[44px_minmax(0,1fr)_90px_120px_70px]" : "grid-cols-[44px_minmax(0,1fr)_90px_70px]";
   return (
-    <article className="mx-auto flex w-full max-w-[820px] flex-col gap-4 border border-line bg-white p-8 text-[14px] shadow-[0_2px_12px_rgba(23,20,15,.1)]">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-3">
-        <div className="flex flex-col"><span className="text-xl font-bold">{d.garage?.name}</span><span className="text-ink-2">{d.garage?.city}</span><span className="text-ink-2">{d.garage?.gstin ? `GSTIN ${d.garage.gstin} · ` : ""}Phone {d.garage?.phone}</span></div>
-        <div className="flex flex-col items-end"><span className="text-xs font-bold tracking-[.1em] text-ink-2">JOB CARD</span><span className="font-mono text-2xl font-bold">J-{j.number}</span></div>
+    <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)]">
+      <header className="flex flex-wrap items-start justify-between gap-6 border-b-[3px] border-ink pb-[18px]">
+        <div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>GSTIN <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}Phone {d.garage?.phone}</span></div>
+        <div className="flex flex-col items-end gap-1.5"><span className="font-heading text-[30px] font-bold tracking-[.04em]">JOB CARD</span><span className="rounded-md border-2 border-ink px-3.5 py-0.5 font-mono text-[30px] font-semibold">J-{j.number}</span></div>
       </header>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3.5 md:grid-cols-3">
         <Block title="Dates"><KV k="Date in" v={stamp(j.createdAt)} /><KV k="Promised" v={stamp(j.promisedAt)} /><KV k="Mechanic" v={j.assignedTo?.name ?? "—"} /></Block>
         <Block title="Customer"><KV k="Name" v={j.customer?.name} />{phone && <KV k="Phone" v={phone} />}<KV k="Customer type" v={d.repeat ? "Repeat" : "First visit"} />{prices && ci.advancePaise != null && <KV k="Advance taken" v={`${inr(ci.advancePaise)}${ci.advanceMode ? ` (${ci.advanceMode.toUpperCase()})` : ""}`} />}{!prices && ci.advancePaise === undefined && ci.id && <KV k="Advance taken" v="Yes" />}</Block>
         <Block title="Vehicle"><KV k="Car" v={[v.make, v.model].filter(Boolean).join(" ")} /><KV k="Number" v={formatPlate(v.plate)} /><KV k="Odometer" v={ci.odometerKm ?? j.odometerKm ? `${(ci.odometerKm ?? j.odometerKm).toLocaleString("en-IN")} km` : "—"} />{ci.batteryPct != null && <KV k="Battery charge" v={`${ci.batteryPct}%`} />}{ci.fuelGauge != null && <KV k="Fuel" v={["Empty", "1/4", "1/2", "3/4", "Full"][ci.fuelGauge]} />}</Block>
       </div>
-      <Block title="Customer complaints (in their words)"><p className="m-0">{[...(ci.complaintTags ?? []), ci.complaintText || j.complaint].filter(Boolean).join(". ")}</p></Block>
-      <Block title="Work to be done">
-        <table className="w-full border-collapse text-left"><thead><tr className="text-xs uppercase text-ink-2"><th className="py-1 pr-2">#</th><th className="py-1">Work</th><th className="py-1">Qty</th>{prices && <th className="py-1 text-right">Amount</th>}<th className="py-1 text-right">Done</th></tr></thead>
-          <tbody>{d.lines.map((l: J) => <tr key={l.n} className="border-t border-line"><td className="py-1.5 pr-2">{l.n}</td><td className="py-1.5 font-semibold">{l.name}</td><td className="py-1.5">{l.qty}</td>{prices && <td className="py-1.5 text-right tabular-nums">{inr(Math.round(l.qty * l.unitPaise))}</td>}<td className="py-1.5 text-right"><span className="inline-block size-4 rounded border-2 border-ink align-middle" /></td></tr>)}</tbody></table>
-        {prices && <div className="flex justify-between border-t-2 border-ink pt-2 font-bold"><span>Estimate before GST{d.lines.some((l: J) => !l.approved) ? " (not yet approved by the customer)" : ""}</span><span>{inr(d.estimatePaise)}</span></div>}
-      </Block>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Block title="Marks on the body"><ol className="m-0 list-decimal pl-5">{marks.map((m) => <li key={m.n}>{m.place}: {m.note}</li>)}{marks.length === 0 && <li className="list-none">No marks noted.</li>}</ol><span className="text-ink-2">Photos: {d.photosTaken} taken and saved with the job.</span></Block>
-        <Block title="Things left in the car"><ul className="m-0 flex list-none flex-col gap-1 p-0">{belong.map((b) => <li key={b}>[x] {b}</li>)}{belong.length === 0 && <li>Nothing noted.</li>}</ul></Block>
+      <Block title="Customer complaints (in their words)"><span className="text-base">{[...(ci.complaintTags ?? []), ci.complaintText || j.complaint].filter(Boolean).join(". ")}</span></Block>
+      <section className="rounded-md border-[1.5px] border-ink">
+        <div className="bg-[#f2efe8] px-4 py-2.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Work to be done</span></div>
+        <div className={`grid gap-3 px-4 py-2.5 text-xs font-[650] text-ink-2 ${cols}`}><span>#</span><span>Work</span><span>Qty</span>{prices && <span>Amount</span>}<span>Done</span></div>
+        {d.lines.map((l: J) => <div key={l.n} className={`grid items-center gap-3 border-t border-[#f0ece4] px-4 py-3 text-[15px] ${cols}`}><span>{l.n}</span><span className="font-[650]">{l.name}</span><span>{l.qty}</span>{prices && <span className="tabular-nums">{inr(Math.round(l.qty * l.unitPaise))}</span>}<span><span className="inline-block size-[18px] border-[1.5px] border-ink" /></span></div>)}
+        {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">Estimate before GST{d.lines.some((l: J) => !l.approved) ? " (not yet approved by the customer)" : ""}</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
+      </section>
+      <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr]">
+        <Block title="Marks on the body">
+          <svg width="150" viewBox="0 0 200 400" className="block max-w-full self-center" role="img" aria-label="Top view of the car with numbered damage marks">
+            <g fill="#fff" stroke="#17140f" strokeWidth="2.5" strokeLinejoin="round"><rect x="38" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="38" y="272" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="272" width="14" height="52" rx="5" fill="#3b362f" /><path d="M60 34 Q100 16 140 34 L152 118 L152 300 L142 372 Q100 388 58 372 L48 300 L48 118 Z" /></g>
+            <g fill="#f2efe8" stroke="#17140f" strokeWidth="2" strokeLinejoin="round"><path d="M66 124 Q100 112 134 124 L130 166 L70 166 Z" /><rect x="70" y="166" width="60" height="96" rx="6" fill="#fff" /><path d="M70 262 L130 262 L134 296 Q100 306 66 296 Z" /></g>
+            {marks.map((m) => <g key={m.n}><circle cx={m.x * 2} cy={m.y * 4} r="11" fill="#b42318" stroke="#fff" strokeWidth="2" /><text x={m.x * 2} y={m.y * 4 + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">{m.n}</text></g>)}
+          </svg>
+        </Block>
+        <Block title="Marks list"><ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-[1.4]">{marks.map((m) => <li key={m.n}>{m.place}: {m.note}</li>)}{marks.length === 0 && <li className="list-none">No marks noted.</li>}</ol><span className="text-[13px] text-ink-2">Photos: {d.photosTaken} taken and saved with the job.</span></Block>
+        <Block title="Things left in the car"><div className="flex flex-col gap-[9px]">{belong.map((b) => <div key={b} className="flex items-center gap-2.5 text-[15px]"><span className="grid size-4 flex-none place-items-center border-[1.5px] border-ink"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M5 12l5 5 9-10" /></svg></span>{b}</div>)}{belong.length === 0 && <div className="text-[15px]">Nothing noted.</div>}</div></Block>
       </div>
-      <Block title="Terms"><ol className="m-0 list-decimal pl-5">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol></Block>
-      <div className="grid gap-6 pt-6 md:grid-cols-2">
+      <Block title="Terms"><ol className="m-0 flex list-decimal flex-col gap-0.5 pl-5 text-[13px] leading-[1.55] text-ink-2">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol></Block>
+      <div className="grid gap-14 pt-2 md:grid-cols-2">
         <Sign who="Customer signature" line={`${ci.signedByName ?? j.customer?.name} · I agree with the marks, photos and items listed above.`} drawn={d.signature} />
         <Sign who="Service advisor signature" line={d.garage?.name} />
       </div>
-      <footer className="flex justify-between border-t border-line pt-2 text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from KEPLIX</span><span>Page 1 of 1</span></footer>
+      <footer className="flex justify-between text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from KEPLIX</span><span>Page 1 of 1</span></footer>
     </article>
   );
 }
-const Block = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="flex flex-col gap-1.5"><span className="text-xs font-bold uppercase tracking-[.08em] text-ink-2">{title}</span>{children}</section>;
-const KV = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3"><span className="text-ink-2">{k}</span><span className="font-semibold">{v}</span></div>;
+const Block = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="flex flex-col gap-2 rounded-md border-[1.5px] border-ink px-4 py-3.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">{title}</span>{children}</section>;
+const KV = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 text-[15px]"><span className="text-ink-2">{k}</span><span className="text-right font-[650]">{v}</span></div>;
 function Sign({ who, line, drawn }: { who: string; line?: string; drawn?: [number, number][][] | null }) {
-  return <div className="flex flex-col gap-1"><div className="h-16 border-b border-ink">{drawn && drawn.length > 0 && <svg viewBox="0 0 300 120" className="h-full"><path d={drawn.map((s) => s.map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join(" ")).join(" ")} fill="none" stroke="#17140f" strokeWidth="2" /></svg>}</div><span className="text-xs font-bold">{who}</span><span className="text-xs text-ink-2">{line}</span></div>;
+  return <div className="flex flex-col gap-2"><div className="h-[70px] border-b border-ink">{drawn && drawn.length > 0 && <svg viewBox="0 0 300 120" className="h-full"><path d={drawn.map((s) => s.map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join(" ")).join(" ")} fill="none" stroke="#17140f" strokeWidth="2" /></svg>}</div><span className="text-sm font-[650]">{who}</span><span className="text-[13px] text-ink-2">{line}</span></div>;
 }
