@@ -83,7 +83,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           </div>
           {!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         </div>
-        <JobSteps jobId={id} />
+        <JobSteps jobId={id} active="work" />
       </div>
       {extra.data?.blocked && <div role="status" className="rounded-xl border border-[#f0d99a] bg-[#fdf0c8] px-4 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer to say yes. <Link href={`/app/jobs/${id}/extra-work`} className="underline">Open it</Link></div>}
       <ErrorNote error={status.error ?? assign.error ?? bill.error ?? del.error ?? add.error ?? approve.error} />
