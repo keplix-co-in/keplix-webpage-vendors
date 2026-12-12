@@ -74,8 +74,6 @@ function Jobs() {
     <Page>
       <TitleBlock title="Jobs board" subtitle="Every car in the garage, from received to delivered. Tap a card to open the job card.">
         {can("jobs.view_all") && <ALink href="/app/jobs/all">All jobs</ALink>}
-        {can("jobs.view_all") && <ALink href="/app/workload">Workload</ALink>}
-        {can(["appointments.manage", "reports.view"]) && <ALink href="/app/warranty">Warranty</ALink>}
         {can("jobs.create") && <ALink kind="primary" href="/app/jobs/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job</ALink>}
       </TitleBlock>
       <div className="flex flex-wrap items-center justify-between gap-4">
