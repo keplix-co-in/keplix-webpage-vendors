@@ -108,9 +108,19 @@ export const carName = (v?: { make?: string | null; model?: string | null } | nu
 export const jobNo = (n: number) => `J-${n}`;
 
 /** AppStates "no access" panel. Shown when the role lacks the permission the page needs. */
-export function NoAccess({ need, person, role }: { need: string; person?: string; role?: string }) {
+export function NoAccess({ need, person, role, phone }: { need: string; person?: string; role?: string; phone?: string }) {
   return (
-    <section className="flex flex-col items-center gap-3.5 rounded-[20px] border border-line bg-white px-6 py-14 text-center">
+    <>
+    {/* Phone board: a left-aligned card with the page's own sentence. Desktop keeps the centred panel below. */}
+    {phone && (
+      <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5 md:hidden">
+        <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-[#efece5]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+        <span className="text-[17px] font-[650]">This screen is not for your role</span>
+        <span className="text-sm leading-normal text-ink-2">{phone}</span>
+        <ALink kind="primary" href="/app/today">Back to Today</ALink>
+      </div>
+    )}
+    <section className={`${phone ? "hidden md:flex " : "flex "}flex-col items-center gap-3.5 rounded-[20px] border border-line bg-white px-6 py-14 text-center`}>
       <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-[#f2efe8] text-ink-2">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>
       </span>
@@ -118,6 +128,7 @@ export function NoAccess({ need, person, role }: { need: string; person?: string
       <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person ?? "You"} {person ? "is" : "are"} set up as <strong>{role ?? "this role"}</strong>. Seeing this needs the “{need}” permission. Only the owner can change roles.</p>
       <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/today">Back to Today</ALink></div>
     </section>
+    </>
   );
 }
 

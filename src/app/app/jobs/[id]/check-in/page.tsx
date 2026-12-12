@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorNote } from "@/components/ui";
 import { Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, HINT, FIELD_LABEL, NoAccess, Page, Section, btnClass, carName } from "@/components/work";
 import { Ico, ICON, LoadGate, PhotoPick, StepHeader } from "@/components/steps";
-import { useCan } from "@/hooks/useMe";
+import { useCan, useMe } from "@/hooks/useMe";
 import { steps, toPaise, waLink, type J } from "@/lib/steps";
 
 const GAUGE = ["Empty", "1/4", "1/2", "3/4", "Full"];
@@ -15,7 +15,9 @@ const KINDS = ["Scratch", "Dent", "Chip", "Crack", "Other"];
 
 export default function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const q = useQuery({ queryKey: ["checkin", id], queryFn: () => steps.checkin(id) });
+  const can = useCan(); const me = useMe().data;
+  const q = useQuery({ queryKey: ["checkin", id], queryFn: () => steps.checkin(id), enabled: can(["jobs.view_all", "jobs.view_own"]) });
+  if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need="Check in cars" role={me?.role.name} person={me?.user.name} phone="Check-in is done at the counter or by the mechanic. Roles are set by the owner in Staff and roles." /></Page>;
   return <Page><LoadGate q={q}>{(d) => <Form key={d.checkIn?.updatedAt ?? "new"} id={id} d={d} />}</LoadGate></Page>;
 }
 

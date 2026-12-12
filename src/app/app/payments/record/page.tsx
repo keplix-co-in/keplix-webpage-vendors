@@ -42,7 +42,7 @@ function Record() {
   const confirm = useMutation({ mutationFn: (id: string) => api.confirmPayment(id), onSuccess: done });
   const reject = useMutation({ mutationFn: (id: string) => api.rejectPayment(id, "Money not received"), onSuccess: done });
 
-  if (!allowed) return <Page><NoAccess need="Record payment" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="Record payment" phone="Recording payments is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (!billId && (unpaid.isLoading || unpaid.error)) return <Page><TitleBlock title="Record payment" subtitle="Pick the bill the money is for." />{unpaid.isLoading && <Loading />}<ErrorNote error={unpaid.error} /></Page>;
   if (!billId) {
     return (

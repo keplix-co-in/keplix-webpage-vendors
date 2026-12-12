@@ -28,7 +28,7 @@ export default function Attendance() {
   const staff = q.data?.staff ?? [];
   const map = new Map(q.data?.entries.map((e) => [`${e.membershipId}|${e.date}`, e.status]));
   const unmarked = month === monthIST() ? staff.filter((s) => !map.has(`${s.membershipId}|${today}`)).map((s) => s.membershipId) : [];
-  if (!can("attendance.view")) return <NoAccess need="View attendance" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!can("attendance.view")) return <NoAccess need="View attendance" phone="Attendance is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." person={me.data?.user.name} role={me.data?.role.name} />;
   const manage = can("attendance.manage");
   const days = Array.from({ length: daysInMonth(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
   const todayCount = (s: AttStatus[]) => staff.filter((m) => s.includes(map.get(`${m.membershipId}|${today}`) as AttStatus)).length;

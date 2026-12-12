@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { PhoneSplit } from "@/components/phone";
+import { PhSearchScreen } from "@/components/phone/PhSearchScreen";
 import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -171,4 +173,4 @@ function SearchInner() {
   );
 }
 function Keyed() { const p = useSearchParams(); return <SearchInner key={p.get("q") ?? ""} />; }
-export default function SearchPage() { return <Suspense fallback={<Loading />}><Keyed /></Suspense>; }
+export default function SearchPage() { return <PhoneSplit phone={<PhSearchScreen />}><Suspense fallback={<Loading />}><Keyed /></Suspense></PhoneSplit>; }

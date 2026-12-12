@@ -73,7 +73,7 @@ export default function Appointments() {
   const q = useQuery({ queryKey: ["appointments", from, to], queryFn: () => api.appointments({ from, to }), enabled: allowed });
   const tq = useQuery({ queryKey: ["appointments", today, today], queryFn: () => api.appointments({ from: today, to: today }), enabled: allowed });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["jobs"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); };
-  if (!allowed) return <Page><NoAccess need="Manage appointments" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="Manage appointments" phone="Appointments are for the owner, manager and mechanics. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const list = (q.data ?? []) as ApptFull[];
   const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [anchor];
   const range = view === "week" ? `${fmtDay(from, { weekday: "short", day: "numeric" })} to ${fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}` : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });

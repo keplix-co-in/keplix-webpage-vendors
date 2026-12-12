@@ -64,3 +64,51 @@ export const publicBook = {
   slots: (slug: string, date: string) => request<PublicSlots>(`/public/book/${slug}/slots${qs({ date })}`, { auth: false }),
   book: (slug: string, b: Record<string, unknown>) => request<{ booked: boolean; confirmed: boolean; id: string }>(`/public/book/${slug}`, { method: "POST", body: body(b), auth: false }),
 };
+
+// ---------------------------------------------------------------- customers area (fleet, reminders, WhatsApp, groups, campaigns, complaints, reviews)
+type J = Record<string, any>;  
+const put = <T,>(p: string, b: object) => request<T>(p, { method: "PUT", body: body(b) });
+const post = <T,>(p: string, b: object = {}) => request<T>(p, { method: "POST", body: body(b) });
+export interface WaItem { customerId: string; name: string; text: string; link: string | null; vehicleId?: string }
+export interface WaSend { items: WaItem[]; skipped: { name: string; reason: string }[] }
+export const apiC = {
+  vehicle: (id: string) => request<J>(`/crm/vehicles/${id}`),
+  vehicleDocs: (id: string, docs: { name: string; expiresOn: string | null }[]) => put<J>(`/crm/vehicles/${id}/docs`, { docs }),
+  fleet: () => request<{ accounts: J[] }>("/crm/fleet"),
+  fleetOne: (id: string) => request<J>(`/crm/fleet/${id}`),
+  saveFleet: (id: string, b: object) => put<J>(`/crm/fleet/${id}`, b),
+  reminders: () => request<J>("/crm/reminders"),
+  sendReminders: (vehicleIds: string[]) => post<WaSend>("/crm/reminders/send", { vehicleIds }),
+  rules: () => request<J>("/crm/reminder-rules"),
+  saveRules: (b: object) => put<J>("/crm/reminder-rules", b),
+  messages: () => request<J>("/crm/messages"),
+  saveMessages: (events: object[]) => put<J>("/crm/messages", { events }),
+  whatsapp: () => request<J>("/crm/whatsapp"),
+  saveWhatsapp: (mode: string) => put<J>("/crm/whatsapp", { mode }),
+  log: (failed?: boolean) => request<J>(`/crm/message-log${failed ? "?failed=1" : ""}`),
+  logOpened: (customerId: string, template: string) => post("/crm/message-log", { customerId, template }),
+  duplicates: () => request<{ groups: J[] }>("/crm/duplicates"),
+  compare: (a: string, b: string) => request<J>(`/crm/duplicates/compare${qs({ a, b })}`),
+  notSame: (a: string, b: string) => post("/crm/duplicates/not-same", { a, b }),
+  merge: (b: object) => post("/crm/duplicates/merge", b),
+  segments: () => request<J>("/crm/segments"),
+  previewSegment: (rules: object[]) => post<{ count: number }>("/crm/segments/preview", { rules }),
+  saveSegment: (b: object) => post<J>("/crm/segments", b),
+  deleteSegment: (key: string) => request(`/crm/segments/${key}`, { method: "DELETE" }),
+  campaigns: () => request<J>("/crm/campaigns"),
+  createCampaign: (b: object) => post<{ id: string; recipients: number }>("/crm/campaigns", b),
+  campaign: (id: string) => request<J>(`/crm/campaigns/${id}`),
+  campaignOpened: (id: string, customerId: string) => post(`/crm/campaigns/${id}/opened`, { customerId }),
+  complaints: () => request<J>("/crm/complaints"),
+  addComplaint: (b: object) => post("/crm/complaints", b),
+  resolveComplaint: (id: string, resolution: string) => post(`/crm/complaints/${id}/resolve`, { resolution }),
+  reviews: () => request<J>("/crm/reviews"),
+  requestReviews: (jobIds: string[]) => post<WaSend>("/crm/reviews/request", { jobIds }),
+  followUp: (id: string) => post(`/crm/reviews/${id}/follow-up`),
+};
+export const publicCrm = {
+  status: (t: string) => request<J>(`/public/status/${t}`, { auth: false }),
+  review: (t: string) => request<J>(`/public/review/${t}`, { auth: false }),
+  sendReview: (t: string, b: object) => request(`/public/review/${t}`, { method: "POST", body: body(b), auth: false }),
+  udhaar: (t: string) => request<J>(`/public/udhaar/${t}`, { auth: false }),
+};

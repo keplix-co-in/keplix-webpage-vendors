@@ -24,7 +24,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
   const add = useMutation({ mutationFn: () => api.addVehicle(id, { plate: v.plate, make: v.make || undefined, model: v.model || undefined }), onSuccess: () => { setOpen(false); setV({ plate: "", make: "", model: "" }); refresh(); } });
   const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setEditNote(false); setEditInfo(false); refresh(); } });
-  if (!allowed) return <Page><NoAccess need="View customers" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View customers" phone="Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const c = q.data;
   if (!c) return <ErrorNote error={q.error ?? new Error("Not found")} />;

@@ -14,7 +14,7 @@ export default function EstimatePage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const can = useCan();
   const q = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id) });
-  if (!can(["jobs.prices", "bills.view"])) return <Page><NoAccess need="See estimates and prices" /></Page>;
+  if (!can(["jobs.prices", "bills.view"])) return <Page><NoAccess need="See estimates and prices" phone="Estimates show prices, so they are for the counter and accounts. Roles are set by the owner in Staff and roles." /></Page>;
   return <Page><LoadGate q={q}>{(d) => <Editor id={id} d={d} />}</LoadGate></Page>;
 }
 

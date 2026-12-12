@@ -1,3 +1,5 @@
+import { PhoneSplit } from "@/components/phone";
+import { PhUdhaar } from "@/components/phone/PhUdhaar";
 "use client";
 import { useState } from "react";
 import Link from "next/link";
@@ -19,7 +21,7 @@ const SCHED: { k: keyof UdhaarSettings["schedule"]; t: string; d: string }[] = [
   { k: "window", t: "Send between", d: "10 am and 7 pm only, never on Sunday" },
 ];
 
-export default function Udhaar() {
+function UdhaarDesk() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("udhaar.view"); const owner = can("roles.manage");
   const q = useQuery({ queryKey: ["udhaar", "page"], queryFn: () => api.udhaarPage(), enabled: allowed });
@@ -29,7 +31,7 @@ export default function Udhaar() {
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: (_r, id) => { setSent((s) => ({ ...s, [id]: true })); void qc.invalidateQueries({ queryKey: ["udhaar"] }); } });
   const save = useMutation({ mutationFn: (b: Partial<UdhaarSettings>) => api.udhaarSettings(b), onSuccess: () => qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const bulkRemind = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: (r) => { setBulk(r.customers); void qc.invalidateQueries({ queryKey: ["udhaar"] }); } });
-  if (!allowed) return <Page><NoAccess need="View udhaar" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View udhaar" phone="Udhaar is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const d = q.data;
   const rows = d?.customers ?? [];
   const canManage = can("udhaar.manage");
@@ -109,3 +111,5 @@ export default function Udhaar() {
     </Page>
   );
 }
+
+export default function Udhaar() { return <PhoneSplit phone={<PhUdhaar />}><UdhaarDesk /></PhoneSplit>; }

@@ -13,7 +13,7 @@ const RES = [["ok", "OK", "#d8f3e1", "#135c32", "#15803d"], ["soon", "Soon", "#f
 export default function HealthRun({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const q = useQuery({ queryKey: ["health", id], queryFn: () => steps.health(id) });
-  return <Page><LoadGate q={q}>{(d) => (d.can.run ? <Run id={id} d={d} /> : <NoAccess need="Do health checks" />)}</LoadGate></Page>;
+  return <Page><LoadGate q={q}>{(d) => (d.can.run ? <Run id={id} d={d} /> : <NoAccess need="Do health checks" phone="The health check is done by mechanics and the counter. Roles are set by the owner in Staff and roles." />)}</LoadGate></Page>;
 }
 
 function Run({ id, d }: { id: string; d: J }) {

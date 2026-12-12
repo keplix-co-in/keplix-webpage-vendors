@@ -11,12 +11,20 @@ import { NEXT } from "@/lib/jobs";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
 import { JobSteps, PhotoPick, Ico, ICON } from "@/components/steps";
+import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const SEC_GAP = "gap-3.5";
 
+/** Mechanics get the Ph-JobWork phone screen below md; everyone else (and desktop) gets the job card. */
 export default function JobPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params); const can = useCan();
+  if (!(!can("jobs.view_all") && can("jobs.view_own"))) return <JobDesk params={params} />;
+  return <><div className="md:hidden"><PhJobWork id={id} /></div><div className="hidden md:block"><JobDesk params={params} /></div></>;
+}
+
+function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter(); const qc = useQueryClient(); const can = useCan();
   const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
@@ -43,7 +51,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   if (q.isLoading) return <Loading />;
   const j = q.data;
   if (!j) return <ErrorNote error={q.error ?? new Error("Job not found")} />;
-  if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need="See all jobs" /></Page>;
+  if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need="See all jobs" phone={can("jobs.edit") ? "Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles." : "Job cards with prices are for the counter and mechanics. Accounts see bills instead. Roles are set by the owner in Staff and roles."} /></Page>;
 
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
   const showMoney = j.lines?.some((l) => l.totalPaise !== undefined) || j.estimatePaise !== undefined;
@@ -180,12 +188,12 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
                 <div className="flex justify-between gap-3 text-[15px]"><span>SGST</span><span className="tabular-nums">{formatPaise(sd.tax.sgstPaise)}</span></div>
               </>}
               <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(sd?.tax?.regular ? sd.tax.totalPaise : j.estimatePaise ?? sum("labour") + sum("part"))}</span></div>
-              <span className="text-[13px] leading-[1.45] text-muted">Only approved lines are billed. Tax is added when the bill is made.</span>
+              <span className="text-[13px] leading-[1.45] text-muted">{sd?.tax?.regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.{sd?.tax?.regular ? "" : " Tax is added when the bill is made."}</span>
             </section>
           )}
           <Section id="act-h" title="Actions" className="gap-2.5">
             {nexts.map((n) => <Btn key={n.to} kind="primary" disabled={status.isPending} onClick={() => status.mutate(n.to)}>{n.label}</Btn>)}
-            {j.bill ? <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink> : canBill && <Btn kind="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Make bill</Btn>}
+            {j.bill ? <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink> : canBill && <Btn kind="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Create GST bill</Btn>}
             {can("jobs.edit") && <ALink href={`/app/jobs/${id}/check-in`}>Vehicle check-in</ALink>}
             {can("jobs.edit") && <ALink href={`/app/jobs/${id}/health`}>Health check</ALink>}
             {!isMech && <ALink href={`/app/jobs/${id}/estimate`}>Estimate</ALink>}
@@ -193,7 +201,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
             {can("jobs.edit") && ["in_progress", "qc", "ready"].includes(j.status) && <ALink href={`/app/jobs/${id}/qc`}>{isMech ? "Mark work done" : "Quality check"}</ALink>}
             {!isMech && ["ready", "delivered"].includes(j.status) && <ALink href={`/app/jobs/${id}/handover`}>Delivery</ALink>}
             <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
-            {wa && !isMech && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Message on WhatsApp</a>}
+            {wa && !isMech && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Send update on WhatsApp</a>}
             {!can("bills.create") && <span className="text-[13px] text-muted">Create bill: not in your role.</span>}
           </Section>
         </aside>

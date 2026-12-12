@@ -14,10 +14,13 @@ it("staff login tells staff to ask the owner for a forgotten PIN and fills dots 
 });
 
 import { Landing } from "@/components/Landing";
-it("landing has Sign in and Sign up buttons and three slides", () => {
+it("landing (Welcome board) has Sign in and Sign up buttons and three slides", () => {
   window.matchMedia ??= (() => ({ matches: true })) as unknown as typeof window.matchMedia;
   render(<Landing />);
   expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
   expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toBe("/signup");
-  expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  expect(screen.getAllByRole("button", { name: /^Slide \d/ })).toHaveLength(3);
+  expect(screen.getByRole("heading", { name: "Every job in one place" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Slide 2/ }));
+  expect(screen.getByRole("heading", { name: "GST bills and UPI" })).toBeTruthy();
 });

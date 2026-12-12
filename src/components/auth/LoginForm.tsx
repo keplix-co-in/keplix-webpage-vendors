@@ -1,27 +1,51 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { setStaffToken, supabase } from "@/lib/session";
-import { Icon, ICON } from "@/components/marketing/shared";
-import { AuthShell, BrandLink, ExamplePanel, PanelStat, FormError, GoogleButton, H1, OrDivider, TextField, btnOutline, msgOf } from "./parts";
+import { LoginBoard } from "./boards/Login";
+import { ErrWrongPasswordBoard } from "./boards/ErrWrongPassword";
+import { ErrLockedBoard } from "./boards/ErrLocked";
+import { OfflineGuard, Phone, msgOf, useForm } from "./kit";
 
-/** Login.dc.html: owner/manager, Google + email/password, link to staff PIN login. */
+const KEY = "kx-login-fails";
+const MAX = 5; // wrong passwords before the 15-minute lock
+const LOCK_MS = 15 * 60_000;
+type Fails = { n: number; until: number };
+const read = (): Fails => { try { return JSON.parse(localStorage.getItem(KEY) ?? "") as Fails; } catch { return { n: 0, until: 0 }; } };
+
+/**
+ * Login + Err-WrongPassword + Err-Locked boards. Supabase does the real password check and its own rate limit.
+ * The 3-tries / 15-minute lock screens are a browser-side guide on top of that (kept in localStorage), not a security control.
+ */
 export function LoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
-  const [pwErr, setPwErr] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const { f, set, on } = useForm();
+  const [fails, setFails] = useState<Fails>({ n: 0, until: 0 });
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  // read the saved fail count once on the client (localStorage does not exist while rendering on the server)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { const x = read(); setFails(x.until && x.until < Date.now() ? { n: 0, until: 0 } : x); }, []);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(""); setPwErr("");
+  const locked = fails.until > 0; // expired locks are cleared when read
+  async function submit() {
+    setErr("");
+    const email = (f.email ?? "").trim(); const password = f.epw || f.pw || "";
+    if (!email || !password) return setErr("Enter your email and password.");
+    setBusy(true);
     try {
       const c = supabase(); if (!c) throw new Error("Sign-in is not configured");
       setStaffToken(null);
       const { error } = await c.auth.signInWithPassword({ email, password });
       if (error) {
-        if (/invalid login/i.test(error.message)) setPwErr("That password is not right. Try again or reset it."); else throw error;
-        return;
+        if (/invalid login/i.test(error.message)) {
+          const n = fails.n + 1;
+          const next = { n, until: n >= MAX ? Date.now() + LOCK_MS : 0 };
+          localStorage.setItem(KEY, JSON.stringify(next)); setFails(next); set("pw", ""); set("epw", "");
+          return;
+        }
+        throw error;
       }
+      localStorage.removeItem(KEY);
       router.push("/app/today");
     } catch (x) { setErr(msgOf(x)); } finally { setBusy(false); }
   }
@@ -30,25 +54,18 @@ export function LoginForm() {
     setStaffToken(null);
     await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/app/today` } });
   }
+
+  if (locked) {
+    const until = new Date(fails.until).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    return <OfflineGuard><Phone><ErrLockedBoard v={{ until }} /></Phone></OfflineGuard>;
+  }
+  if (fails.n >= 3) {
+    return <OfflineGuard><Phone><ErrWrongPasswordBoard v={{ f, on, busy, submit, err, triesLeft: MAX - fails.n }} /></Phone></OfflineGuard>;
+  }
+  const bad = fails.n > 0;
   return (
-    <AuthShell tagline="Your garage is where you left it. Log in and carry on."
-      panel={<ExamplePanel rows={[["HR 51 BK 7730", "Estimate sent", "#fdf0c8", "#7a4b05"], ["DL 8C AF 4421", "In work", "#dde8fd", "#1d3f99"]]} left="Sharma Auto Works" right={<span>Wednesday, 9 Dec</span>} footer={<PanelStat label="Udhaar due" value="₹26,500" color="#fca5a5" />} />}>
-      <BrandLink />
-      <H1 title="Log in" sub="Owner or manager. Welcome back." />
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <GoogleButton onClick={google} disabled={busy} />
-        <OrDivider />
-        <TextField id="email" label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <TextField id="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
-          error={pwErr || undefined} labelExtra={<Link href="/forgot-password" className="text-sm font-semibold text-ink">Forgot password?</Link>} />
-        <FormError message={err} />
-        <button type="submit" disabled={busy} className={btnOutline}>Log in</button>
-      </form>
-      <div className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-4">
-        <span className="text-[15px] text-ink-2">Mechanic or staff?</span>
-        <Link href="/login/staff" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink">Log in with your PIN <Icon d={ICON.arrow} stroke={1.8} /></Link>
-      </div>
-      <p className="m-0 text-[15px] text-ink-2">New here? <Link href="/signup" className="font-semibold text-ink">Start your 30-day trial</Link></p>
-    </AuthShell>
+    <OfflineGuard>
+      <LoginBoard v={{ f, on, busy, submit, google, err, pwInvalid: bad ? "true" : "false", pwBorder: bad ? "#b42318" : "#d4cec2", pwMsg: bad ? "That password is not right. Try again or reset it." : "" }} />
+    </OfflineGuard>
   );
 }

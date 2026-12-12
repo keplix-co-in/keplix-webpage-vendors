@@ -23,7 +23,7 @@ function Closing() {
   const q = useQuery({ queryKey: ["cash", "day", date], queryFn: () => api.cashDay(date), enabled: allowed });
   const [counted, setCounted] = useState<string | null>(null); const [bank, setBank] = useState(""); const [note, setNote] = useState("");
   const close = useMutation({ mutationFn: (c: number) => api.closeCash({ date, countedPaise: c, note: note.trim() || undefined }), onSuccess: () => qc.invalidateQueries({ queryKey: ["cash"] }) });
-  if (!allowed) return <Page><NoAccess need="Daily closing" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="Daily closing" phone="Daily closing is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const d = q.data;
   if (!d) return <ErrorNote error={q.error ?? new Error("Could not load the day")} />;

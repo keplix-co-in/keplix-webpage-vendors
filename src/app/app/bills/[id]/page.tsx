@@ -31,7 +31,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
   const [reason, setReason] = useState("");
   const cancel = useMutation({ mutationFn: () => api.cancelBill(id, reason), onSuccess: () => { for (const k of ["bill", "bills", "payments", "udhaar"]) void qc.invalidateQueries({ queryKey: [k] }); } });
-  if (!allowed) return <Page><NoAccess need="View bills" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View bills" phone="Bills are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const b = q.data;
   if (!b) return <ErrorNote error={q.error ?? new Error("Not found")} />;
@@ -113,6 +113,9 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             {open && b.payUrl && !paid && roleKey !== "accountant" && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(waText)}`}>{icon("M4 20l1.5-4A8 8 0 1 1 9 19z")}Send on WhatsApp</a>}
             {open && !paid && can("payments.record") && <Link href={`/app/payments/record?bill=${b.id}`} className={btnClass("secondary")}>{icon("M3 7h18v10H3zM12 10v4")}Record payment</Link>}
             <button type="button" onClick={() => window.print()} className={btnClass("secondary")}>{icon("M12 3v12M7 10l5 5 5-5M4 21h16")}Download PDF</button>
+            <Link href={`/app/bills/${b.id}/print`} className={btnClass("secondary")}>Print invoice (A4)</Link>
+            <Link href={`/app/bills/${b.id}/receipt`} className={btnClass("secondary")}>Print receipt (80 mm)</Link>
+            {can("bills.create") && b.status === "issued" && <Link href={`/app/bills/credit-note?bill=${b.id}`} className={btnClass("secondary")}>Credit note</Link>}
           </section>
           {open && can("bills.cancel") && (
             <section aria-labelledby="can-h" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">

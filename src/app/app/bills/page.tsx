@@ -50,6 +50,7 @@ function Bills() {
   return (
     <Page>
       <TitleBlock title="Bills" subtitle="Every GST bill you made. Money goes straight to your UPI ID, KEPLIX takes nothing.">
+        {can("bills.create") && <Link href="/app/bills/new" className={btnClass("primary")}>New bill</Link>}
         {canExport ? (
           <button type="button" onClick={exportCsv} disabled={busy} className={btnClass("secondary")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>Export for CA

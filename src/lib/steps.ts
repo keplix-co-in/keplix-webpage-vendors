@@ -8,6 +8,7 @@ const send = (m: string, p: string, b?: unknown) => request<J>(p, { method: m, b
 export const steps = {
   steps: (id: string) => get(`/jobs/${id}/steps`),
   tick: (id: string, line: string, done: boolean) => send("PATCH", `/jobs/${id}/work/${line}`, { done }),
+  askPart: (id: string, part: string) => send("POST", `/jobs/${id}/part-ask`, { part }),
   print: (id: string, prices: boolean) => get(`/jobs/${id}/print${prices ? "" : "?prices=hide"}`),
   checkin: (id: string) => get(`/jobs/${id}/checkin`),
   saveCheckin: (id: string, b: J) => send("PUT", `/jobs/${id}/checkin`, b),

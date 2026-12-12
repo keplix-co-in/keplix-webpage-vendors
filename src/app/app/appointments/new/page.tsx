@@ -98,7 +98,7 @@ export default function NewAppointmentPage() {
               {services.map((s) => <button key={s.name} type="button" aria-pressed={svc === s.name && !other} onClick={() => { setSvc(s.name); setOther(""); }} className={`min-h-11 ${pick(svc === s.name && !other)}`}>{s.name} <span className="font-normal text-ink-2">{s.time}</span></button>)}
             </div>
             <LField id="an-other" label="Or type another service"><input id="an-other" value={other} onChange={(e) => setOther(e.target.value)} placeholder="Periodic service, brakes, AC check" className={FIELD_INPUT} /></LField>
-            <p className="m-0 text-[13px] text-muted">From the Catalogue. Final amount is set in the estimate.</p>
+            <p className="m-0 text-[13px] text-muted">From the Catalogue. Prices are for a hatchback; the final amount is set in the estimate.</p>
           </Card>
           <Card id="s3" title="3. Day and time">
             <div role="group" aria-label="Pick a day" className="flex flex-wrap gap-2.5">

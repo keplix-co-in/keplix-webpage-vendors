@@ -37,7 +37,7 @@ export default function ExpenseNew() {
       if (again) { setAmt(""); setTo(""); setNote(""); setGstAmt(""); setTried(false); setDone(r.pendingApproval ? "Sent for approval. Add the next one." : "Saved. Add the next one."); } else router.push("/app/expenses");
     },
   });
-  if (!allowed) return <Page><NoAccess need="Add expenses" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="Add expenses" phone="Expenses are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const submit = (again: boolean) => { setTried(true); if (amtP <= 0 || !catId || gstinBad || (gst && gstP > amtP)) return; save.mutate(again); };
   const before = todayList.data?.totalPaise ?? 0;
   return (

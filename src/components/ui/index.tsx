@@ -196,14 +196,25 @@ export function ErrorState({ what, error, onRetry }: { what: string; error?: unk
   );
 }
 /** Role cannot open this page: the only thing the page renders. */
-export function NoAccess({ need, person, role, owner = "the owner" }: { need: string; person?: string; role?: string; owner?: string }) {
+export function NoAccess({ need, person, role, owner = "the owner", phone }: { need: string; person?: string; role?: string; owner?: string; phone?: string }) {
   return (
-    <section className="flex flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-6 py-14 text-center">
+    <>
+    {/* Phone boards: left-aligned card with the page's own sentence. md and up keep the centred panel. */}
+    {phone && (
+      <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-5 md:hidden">
+        <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-sunken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+        <span className="text-[17px] font-[650]">This screen is not for your role</span>
+        <span className="text-sm leading-normal text-ink-2">{phone}</span>
+        <LinkButton href="/app/today">Back to Today</LinkButton>
+      </div>
+    )}
+    <section className={`${phone ? "hidden md:flex " : "flex "}flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-6 py-14 text-center`}>
       <span aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
       <h2 className="text-2xl font-bold tracking-[-0.02em]">This page is not part of your role</h2>
       <p className="max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person && role ? <>{person} is set up as <strong>{role}</strong>. </> : null}Seeing this needs the “{need}” permission. Only the owner can change roles.</p>
       <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">Back to Today</LinkButton><AskAccess owner={owner} need={need} /></div>
     </section>
+    </>
   );
 }
 export function ErrorNote({ error }: { error: unknown }) {

@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Chip, FILTER_INPUT, FOOT_NOTE, FilterField, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TILE_GRID, Tile, TitleBlock, btnClass, type Tone } from "@/components/work";
+import { PhoneSplit } from "@/components/phone";
+import { PhMoney } from "@/components/phone/PhMoney";
 import { formatPaise } from "@/lib/money";
 import { fmtDate, todayIST } from "@/lib/dates";
 import { billNo } from "@/lib/moneyUi";
@@ -15,7 +17,7 @@ const STAT: Record<string, [string, Tone]> = { pending: ["Needs check", "estimat
 const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
 const ico = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
-export default function Payments() {
+function PaymentsDesk() {
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can("payments.view");
   const today = todayIST();
@@ -26,7 +28,7 @@ export default function Payments() {
   const waiting = useQuery({ queryKey: ["payments", "pending"], queryFn: () => api.payments("pending"), enabled: allowed });
   const done = () => { void qc.invalidateQueries({ queryKey: ["payments"] }); void qc.invalidateQueries({ queryKey: ["bills"] }); void qc.invalidateQueries({ queryKey: ["today"] }); };
   const ok = useMutation({ mutationFn: (id: string) => api.confirmPayment(id), onSuccess: done });
-  if (!allowed) return <Page><NoAccess need="View payments" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View payments" phone="Money is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const rows = list.data ?? [];
   const td = (tiles.data ?? []).filter((p) => p.status === "confirmed");
   const by = (m: string) => td.filter((p) => p.method === m);
@@ -79,3 +81,5 @@ export default function Payments() {
     </Page>
   );
 }
+
+export default function Payments() { return <PhoneSplit phone={<PhMoney />}><PaymentsDesk /></PhoneSplit>; }

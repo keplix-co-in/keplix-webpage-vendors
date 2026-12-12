@@ -73,7 +73,7 @@ function NewPurchase() {
   const roundOff = total - exact;
   const paidPaise = pay === "full" ? total : pay === "credit" ? 0 : Math.min(rupeesToPaise(paid) ?? 0, total);
   const matches = search && !pick ? (parts.data ?? []).filter((p) => `${p.name} ${p.partNo ?? ""}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6) : [];
-  if (!ok) return <NoAccess need="Add purchase bills" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!ok) return <NoAccess need="Add purchase bills" phone="Purchases and stock-in are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." person={me.data?.user.name} role={me.data?.role.name} />;
   const addLine = () => {
     const r = rupeesToPaise(rate); const n = Number(qty);
     if (r == null || !(n > 0)) return;

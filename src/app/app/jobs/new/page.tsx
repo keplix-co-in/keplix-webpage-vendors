@@ -2,6 +2,8 @@
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { PhoneSplit } from "@/components/phone";
+import { PhNewJob } from "@/components/phone/PhNewJob";
 import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { normalizePlate, formatPlate } from "@/lib/plate";
@@ -51,7 +53,7 @@ function NewJob() {
   const preset = !!(customerId && vehicleId);
   const isNew = !preset && !existing && norm.length >= 6 && !match.isLoading;
 
-  if (!can("jobs.create")) return <Page><NoAccess need="Create job" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!can("jobs.create")) return <Page><NoAccess need="Create job" phone="Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
 
   const toggle = (c: string) => setComplaint((t) => (t.includes(c) ? t.replace(c, "").replace(/^[,.\s]+|[,.\s]+$/g, "").replace(/\s{2,}/g, " ") : t ? `${t}. ${c}` : c));
   const garageName = me?.garage.name ?? "our garage";
@@ -189,4 +191,4 @@ function NewJob() {
     </Page>
   );
 }
-export default function NewJobPage() { return <Suspense fallback={<Loading />}><NewJob /></Suspense>; }
+export default function NewJobPage() { return <PhoneSplit phone={<PhNewJob />}><Suspense fallback={<Loading />}><NewJob /></Suspense></PhoneSplit>; }

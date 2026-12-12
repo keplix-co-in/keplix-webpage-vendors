@@ -7,6 +7,8 @@ import { api, type JobSummary } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, FOOT_NOTE, NoAccess, Page, Plate, Segmented, TABLE_HEAD, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
+import { PhoneSplit } from "@/components/phone";
+import { PhMyJobs } from "@/components/phone/PhMyJobs";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 
@@ -59,7 +61,7 @@ function Jobs() {
   const all = useMemo(() => q.data ?? [], [q.data]);
   const names = useMemo(() => Array.from(new Set(all.map((j) => j.assignedTo?.name).filter((x): x is string => !!x))), [all]);
 
-  if (!allowed) return <Page><NoAccess need="See all jobs" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="See all jobs" phone="Jobs are for the garage counter and mechanics. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
 
   const todayStr = todayIST();
   const weekAgo = new Date(new Date(`${todayStr}T00:00:00Z`).getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -129,4 +131,4 @@ function Jobs() {
     </Page>
   );
 }
-export default function JobsPage() { return <Suspense fallback={<Loading />}><Jobs /></Suspense>; }
+export default function JobsPage() { return <PhoneSplit phone={<PhMyJobs />}><Suspense fallback={<Loading />}><Jobs /></Suspense></PhoneSplit>; }

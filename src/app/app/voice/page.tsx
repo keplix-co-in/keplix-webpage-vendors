@@ -39,7 +39,7 @@ export default function VoicePage() {
   };
   return (
     <Page>
-      <TitleBlock title="Voice notes" subtitle="Mechanics speak, KEPLIX writes it down. You check it before it goes on the job card." />
+      <TitleBlock title="Voice notes" subtitle="Mechanics speak, KEPLIX writes it down in Hindi and English. You check it before it goes on the job card." />
       <ErrorNote error={q.error ?? create.error ?? addJob.error} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
@@ -128,7 +128,7 @@ function Assistant() {
         <div className="flex flex-wrap gap-2">{ASKS.map((a) => <button key={a} type="button" onClick={() => setAsked(a)} className="min-h-9 rounded-full border px-3 text-sm font-semibold" style={asked === a ? { background: "#fff0e6", borderColor: "#c2410c" } : { background: "#fff", borderColor: "#d4cec2" }}>{a}</button>)}</div>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setAsked(typed.trim()); setTyped(""); } }}><input aria-label="Type a question" className={FIELD_INPUT} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type a question" /><Btn kind="secondary" type="submit">Ask</Btn></form>
         <div className="flex flex-col gap-1 rounded-xl bg-[#f2efe8] p-3"><span className="text-xs font-bold tracking-[.06em] text-ink-2">YOU ASKED</span><span className="text-[15px] font-semibold">“{asked}”</span></div>
-        <div className="flex flex-col gap-1.5 rounded-xl border border-line p-3"><span className="text-xs font-bold tracking-[.06em] text-ink-2">ANSWER</span>{answer.big && <span className="text-3xl font-bold tabular-nums">{answer.big}</span>}<span className="text-[15px]">{answer.text}</span><span className="text-[13px] text-muted">From today’s bills and payments, {when}. Check before you act.</span>{answer.link && <Link href="/app/cash" className="text-sm font-semibold underline">Open daily hisab</Link>}</div>
+        <div className="flex flex-col gap-1.5 rounded-xl border border-line p-3"><span className="text-xs font-bold tracking-[.06em] text-ink-2">ANSWER</span>{answer.big && <span className="text-3xl font-bold tabular-nums">{answer.big}</span>}<span className="text-[15px]">{answer.text}</span><span className="text-[13px] text-muted">From today’s bills and payments, {when}. AI answers can be wrong, so check before you act.</span>{answer.link && <Link href="/app/cash" className="text-sm font-semibold underline">Open daily hisab</Link>}</div>
       </section>
       <span className="text-[13px] text-muted">Voice notes are kept 90 days. Mechanics see only their own jobs and never see prices.</span>
     </aside>

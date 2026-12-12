@@ -1,3 +1,5 @@
+import { PhoneSplit } from "@/components/phone";
+import { PhStock } from "@/components/phone/PhStock";
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -13,7 +15,7 @@ const REASONS = ["Purchase received", "Used on a job", "Damaged or lost", "Count
 function isLow(p: Part) { return p.low || p.negative || p.onHand <= 0; }
 
 /** Inventory board: tiles, All/Low filter, stock table, Adjust panel. */
-export default function Parts() {
+function PartsDesk() {
   const can = useCan();
   const me = useMe();
   const qc = useQueryClient();
@@ -35,7 +37,7 @@ export default function Parts() {
       void qc.invalidateQueries({ queryKey: ["parts"] }); void qc.invalidateQueries({ queryKey: ["part"] });
     },
   });
-  if (!can("stock.view")) return <NoAccess need="View stock" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!can("stock.view")) return <NoAccess need="View stock" phone="Stock is not available to your role. Ask the owner if you need it. Roles are set in Staff and roles." person={me.data?.user.name} role={me.data?.role.name} />;
 
   const racks = new Set(parts.map((p) => p.rack).filter(Boolean)).size;
   const value = parts.reduce((s, p) => s + Math.max(p.onHand, 0) * (p.buyPaise ?? 0), 0);
@@ -54,6 +56,8 @@ export default function Parts() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Inventory" subtitle="Parts in the shelf, how many are left and where they are kept.">
         {!canEdit && <ViewOnly />}
+        <LinkButton href="/app/parts/low" variant="ghost">Low stock</LinkButton>
+        <LinkButton href="/app/parts/movements" variant="ghost">Stock movements</LinkButton>
         {can("stock.costs") && <LinkButton href="/app/valuation" variant="ghost">Stock value</LinkButton>}
         {can("purchases.manage") && <LinkButton href="/app/purchases/new" variant="ghost">Enter purchase</LinkButton>}
         {canEdit && <LinkButton href="/app/parts/new">New part</LinkButton>}
@@ -133,3 +137,5 @@ export default function Parts() {
     </div>
   );
 }
+
+export default function Parts() { return <PhoneSplit phone={<PhStock />}><PartsDesk /></PhoneSplit>; }

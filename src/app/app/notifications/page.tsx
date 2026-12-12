@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { PhoneSplit } from "@/components/phone";
+import { PhNotifs } from "@/components/phone/PhNotifs";
 import { api, type FeedItem } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -34,7 +36,7 @@ function when(iso: string) {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
 
-export default function NotificationsPage() {
+function NotificationsDesk() {
   const can = useCan();
   const q = useQuery({ queryKey: ["notifications", "feed"], queryFn: api.notificationsFeed, refetchInterval: 60_000 });
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
@@ -101,3 +103,5 @@ export default function NotificationsPage() {
     </Page>
   );
 }
+
+export default function NotificationsPage() { return <PhoneSplit phone={<PhNotifs />}><NotificationsDesk /></PhoneSplit>; }

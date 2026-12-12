@@ -100,6 +100,7 @@ export default function Suppliers() {
                     <div className="flex flex-wrap gap-2.5">
                       <Button disabled={payNow.isPending} onClick={() => payNow.mutate(sel.payablePaise ?? 0)}>Pay full {formatPaise(sel.payablePaise)}</Button>
                       <Button variant="ghost" disabled={payNow.isPending} onClick={() => payNow.mutate(Math.min(500000, sel.payablePaise ?? 0))}>Pay {formatPaise(Math.min(500000, sel.payablePaise ?? 0))} now</Button>
+                      <LinkButton href={`/app/suppliers/${sel.id}/pay`} variant="ghost">Choose bills to pay</LinkButton>
                       <LinkButton href={`/app/suppliers/${sel.id}`} variant="quiet">Other amount or mode</LinkButton>
                     </div>
                     <ErrorNote error={payNow.error} />

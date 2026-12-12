@@ -1,0 +1,70 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { apiE } from "@/lib/groupE";
+import { useCan, useMe } from "@/hooks/useMe";
+import { ErrorNote } from "@/components/ui";
+import { Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, TitleBlock } from "@/components/work";
+import { Back } from "@/components/work/crm";
+import { normalizePlate } from "@/lib/plate";
+
+/** Add customer: phone first (we look for a copy), then who, area, extras, consent, first vehicle. */
+export default function NewCustomer() {
+  const can = useCan(); const { data: me } = useMe(); const r = useRouter();
+  const [f, setF] = useState({ phone: "", name: "", language: "Hindi", area: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
+  const digits = f.phone.replace(/\D/g, "").slice(-10);
+  const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: digits.length === 10 && can("customers.phone") });
+  const same = dup.data?.customers.find((c) => (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
+  const save = useMutation({
+    mutationFn: async () => {
+      const notes = [f.src && `Found us: ${f.src}`, f.tags && `Tags: ${f.tags}`].filter(Boolean).join(". ") || undefined;
+      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes });
+      await apiE.patchCustomer(c.id, { language: f.language, area: f.area || null, whatsappOk: f.consent });
+      if (f.plate) await api.addVehicle(c.id, { plate: normalizePlate(f.plate), make: f.make || undefined, model: f.model || undefined });
+      return c;
+    },
+    onSuccess: (c) => r.push(`/app/customers/${c.id}`),
+  });
+  if (!can("customers.edit")) return <Page><NoAccess need="Add customers" role={me?.role.name} person={me?.user.name} /></Page>;
+  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same;
+  return (
+    <Page>
+      <Back href="/app/customers">Customers</Back>
+      <TitleBlock title="Add customer" subtitle="Phone number first. We look for a copy before you type the rest." />
+      <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (!bad) save.mutate(); }}>
+        <FormSection title="Phone number">
+          <LField id="c-phone" label="Mobile number" hint="Reminders, estimates and bills go to this number. Type 10 digits."><input id="c-phone" type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98XXX XXXXX" className={FIELD_INPUT} /></LField>
+          {same && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>This number is already saved as {same.name}.</b> Open the record instead of adding a copy. <Link href={`/app/customers/${same.id}`} className="font-semibold">Open {same.name}</Link></div>}
+        </FormSection>
+        <FormSection title="Who is this">
+          <div className={FIELD_GRID}>
+            <LField id="c-name" label="Name"><input id="c-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Full name or company" className={FIELD_INPUT} /></LField>
+            <LField id="c-lang" label="Language for messages" hint="Hindi or English. Messages go in this language."><select id="c-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} className={FIELD_INPUT}><option>Hindi</option><option>English</option></select></LField>
+          </div>
+        </FormSection>
+        <FormSection title="Address" hint="Optional for walk-ins.">
+          <LField id="c-area" label="Area"><input id="c-area" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="Sector 14" className={FIELD_INPUT} /></LField>
+        </FormSection>
+        <FormSection title="Extra details">
+          <div className={FIELD_GRID}>
+            <LField id="c-src" label="How did they find us"><input id="c-src" value={f.src} onChange={(e) => setF({ ...f, src: e.target.value })} placeholder="Walk-in, Google, friend..." className={FIELD_INPUT} /></LField>
+            <LField id="c-tags" label="Tags" hint="For example: Taxi, SUV owner, Regular."><input id="c-tags" value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} className={FIELD_INPUT} /></LField>
+          </div>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /><span><b>Customer agreed to get WhatsApp messages from us.</b><br />Job updates are always sent. Offers and reminders go only if this is ticked.</span></label>
+        </FormSection>
+        <FormSection title="Vehicle" hint="Add the first vehicle now, or do it later from the job card.">
+          <div className={FIELD_GRID}>
+            <LField id="c-plate" label="Number plate"><input id="c-plate" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value })} placeholder="HR 26 EB 1092" className={FIELD_INPUT} /></LField>
+            <LField id="c-make" label="Make"><input id="c-make" value={f.make} onChange={(e) => setF({ ...f, make: e.target.value })} className={FIELD_INPUT} /></LField>
+            <LField id="c-model" label="Model"><input id="c-model" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} className={FIELD_INPUT} /></LField>
+          </div>
+        </FormSection>
+        <ErrorNote error={save.error} />
+        <div className="flex gap-3"><Btn type="submit" disabled={save.isPending || bad}>Save customer</Btn><Link href="/app/customers" className="inline-flex min-h-11 items-center px-3 font-semibold">Cancel</Link></div>
+      </form>
+    </Page>
+  );
+}

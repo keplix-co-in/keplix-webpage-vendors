@@ -3,11 +3,13 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { PhoneSplit } from "@/components/phone";
+import { PhCustomers } from "@/components/phone/PhCustomers";
 import { api } from "@/lib/api";
 import { apiE, type ImportResult } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
-import { Btn, Chip, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock } from "@/components/work";
+import { ALink, Btn, Chip, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 
@@ -60,7 +62,7 @@ function CustomersInner() {
   const list = useQuery({ queryKey: ["customers", "list", q, filter], queryFn: () => apiE.customerList({ q: q || undefined, filter: filter || undefined }), enabled: allowed });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["customers"] }); };
   const add = useMutation({ mutationFn: () => api.addCustomer(nc), onSuccess: () => { setAdding(false); setNc({ name: "", phone: "" }); refresh(); } });
-  if (!allowed) return <Page><NoAccess need="View customers" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View customers" phone="Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const rows = list.data?.customers ?? []; const counts = list.data?.counts; const total = list.data?.total ?? 0;
   const edit = can("customers.edit");
   const chip = (k: typeof filter, label: string, n: number | undefined) => (
@@ -70,7 +72,7 @@ function CustomersInner() {
   return (
     <Page>
       <TitleBlock title="Customers" subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? "your garage"}.`}>
-        {edit && <><Btn kind="secondary" onClick={() => setImp(!imp)} aria-expanded={imp}>{UP}Import from Excel</Btn><Btn onClick={() => setAdding(!adding)} aria-expanded={adding}>{PLUS}Add customer</Btn></>}
+        {edit && <><ALink href="/app/customers/import">{UP}Import from Excel</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
       {imp && edit && <Importer onDone={refresh} />}
@@ -97,6 +99,7 @@ function CustomersInner() {
         {chip("recent", "Visited in last 90 days", counts?.recent)}
         {chip("fleet", "Fleet", counts?.fleet)}
       </div>
+      {edit && <p className="m-0 text-sm text-ink-2"><Link href="/app/customers/duplicates" className="font-semibold">Duplicate customers</Link> · <Link href="/app/customers/groups" className="font-semibold">Customer groups</Link></p>}
       {list.isLoading && <Loading />}
       <ErrorNote error={list.error} />
       {empty ? (
@@ -104,7 +107,7 @@ function CustomersInner() {
           <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-[#f2efe8] text-ink-2"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3" /></svg></span>
           <h2 className="m-0 font-heading text-[22px] font-bold">No customers yet</h2>
           <p className="m-0 max-w-[420px] text-[15px] leading-relaxed text-ink-2">Customers are added when you open a job card. You can also bring your old list from Excel in one go.</p>
-          {edit && <div className="flex flex-wrap justify-center gap-2.5"><Btn onClick={() => setAdding(true)}>{PLUS}Add customer</Btn><Btn kind="secondary" onClick={() => setImp(true)}>{UP}Import from Excel</Btn></div>}
+          {edit && <div className="flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink><ALink href="/app/customers/import">{UP}Import from Excel</ALink></div>}
         </section>
       ) : !list.isLoading && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white">
@@ -135,4 +138,4 @@ function CustomersInner() {
     </Page>
   );
 }
-export default function Customers() { return <Suspense fallback={<Loading />}><CustomersInner /></Suspense>; }
+export default function Customers() { return <PhoneSplit phone={<PhCustomers />}><Suspense fallback={<Loading />}><CustomersInner /></Suspense></PhoneSplit>; }
