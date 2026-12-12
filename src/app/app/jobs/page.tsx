@@ -128,7 +128,7 @@ function Jobs() {
           {shown.length === 0 && !q.isLoading && <div className="px-4 py-8 text-center text-[15px] text-ink-2">No jobs in this view.</div>}
         </TableShell>
       )}
-      <p className={FOOT_NOTE}>{isMech ? "You see only your own jobs. Prices and customer numbers stay with the counter." : "Move a job forward from its job card. Waiting more than 2 hours turns the card amber."}</p>
+      <p className={FOOT_NOTE}>{isMech ? "You see only your own jobs. Prices and customer numbers stay with the counter." : (!can("jobs.edit") ? "View only. Money details are on the job cards; bills are under Bills." : "Move a job forward from its job card. Waiting more than 2 hours turns the card amber.")}</p>
     </Page>
   );
 }

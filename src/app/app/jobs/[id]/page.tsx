@@ -202,7 +202,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             {!isMech && ["ready", "delivered"].includes(j.status) && <ALink href={`/app/jobs/${id}/handover`}>Delivery</ALink>}
             <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
             {wa && !isMech && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Send update on WhatsApp</a>}
-            {!can("bills.create") && <span className="text-[13px] text-muted">Create bill: not in your role.</span>}
+            {!can("bills.create") && <><span className="text-[13px] font-semibold text-muted">Create bill: not in your role.</span><span className="text-[13px] text-muted">You can read the amounts and open the bill once it is made.</span></>}
           </Section>
         </aside>
       </div>

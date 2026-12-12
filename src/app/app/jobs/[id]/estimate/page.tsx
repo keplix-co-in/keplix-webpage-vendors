@@ -83,7 +83,7 @@ function Editor({ id, d }: { id: string; d: J }) {
                   <Btn kind="secondary" type="button" onClick={() => { setCustom({ ...custom, kind: "labour" }); setOpen(true); }}>From catalogue</Btn>
                   <Btn kind="secondary" type="button" onClick={() => { setCustom({ ...custom, kind: "part" }); setOpen(true); }}>Custom line</Btn>
                 </div>
-                <span className={HINT}>Parts show how many are in stock. Search the stock list above, or add a custom line.</span>
+                <span className={HINT}>Parts show how many are in stock. Labour comes from the catalogue. Search the stock list above, or add a custom line.</span>
                 {open && (
                   <form className="grid grid-cols-2 gap-2 md:grid-cols-6" onSubmit={(ev) => { ev.preventDefault(); addLine.mutate({ kind: custom.kind, name: custom.name, qty: Number(custom.qty) || 1, unitPaise: toPaise(custom.price) ?? 0, gstRate: Number(custom.gst) || 0 }, { onSuccess: () => { setOpen(false); setCustom({ ...custom, name: "", price: "" }); } }); }}>
                     <select aria-label="Kind" className={FIELD_INPUT} value={custom.kind} onChange={(ev) => setCustom({ ...custom, kind: ev.target.value })}><option value="labour">Labour</option><option value="part">Part</option></select>
@@ -148,7 +148,7 @@ function Editor({ id, d }: { id: string; d: J }) {
               <span className="rounded-xl bg-[#17140f] py-2.5 text-center text-sm font-semibold text-white">Approve estimate</span><span className="text-center text-sm font-semibold">Ask a question</span>
             </div>
           </section>
-          <div className="rounded-xl bg-[#f2efe8] p-3.5 text-sm text-ink-2">{owner ? "You are the owner: you can give any discount. Every discount is saved in the audit log." : manage ? "You can give up to 10% discount on an estimate. For more, ask the owner." : "View only. Only the counter can change or send estimates."}</div>
+          <div className="rounded-xl bg-[#f2efe8] p-3.5 text-sm text-ink-2">{owner ? "You are the owner: you can give any discount. Every discount is saved in the audit log." : manage ? "You can give up to 10% discount on an estimate. For more, ask the owner." : "View only. Accountants can read estimates but not change or send them."}</div>
         </div>
       </div>
     </>
