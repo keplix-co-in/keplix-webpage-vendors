@@ -54,7 +54,7 @@ function Editor({ id, d }: { id: string; d: J }) {
         </>} />
       <ErrorNote error={err} />
       <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-5">
           <Section id="e-lines" title="Lines" aside={<span className="font-normal text-ink-2">{lines.length} lines · {optionals.length} optional · all prices before GST</span>}>
             <TableShell label="Estimate lines" minW={820}>
               <div role="row" className={`${TABLE_HEAD} ${grid}`}>{["Type", "Item and part no.", "Stock", "Qty", "Rate", "GST", "Amount", "Customer sees"].map((h, i) => <span role="columnheader" key={h} className={i >= 4 && i <= 6 ? "text-right" : ""}>{h}</span>)}</div>
@@ -81,6 +81,7 @@ function Editor({ id, d }: { id: string; d: J }) {
                 <div className="flex flex-wrap items-start gap-2.5">
                   {can("stock.view") && <div className="min-w-[240px] flex-1"><StockPicker onPick={(p) => addLine.mutate({ kind: "part", name: p.name, qty: 1, unitPaise: p.sellPaise, gstRate: p.gstRate, partId: p.id, ...(p.partNo ? { partNo: p.partNo } : {}) })} /></div>}
                   <Btn kind="secondary" type="button" onClick={() => { setCustom({ ...custom, kind: "labour" }); setOpen(true); }}>From catalogue</Btn>
+                  <Btn kind="secondary" type="button" onClick={() => { setCustom({ ...custom, kind: "part" }); setOpen(true); }}>From stock</Btn>
                   <Btn kind="secondary" type="button" onClick={() => { setCustom({ ...custom, kind: "part" }); setOpen(true); }}>Custom line</Btn>
                 </div>
                 <span className={HINT}>Parts show how many are in stock. Labour comes from the catalogue. Search the stock list above, or add a custom line.</span>
@@ -104,8 +105,7 @@ function Editor({ id, d }: { id: string; d: J }) {
               </div>
             )}
           </Section>
-        </div>
-        <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5">
+          <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
           <Section id="e-notes" title="Notes">
             {manage && <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Internal note (staff only)</span><textarea className={FIELD_TEXTAREA} rows={3} value={internal} disabled={!edit} onChange={(ev) => setInternal(ev.target.value)} onBlur={() => edit && saveNotes.mutate(undefined as never)} /><span className={HINT}>Never shown to the customer.</span></label>}
             <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Note to the customer</span><textarea className={FIELD_TEXTAREA} rows={3} value={cust} disabled={!edit} onChange={(ev) => setCust(ev.target.value)} onBlur={() => edit && saveNotes.mutate(undefined as never)} /><span className={HINT}>Shown at the top of the estimate link.</span></label>
@@ -117,6 +117,7 @@ function Editor({ id, d }: { id: string; d: J }) {
             </div>
             <span className={HINT}>{limitMsg}</span>
           </Section>
+          </div>
           <Section id="e-ver" title="Version history">
             <ol className="m-0 flex list-none flex-col gap-2 p-0">
               {d.versions.length === 0 && <li className="text-sm text-ink-2">Version 1 · draft. Nothing sent yet.</li>}
@@ -128,27 +129,29 @@ function Editor({ id, d }: { id: string; d: J }) {
               ))}
             </ol>
           </Section>
+        </div>
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
           <Section id="e-tot" title="Totals">
             <div className="flex flex-col gap-2 text-[15px]">
               <Row k="Labour" v={inr(t.labourPaise)} /><Row k="Parts" v={inr(t.partsPaise)} /><Row k="Discount" v={`– ${inr(t.discountPaise)}`} />
-              <Row k="Taxable value" v={inr(t.taxablePaise)} bold top />
+              <Row k="Taxable value" v={inr(t.taxablePaise)} />
               {t.regular && <><Row k={`CGST (${t.gstSplit.map((g: J) => `${g.rate / 2}% on ${inr(g.taxablePaise)}`).join(" · ")})`} v={inr(t.cgstPaise)} /><Row k="SGST (same split)" v={inr(t.sgstPaise)} /></>}
-              <Row k="Estimate total" v={inr(t.totalPaise)} bold top />
-              {optionals.length > 0 && <div className="flex justify-between gap-3 rounded-xl bg-[#f2efe8] p-3 text-sm"><span>If the customer skips the {optionals.length} optional lines</span><b className="tabular-nums">{inr(t.withoutOptionalPaise)}</b></div>}
+              <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2.5"><span className="text-[17px] font-bold">Estimate total</span><span className="text-[26px] font-bold tabular-nums">{inr(t.totalPaise)}</span></div>
+              {optionals.length > 0 && <div className="flex justify-between gap-3 text-sm text-ink-2"><span>If the customer skips the {optionals.length} optional lines</span><b className="tabular-nums">{inr(t.withoutOptionalPaise)}</b></div>}
             </div>
           </Section>
-          <section aria-label="What the customer sees" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
+          <section aria-label="What the customer sees" className="flex flex-col gap-2.5 rounded-[20px] border border-line bg-[#f2efe8] p-4">
             <span className="text-sm font-semibold text-ink-2">What {d.job.customer?.name?.split(" ")[0]} sees on his phone</span>
-            <div className="flex flex-col gap-2.5 rounded-[20px] border-2 border-ink p-4">
+            <div className="flex flex-col gap-2.5 max-w-[340px] w-full rounded-2xl border border-line bg-white p-4">
               <span className="font-semibold">{d.garage}</span><span className="text-sm text-ink-2">Estimate for your {carName(d.job.vehicle)}</span>
               {cust && <span className="text-sm">{cust}</span>}
               <div className="flex justify-between text-[15px]"><span>{lines.filter((l) => !l.optional && !l.rejected).length} lines</span><b>{inr(t.withoutOptionalPaise)}</b></div>
               {optionals.map((l) => <div key={l.id} className="flex justify-between text-sm"><span>{l.name} (optional)</span><span>{inr(l.totalPaise)}</span></div>)}
               <div className="flex justify-between border-t border-line pt-2 font-bold"><span>Total{t.regular ? " with GST" : ""}</span><span>{inr(t.totalPaise)}</span></div>
-              <span className="rounded-xl bg-[#17140f] py-2.5 text-center text-sm font-semibold text-white">Approve estimate</span><span className="text-center text-sm font-semibold">Ask a question</span>
+              <span className="grid min-h-11 place-items-center rounded-xl bg-[#c2410c] text-[15px] font-semibold text-white">Approve estimate</span><span className="grid min-h-11 place-items-center rounded-xl border border-line-strong text-[15px] font-semibold">Ask a question</span>
             </div>
           </section>
-          <div className="rounded-xl bg-[#f2efe8] p-3.5 text-sm text-ink-2">{owner ? "You are the owner: you can give any discount. Every discount is saved in the audit log." : manage ? "You can give up to 10% discount on an estimate. For more, ask the owner." : "View only. Accountants can read estimates but not change or send them."}</div>
+          <div className="rounded-2xl border border-line bg-white px-5 py-4 text-sm text-ink-2">{owner ? "You are the owner: you can give any discount. Every discount is saved in the audit log." : manage ? "You can give up to 10% discount on an estimate. For more, ask the owner." : "View only. Accountants can read estimates but not change or send them."}</div>
         </div>
       </div>
     </>

@@ -83,6 +83,11 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           </div>
           {!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         </div>
+        <ol aria-label="Job progress" className="m-0 grid list-none grid-cols-6 gap-1.5 p-0">
+          {["Received", "Estimate sent", "Approved", "In work", "Ready", "Delivered"].map((label, i) => { const cur = ({ received: 0, inspecting: 0, estimate_sent: 1, approved: 2, in_progress: 3, qc: 3, ready: 4, delivered: 5 } as Record<string, number>)[j.status] ?? 0; return (
+            <li key={label} className="flex min-w-0 flex-col gap-1.5"><span className="h-1.5 rounded-full" style={{ background: i < cur ? "#17140f" : i === cur ? "#c2410c" : "#e6e1d7" }} /><span className="text-[13px]" style={{ color: i <= cur ? "#17140f" : "#5f594f", fontWeight: i === cur ? 700 : 500 }}>{label}</span></li>
+          ); })}
+        </ol>
         <JobSteps jobId={id} active="work" />
       </div>
       {extra.data?.blocked && <div role="status" className="rounded-xl border border-[#f0d99a] bg-[#fdf0c8] px-4 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer to say yes. <Link href={`/app/jobs/${id}/extra-work`} className="underline">Open it</Link></div>}
@@ -125,7 +130,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               )}
             </section>
           )}
-          {isMech && (
+          {(isMech || can("jobs.edit")) && (
             <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Tick each line as you finish it</span>}>
               {extra.data?.blocked && <div role="status" className="rounded-xl bg-[#fdf0c8] px-3.5 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer. Do not start those lines.</div>}
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -147,9 +152,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             <div className="flex flex-wrap gap-3">
               {[...(checkinPhotos.data?.photos ?? []), ...(photos.data?.photos ?? [])].map((p: { id: string; slot?: string; label?: string; dataUrl: string }) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? "Job photo"} className="h-28 w-[148px] rounded-xl border border-line object-cover" />
+                <img key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? "Job photo"} className="h-28 w-[148px] rounded-xl border border-line bg-[#f2efe8] object-cover" />
               ))}
-              {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-ink-2"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
+              {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-[#3b362f]"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
             </div>
             <Link href="/app/voice" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2efe8] px-3.5 text-[15px] font-semibold no-underline"><Ico d={ICON.mic} s={20} />Voice notes for this job</Link>
           </Section>
@@ -179,7 +184,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             ) : <span className="text-sm text-ink-2">Mechanic: {assignee ?? "Not given"}</span>}
           </Section>
           {showMoney && !isMech && (
-            <section aria-labelledby="bill-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px] shadow-[0_1px_2px_rgba(23,20,15,.05),0_12px_32px_-16px_rgba(23,20,15,.18)]">
+            <section aria-labelledby="bill-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
               <h2 id="bill-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Bill so far</h2>
               <div className="flex justify-between gap-3 text-[15px]"><span>Labour</span><span className="tabular-nums">{formatPaise(sum("labour"))}</span></div>
               <div className="flex justify-between gap-3 text-[15px]"><span>Parts</span><span className="tabular-nums">{formatPaise(sum("part"))}</span></div>
