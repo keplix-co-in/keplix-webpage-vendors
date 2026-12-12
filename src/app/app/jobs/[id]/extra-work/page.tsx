@@ -70,20 +70,20 @@ function Body({ id, d }: { id: string; d: J }) {
           {manage && ok && <a className={btnClass("primary")} href={`/app/jobs/${d.job.id}`}><Ico d={ICON.check} />Resume work</a>}
           {!manage && x.status === "draft" && <Btn onClick={() => send.mutate()} disabled={send.isPending}>Ask {d.askName ?? "the counter"} to send for approval</Btn>}
         </>} />
-      {ban && <div role="status" className="flex flex-col gap-0.5 rounded-xl border px-4 py-3" style={{ background: ban.bg, borderColor: ban.bd, color: ban.fg }}><b>{ban.t}</b><span className="text-sm">{ban.s}</span></div>}
+      {ban && <div role="status" className="flex flex-col gap-0.5 rounded-2xl border px-5 py-3.5" style={{ background: ban.bg, borderColor: ban.bd, color: ban.fg }}><b className="text-base">{ban.t}</b><span className="text-sm">{ban.s}</span></div>}
       <ErrorNote error={err} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Section id="x-found" title="What the mechanic found">
-            <div className="flex flex-col"><span className="text-[17px] font-semibold">{x.title}</span><span className="text-sm text-ink-2">{x.foundBy ? `Found by ${x.foundBy}. ` : ""}{x.foundNote}</span></div>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col"><span className="text-xl font-semibold">{x.title}</span><span className="text-sm text-ink-2">{x.foundBy ? `Found by ${x.foundBy}. ` : ""}{x.foundNote}</span></div>
+            <div className="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(160px,100%),1fr))]">
               {d.photos.map((p: J) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.dataUrl} alt={p.label ?? "Photo"} className="h-24 w-32 rounded-xl border border-line object-cover" />
+                <img key={p.id} src={p.dataUrl} alt={p.label ?? "Photo"} className="aspect-[4/3] w-full rounded-xl border border-[#d4cec2] bg-[#e9e5dc] object-cover" />
               ))}
-              {d.can.edit && !answered && <PhotoPick label="Add photo" onData={(u) => photo.mutate(u)} className="flex h-24 w-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#b8b1a3] text-sm font-semibold text-ink-2"><Ico d={ICON.camera} s={22} />Add photo</PhotoPick>}
+              {d.can.edit && !answered && <PhotoPick label="Add photo" onData={(u) => photo.mutate(u)} className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-[#b8b1a3] bg-[#faf8f4] text-[13px] font-semibold text-[#3b362f]"><Ico d={ICON.camera} s={22} />Add photo</PhotoPick>}
             </div>
-            {x.voiceSecs ? <div className="flex items-center gap-3 rounded-xl bg-[#f2efe8] p-3 text-[15px] font-semibold"><Ico d={ICON.mic} />Voice note · {Math.floor(x.voiceSecs / 60)}:{String(x.voiceSecs % 60).padStart(2, "0")}</div> : null}
+            {x.voiceSecs ? <div className="flex items-center gap-3 rounded-xl border border-line px-3.5 py-2 text-sm font-semibold"><span className="grid size-11 place-items-center rounded-full bg-[#17140f] text-[#faf8f4]"><Ico d={ICON.mic} /></span>Voice note · {Math.floor(x.voiceSecs / 60)}:{String(x.voiceSecs % 60).padStart(2, "0")}</div> : null}
             <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Reason shown to the customer</span><textarea className={FIELD_TEXTAREA} rows={3} value={reason} disabled={answered || !d.can.edit} onChange={(e) => setReason(e.target.value)} onBlur={() => reason !== (x.reason ?? "") && saveReason.mutate()} /><span className={HINT}>Short and honest. The customer reads this on WhatsApp.</span></label>
           </Section>
           <Section id="x-lines" title="New lines" aside={<span className="font-normal text-ink-2">{d.originalPaise !== undefined ? `Original estimate ${inr(d.originalPaise)} + ` : ""}{lines.length} new lines{money ? ` ${inr(extraTotal)} before GST` : ""}</span>}>
@@ -100,8 +100,8 @@ function Body({ id, d }: { id: string; d: J }) {
               {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
             </TableShell>
             {!answered && d.can.edit && (
-              <div className="flex flex-col gap-2.5 rounded-xl bg-[#f2efe8] p-3.5">
-                <span className="text-[15px] font-semibold">Add a line</span>
+              <div className="-mx-5 -mb-5 flex flex-col gap-2.5 rounded-b-2xl bg-[#faf8f4] px-5 py-3.5">
+                <span className="text-sm font-semibold">Add a line</span>
                 {can("stock.view") && <StockPicker onPick={(p) => add.mutate({ kind: "part", name: p.name, qty: 1, partId: p.id, gstRate: p.gstRate, ...(money ? { unitPaise: p.sellPaise } : {}) })} />}
                 <form className="grid grid-cols-2 gap-2 md:grid-cols-5" onSubmit={(e) => { e.preventDefault(); add.mutate({ kind: custom.kind, name: custom.name, qty: Number(custom.qty) || 1, ...(money && custom.price ? { unitPaise: toPaise(custom.price) ?? 0 } : {}) }); }}>
                   <select aria-label="Kind" className={FIELD_INPUT} value={custom.kind} onChange={(e) => setCustom({ ...custom, kind: e.target.value })}><option value="part">Part</option><option value="labour">Labour</option></select>
@@ -135,7 +135,7 @@ function Body({ id, d }: { id: string; d: J }) {
             <span className="text-sm text-ink-2">{x.openedAt ? `Opened the approval link at ${new Date(x.openedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : "Has not opened the link"}{waiting ? " · has not answered" : ""}</span>
             {manage && waiting && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(d.job.customer?.phone, `Reminder: please approve the extra work on your ${carName(d.job.vehicle)}: ${link}`)} onClick={() => remind.mutate()}><Ico d={ICON.send} />Send a reminder on WhatsApp</a>}
           </Section>
-          <div className="rounded-xl bg-[#f2efe8] p-3.5 text-sm text-ink-2">{!manage ? "You can report what you found, add photos, and ask for approval. Prices and the customer phone number stay with the counter." : "Extra work always needs a fresh yes from the customer. The job card shows it as blocked until then, and the approval is saved in the audit log."}</div>
+          <div className="rounded-2xl border border-line bg-white px-5 py-4 text-sm text-ink-2">{!manage ? "You can report what you found, add photos, and ask for approval. Prices and the customer phone number stay with the counter." : "Extra work always needs a fresh yes from the customer. The job card shows it as blocked until then, and the approval is saved in the audit log."}</div>
         </div>
       </div>
     </>

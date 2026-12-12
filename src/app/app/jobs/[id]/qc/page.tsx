@@ -35,23 +35,23 @@ function Body({ id, d }: { id: string; d: J }) {
   return (
     <>
       <StepHeader job={d.job} title="Quality check" active="qc" chip={top} sub={`${carName(d.job.vehicle)} · ${d.job.customer?.name} · Job J-${d.job.number}. Check everything before the car is called Ready.`} />
-      {failed && <div role="alert" className="flex items-center gap-3 rounded-xl border border-[#f0b7b0] bg-[#fde0dc] px-4 py-3 text-[#9b1c1c]"><Ico d={ICON.x} s={22} /><div className="flex flex-col"><b>One check failed. The car cannot be marked Ready.</b><span className="text-sm">Send it back to work with a note. The mechanic gets it on his phone.</span></div></div>}
+      {failed && <div role="alert" className="flex items-center gap-3.5 rounded-2xl border border-[#f0b8b0] bg-[#fde0dc] px-5 py-3.5 text-[#9b1c1c]"><Ico d={ICON.x} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">One check failed. The car cannot be marked Ready.</b><span className="text-sm">Send it back to work with a note. The mechanic gets it on his phone.</span></div></div>}
       {d.qc.sendBackNote && !failed && <div role="status" className="rounded-xl bg-[#fdf0c8] px-4 py-3 text-[15px] text-[#7a4b05]"><b>Sent back:</b> {d.qc.sendBackNote}</div>}
       <ErrorNote error={save.error ?? ready.error ?? submit.error ?? sendBack.error} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Section id="q-list" title="Checklist" aside={<span className="font-normal text-ink-2">{failed ? `${d.summary.passed} of ${d.summary.total} pass · ${d.summary.failed} failed` : `${d.summary.passed} of ${d.summary.total} pass`}</span>}>
-            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+            <ul className="-mx-5 -mb-5 m-0 flex list-none flex-col p-0">
               {items.map((c) => (
-                <li key={c.key} className="flex flex-col gap-2 rounded-xl border border-line p-3.5" style={{ background: c.result === "fail" ? "#fff5f3" : "#fff" }}>
+                <li key={c.key} className="flex flex-col gap-2.5 border-t border-[#f0ece4] px-5 py-3.5" style={{ background: c.result === "fail" ? "#fff5f3" : "#fff" }}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="flex flex-col"><span className="text-[15px] font-semibold">{c.name}</span><span className="text-sm text-ink-2">{c.help}</span></span>
                     <span role="group" aria-label={`${c.name} result`} className="flex gap-1.5">
-                      <button type="button" disabled={lock} aria-pressed={c.result === "pass"} onClick={() => setItem(c.key, "pass")} className="min-h-11 min-w-[72px] rounded-[10px] border-2 px-3 text-sm font-semibold" style={c.result === "pass" ? { background: "#d8f3e1", color: "#135c32", borderColor: "transparent" } : { background: "#fff", borderColor: "#d4cec2" }}>Pass</button>
-                      <button type="button" disabled={lock} aria-pressed={c.result === "fail"} onClick={() => { const note = window.prompt("What failed?", c.note) ?? ""; setItem(c.key, "fail", note); }} className="min-h-11 min-w-[72px] rounded-[10px] border-2 px-3 text-sm font-semibold" style={c.result === "fail" ? { background: "#fde0dc", color: "#9b1c1c", borderColor: "transparent" } : { background: "#fff", borderColor: "#d4cec2" }}>Fail</button>
+                      <button type="button" disabled={lock} aria-pressed={c.result === "pass"} onClick={() => setItem(c.key, "pass")} className="min-h-11 min-w-[72px] rounded-[10px] border px-3 text-sm font-semibold" style={c.result === "pass" ? { background: "#d8f3e1", color: "#135c32", borderColor: "#15803d" } : { background: "#fff", borderColor: "#d4cec2" }}>Pass</button>
+                      <button type="button" disabled={lock} aria-pressed={c.result === "fail"} onClick={() => { const note = window.prompt("What failed?", c.note) ?? ""; setItem(c.key, "fail", note); }} className="min-h-11 min-w-[72px] rounded-[10px] border px-3 text-sm font-semibold" style={c.result === "fail" ? { background: "#fde0dc", color: "#9b1c1c", borderColor: "#b42318" } : { background: "#fff", borderColor: "#d4cec2" }}>Fail</button>
                     </span>
                   </div>
-                  {c.result === "fail" && c.note && <span className="text-sm font-semibold text-[#9b1c1c]">{c.note}</span>}
+                  {c.result === "fail" && c.note && <span className="rounded-[10px] border border-[#f0b8b0] bg-white px-3 py-2 text-sm text-[#9b1c1c]">{c.note}</span>}
                 </li>
               ))}
             </ul>

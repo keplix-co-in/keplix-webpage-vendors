@@ -31,7 +31,7 @@ function Body({ id, d }: { id: string; d: J }) {
     <>
       <StepHeader job={d.job} title="Delivery" active="handover" chip={<Chip tone={closed ? "done" : "done"}>{closed ? "Delivered" : "Ready"}</Chip>}
         sub={`${carName(d.job.vehicle)} · ${cust?.name} · Job J-${d.job.number} · ${d.job.complaint}. Hand the car over, take the money, close the job.`} actions={!manage && <Chip tone="received">View only</Chip>} />
-      {closed && <div role="status" className="flex items-center gap-3 rounded-xl border border-[#a6dbb9] bg-[#e8f7ee] px-4 py-3 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col"><b>Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind ? "Next service reminder is set. " : ""}{review ? "The review request goes out on WhatsApp." : ""}</span></div></div>}
+      {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind ? "Next service reminder is set. " : ""}{review ? "The review request goes out on WhatsApp." : ""}</span></div></div>}
       <ErrorNote error={save.error ?? close.error} />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
@@ -46,22 +46,23 @@ function Body({ id, d }: { id: string; d: J }) {
           </Section>
           {m && (
             <Section id="h-money" title="2. Money collected today">
-              <div className="grid gap-3.5 md:grid-cols-3">
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))]">
                 <Money label="UPI (₹)" v={m.upiPaise} note={m.upiId ? `Straight to ${m.upiId}.` : "Confirmed UPI payments."} />
                 <Money label="Cash (₹)" v={m.cashPaise} note="Goes into the cash book for today." />
                 <Money label="Udhaar (₹)" v={m.udhaarPaise} note={`Added to the ledger of ${cust?.name}.`} />
               </div>
-              <div className="flex flex-wrap justify-between gap-2 rounded-xl bg-[#f2efe8] p-3 text-[15px]"><span>Collected {inr(m.collectedPaise)} + udhaar {inr(m.udhaarPaise)}</span><b>= {inr(m.collectedPaise + m.udhaarPaise)}{m.matches ? ", matches the bill" : `, bill is ${inr(b.totalPaise)}`}</b></div>
+              <div className="flex flex-wrap justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: m.matches ? "#e8f7ee" : "#fdf0c8" }}><span>Collected {inr(m.collectedPaise)} + udhaar {inr(m.udhaarPaise)}</span><b style={{ color: m.matches ? "#135c32" : "#7a4b05" }}>= {inr(m.collectedPaise + m.udhaarPaise)}{m.matches ? ", matches the bill" : `, bill is ${inr(b.totalPaise)}`}</b></div>
               {m.pendingPaise > 0 && <span className={HINT}>{inr(m.pendingPaise)} is still waiting to be confirmed on the Payments page.</span>}
               {m.owedBeforePaise > 0 && <div role="status" className="flex items-start gap-2 rounded-xl bg-[#fdf0c8] p-3 text-[15px] text-[#7a4b05]"><Ico d={ICON.clock} />{cust?.name} already owes {inr(m.owedBeforePaise)} ({m.owedBeforeDays} days). After today {inr(m.owedAfterPaise)}. Ask for the old udhaar first.</div>}
             </Section>
           )}
           <Section id="h-hand" title="3. Handing over">
             <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Old parts returned to the customer?</span>
-              <div role="radiogroup" aria-label="Old parts" className="flex flex-wrap gap-3">{[[true, "Yes, returned"], [false, "No, customer left them"]].map(([v, l]) => <label key={String(v)} className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-[15px]"><input type="radio" name="parts" checked={parts === v} disabled={!manage || closed} onChange={() => setParts(v as boolean)} />{l}</label>)}</div></div>
-            <div className="grid gap-3.5 md:grid-cols-2">
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Gate pass number</span><input className={FIELD_INPUT} value={gate} disabled={!manage || closed} onChange={(e) => setGate(e.target.value)} /><span className={HINT}>Guard checks this at the gate.</span></label>
+              <div role="radiogroup" aria-label="Old parts" className="flex flex-wrap gap-2.5">{[[true, "Yes, returned"], [false, "No, customer left them"]].map(([v, l]) => <label key={String(v)} className={`flex min-h-11 min-w-[120px] flex-1 items-center gap-2.5 rounded-xl border px-4 text-[15px] ${parts === v ? "border-[#17140f]" : "border-line"}`}><input type="radio" className="size-5" name="parts" checked={parts === v} disabled={!manage || closed} onChange={() => setParts(v as boolean)} />{l}</label>)}</div></div>
+            <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))]">
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Gate pass number</span><input className={`${FIELD_INPUT} font-mono`} value={gate} disabled={!manage || closed} onChange={(e) => setGate(e.target.value)} /><span className={HINT}>Guard checks this at the gate.</span></label>
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Delivered by</span><input className={FIELD_INPUT} value={by} disabled={!manage || closed} onChange={(e) => setBy(e.target.value)} /></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Delivered at</span><input className={FIELD_INPUT} readOnly disabled value={h.closedAt ? new Date(h.closedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Set when the job is closed"} /></label>
             </div>
           </Section>
         </div>
@@ -86,4 +87,4 @@ function Body({ id, d }: { id: string; d: J }) {
     </>
   );
 }
-const Money = ({ label, v, note }: { label: string; v: number; note: string }) => <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{label}</span><div className="flex min-h-11 items-center rounded-[10px] border border-line-strong bg-[#faf8f4] px-3 text-base font-semibold tabular-nums">{inr(v) || "₹0"}</div><span className={HINT}>{note}</span></div>;
+const Money = ({ label, v, note }: { label: string; v: number; note: string }) => <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{label}</span><div className="flex min-h-11 items-center justify-end rounded-[10px] border border-line-strong bg-white px-3 text-[15px] tabular-nums">{inr(v) || "₹0"}</div><span className={HINT}>{note}</span></div>;
