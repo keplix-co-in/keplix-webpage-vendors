@@ -1,4 +1,5 @@
 "use client";
+import { IFSC_RE, PHONE_RE, UPI_RE } from "./rules";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, api } from "@/lib/api";
@@ -12,9 +13,6 @@ import { SetupDoneBoard } from "./boards/SetupDone";
 import { DRAFT_KEY, type Draft } from "./SignupForm";
 import { OfflineGuard, msgOf, useForm } from "./kit";
 
-const UPI_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
-const IFSC_RE = /^[A-Za-z]{4}0[A-Za-z0-9]{6}$/;
-const PHONE_RE = /^(\+?91)?[6-9]\d{9}$/;
 const digits = (p: string) => p.replace(/[\s-]/g, "");
 
 const VEHICLES = [["car", "Cars", "Four-wheelers"], ["bike", "Bikes", "Two-wheelers"], ["both", "Both", "Cars and bikes"]] as const;

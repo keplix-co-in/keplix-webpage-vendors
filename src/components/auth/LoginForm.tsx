@@ -1,4 +1,5 @@
 "use client";
+import { MAX_FAILS, addFail, freshFails, type Fails } from "./rules";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setStaffToken, supabase } from "@/lib/session";
@@ -8,9 +9,6 @@ import { ErrLockedBoard } from "./boards/ErrLocked";
 import { OfflineGuard, Phone, msgOf, useForm } from "./kit";
 
 const KEY = "kx-login-fails";
-const MAX = 5; // wrong passwords before the 15-minute lock
-const LOCK_MS = 15 * 60_000;
-type Fails = { n: number; until: number };
 const read = (): Fails => { try { return JSON.parse(localStorage.getItem(KEY) ?? "") as Fails; } catch { return { n: 0, until: 0 }; } };
 
 /**
@@ -24,7 +22,7 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   // read the saved fail count once on the client (localStorage does not exist while rendering on the server)
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { const x = read(); setFails(x.until && x.until < Date.now() ? { n: 0, until: 0 } : x); }, []);
+  useEffect(() => { setFails(freshFails(read(), Date.now())); }, []);
 
   const locked = fails.until > 0; // expired locks are cleared when read
   async function submit() {
@@ -38,8 +36,7 @@ export function LoginForm() {
       const { error } = await c.auth.signInWithPassword({ email, password });
       if (error) {
         if (/invalid login/i.test(error.message)) {
-          const n = fails.n + 1;
-          const next = { n, until: n >= MAX ? Date.now() + LOCK_MS : 0 };
+          const next = addFail(fails, Date.now());
           localStorage.setItem(KEY, JSON.stringify(next)); setFails(next); set("pw", ""); set("epw", "");
           return;
         }
@@ -60,7 +57,7 @@ export function LoginForm() {
     return <OfflineGuard><Phone><ErrLockedBoard v={{ until }} /></Phone></OfflineGuard>;
   }
   if (fails.n >= 3) {
-    return <OfflineGuard><Phone><ErrWrongPasswordBoard v={{ f, on, busy, submit, err, triesLeft: MAX - fails.n }} /></Phone></OfflineGuard>;
+    return <OfflineGuard><Phone><ErrWrongPasswordBoard v={{ f, on, busy, submit, err, triesLeft: MAX_FAILS - fails.n }} /></Phone></OfflineGuard>;
   }
   const bad = fails.n > 0;
   return (

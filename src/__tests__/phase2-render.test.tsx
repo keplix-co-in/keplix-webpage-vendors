@@ -28,7 +28,7 @@ describe("cost-stripped responses (mechanic: no stock.costs)", () => {
     expect((await screen.findAllByText("Brake pad")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("₹1,200").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Buy/)).not.toBeInTheDocument();
-    expect(screen.getByText("Low")).toBeInTheDocument();
+    expect(screen.getAllByText("Low").length).toBeGreaterThan(0); // desktop table + phone list both render
     expect(screen.queryByText("New part")).not.toBeInTheDocument();
   });
   it("purchases and suppliers without amounts show a dash", async () => {

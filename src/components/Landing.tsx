@@ -25,5 +25,5 @@ export function Landing() {
     w: i === k ? "30px" : "10px", bg: i === k ? "#c2410c" : "#d4cec2",
     pick: () => { setPaused(true); setI(k); },
   }));
-  return <OfflineGuard><Phone><WelcomeBoard v={{ s0: i === 0, s1: i === 1, s2: i === 2, dots }} /></Phone></OfflineGuard>;
+  return <OfflineGuard><Phone bare><WelcomeBoard v={{ s0: i === 0, s1: i === 1, s2: i === 2, dots }} /></Phone></OfflineGuard>;
 }

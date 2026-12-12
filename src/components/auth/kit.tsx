@@ -35,8 +35,24 @@ export function OfflineGuard({ children }: { children: ReactNode }) {
 }
 
 /** Centres a phone-sized board on bigger screens. */
-export function Phone({ children }: { children: ReactNode }) {
-  return <div style={{ display: "flex", justifyContent: "center", background: "#faf8f4", minHeight: "100dvh" }}>{children}</div>;
+/* On wide screens (>=900px, see globals.css .kx-phone) a dark brand panel fills the left and the
+   board sits in a card on the right, so desktop is not one thin column. `bare` skips the panel
+   (the Welcome board already has its own two-panel desktop layout). */
+export function Phone({ children, bare }: { children: ReactNode; bare?: boolean }) {
+  if (bare) return <div style={{ display: "flex", justifyContent: "center", background: "#faf8f4", minHeight: "100dvh" }}>{children}</div>;
+  return (
+    <div className="kx-phone" style={{ display: "flex", justifyContent: "center", background: "#faf8f4", minHeight: "100dvh" }}>
+      <aside className="kx-phone-brand" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/keplix-logo-light.png" alt="" style={{ height: 40, width: "auto", alignSelf: "flex-start" }} />
+        <div>
+          <p className="kx-phone-brand-h">Run your garage from one screen.</p>
+          <p className="kx-phone-brand-p">Jobs, GST bills, UPI, stock and staff — all in KEPLIX.</p>
+        </div>
+      </aside>
+      <div className="kx-phone-board">{children}</div>
+    </div>
+  );
 }
 
 const BOX = {

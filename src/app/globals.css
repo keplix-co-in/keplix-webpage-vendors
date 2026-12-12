@@ -66,3 +66,31 @@ aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Welcome board (/) on wide screens: art fills the left, sign-in panel on the right.
+   The board is generated with inline styles for phone, so these overrides need !important. */
+@media (min-width: 900px) {
+  .kx-welcome { max-width: none !important; flex-direction: row !important; height: 100dvh; }
+  .kx-welcome-art { flex: 1 1 auto !important; height: 100dvh; }
+  .kx-welcome-sheet {
+    flex: 0 0 min(520px, 42vw) !important; margin-top: 0 !important; border-radius: 0 !important;
+    justify-content: center; padding: 48px clamp(40px, 5vw, 72px) !important; gap: 16px !important;
+  }
+  .kx-welcome-sheet h1 { font-size: 40px !important; }
+  .kx-welcome-sheet p { font-size: 18px !important; }
+}
+
+/* Auth/setup screens (kit Phone) on wide screens: brand panel left, board card right. */
+.kx-phone-brand { display: none; }
+@media (min-width: 900px) {
+  .kx-phone { align-items: stretch; }
+  .kx-phone-brand {
+    display: flex; flex-direction: column; justify-content: space-between; flex: 1 1 auto;
+    background: #16130e; color: #ede8df; padding: 48px clamp(40px, 5vw, 80px);
+    background-image: radial-gradient(circle at 85% 30%, #c2410c 0 180px, transparent 181px);
+  }
+  .kx-phone-brand-h { font-family: 'Bricolage Grotesque','Geist',sans-serif; font-size: 44px; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 12px; max-width: 14ch; }
+  .kx-phone-brand-p { font-size: 18px; color: #b3ab9e; margin: 0; max-width: 34ch; }
+  .kx-phone-board { flex: 0 0 min(560px, 46vw); display: flex; justify-content: center; align-items: center; overflow-y: auto; max-height: 100dvh; }
+  .kx-phone-board > * { min-height: auto !important; }
+}
