@@ -5,11 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiE, type Run } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
-import { FIELD_INPUT, NoAccess, Page, Plate, Segmented, TABLE_HEAD, TABLE_ROW, TableShell, Tile, TILE_GRID, TitleBlock, ALink } from "@/components/work";
+import { FIELD_INPUT, NoAccess, Page, Plate, Segmented, Tile, TILE_GRID, TitleBlock, ALink } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 
-const GRID = "grid-cols-[40px_80px_minmax(0,1.8fr)_minmax(0,1.3fr)_minmax(0,1fr)_120px_70px]";
+const GRID = "grid-cols-[30px_80px_minmax(0,1.5fr)_minmax(0,1.5fr)_110px_110px_80px]";
 const ST: Record<string, [string, string, string]> = { done: ["Done", "#d8f3e1", "#135c32"], on_the_way: ["On the way", "#dde8fd", "#1d3f99"], waiting: ["Waiting", "#fdf0c8", "#7a4b05"], scheduled: ["Scheduled", "#dde8fd", "#1d3f99"], cancelled: ["Cancelled", "#efece5", "#4a443b"] };
 const addDay = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -18,8 +18,8 @@ function RunRow({ r, drivers, canEdit, price, onChange }: { r: Run; drivers: { i
   const st = ST[r.status] ?? ST.scheduled!;
   const sel = "h-9 max-w-full rounded-lg border border-transparent bg-transparent px-1 text-sm hover:border-line-strong";
   return (
-    <div role="row" className={`${TABLE_ROW} ${GRID} text-[15px]`}>
-      <span role="cell"><span className="grid size-6 place-items-center rounded-full bg-ink text-xs font-bold text-paper">{r.n}</span></span>
+    <div role="row" className={`grid items-center gap-3 border-t border-[#f0ece4] px-1 py-3 text-[15px] ${GRID}`}>
+      <span role="cell"><span className="grid size-[26px] place-items-center rounded-full bg-ink text-[13px] font-[650] text-white">{r.n}</span></span>
       <span role="cell"><span className="inline-block rounded-full px-2.5 py-[3px] text-xs font-[650]" style={r.kind === "pickup" ? { background: "#efece5", color: "#4a443b" } : { background: "#dde8fd", color: "#1d3f99" }}>{r.kind === "pickup" ? "Pickup" : "Drop"}</span></span>
       <span role="cell" className="flex min-w-0 flex-col"><span className="font-semibold">{r.customer?.name}</span><span className="text-[13px] text-ink-2">{r.address}</span>{r.customer?.phone && <span className="text-[13px] text-muted"><Phone value={r.customer.phone} /></span>}</span>
       <span role="cell" className="flex flex-col gap-1">{r.vehicle && <span><Plate plate={r.vehicle.plate} size="sm" /></span>}<span className="text-[13px] text-ink-2">{r.from} to {r.to}</span></span>
@@ -85,15 +85,15 @@ export default function Pickup() {
         <Segmented label="Day" value={day === today ? "today" : "tomorrow"} onChange={(v) => setDay(v === "today" ? today : addDay(today, 1))} options={[{ value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" }]} />
         {!d.dbReady && <p role="status" className="m-0 text-sm text-ink-2">Pickup runs will show here once the latest database update is applied.</p>}
         <div className="flex flex-wrap items-start gap-5">
-          <section aria-labelledby="runs-h" className="flex min-w-0 flex-[999_1_620px] flex-col gap-3">
+          <section aria-labelledby="runs-h" className="flex min-w-0 flex-[999_1_620px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
             <h2 id="runs-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Runs</h2>
-            <TableShell label="Pickup and drop runs" minW={860}>
-              <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">No</span><span role="columnheader">Type</span><span role="columnheader">Customer and address</span><span role="columnheader">Vehicle and window</span><span role="columnheader">Driver</span><span role="columnheader">Status</span><span role="columnheader">Fee</span></div>
+            <div role="table" aria-label="Pickup and drop runs" className="flex flex-col overflow-x-auto"><div style={{ minWidth: 820 }}>
+              <div role="row" className={`grid gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2 ${GRID}`}><span role="columnheader">No</span><span role="columnheader">Type</span><span role="columnheader">Customer and address</span><span role="columnheader">Vehicle and window</span><span role="columnheader">Driver</span><span role="columnheader">Status</span><span role="columnheader">Fee</span></div>
               {d.runs.map((r) => <RunRow key={r.id} r={r} drivers={d.drivers} canEdit price={price} onChange={refresh} />)}
               {d.runs.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">No pickups or drops {word}. Book one from <Link href="/app/appointments/new" className="font-semibold">New appointment</Link>.</div>}
-            </TableShell>
+            </div></div>
           </section>
-          <section aria-labelledby="map-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
+          <section aria-labelledby="map-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
             <h2 id="map-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Route map</h2>
             <div role="img" aria-label="Drawn route sketch showing the garage and the stops" className="relative h-[300px] overflow-hidden rounded-xl border border-line bg-[#f2efe8]">
               <svg width="100%" height="300" viewBox="0 0 340 300" preserveAspectRatio="none" aria-hidden><path d="M0 220 L340 160 M0 90 L340 120 M80 0 L110 300 M230 0 L200 300" stroke="#d4cec2" strokeWidth="9" fill="none" /><path d="M60 250 L110 205 L170 150 L230 110 L290 60" className="stroke-accent" strokeWidth="3" strokeDasharray="7 6" fill="none" /></svg>

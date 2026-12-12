@@ -25,7 +25,7 @@ function Num({ id, label, note, value, min, onSave, disabled }: { id: string; la
 }
 function Time({ label, value, onSave, disabled }: { label: string; value: string; onSave: (t: string) => void; disabled: boolean }) {
   const [v, setV] = useState(value);
-  return <input aria-label={label} type="time" disabled={disabled} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v && v !== value && onSave(v)} className="h-10 w-28 rounded-[10px] border border-line-strong bg-white px-2 text-[15px] disabled:opacity-60" />;
+  return <input aria-label={label} type="time" disabled={disabled} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v && v !== value && onSave(v)} className="h-11 w-full box-border rounded-[10px] border border-line-strong bg-white px-3 text-[15px] disabled:opacity-60" />;
 }
 
 export default function BookingSettingsPage() {
@@ -51,10 +51,10 @@ export default function BookingSettingsPage() {
       </TitleBlock>
       {!canEdit && <div className="rounded-xl bg-[#f2efe8] px-4 py-3 text-sm font-semibold text-ink-2">View only. Only the Owner can change online booking.</div>}
       <ErrorNote error={save.error} />
-      <div className="flex flex-wrap items-start gap-6">
+      <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Card id="b1" title="Booking link">
-            <div className="flex items-center justify-between gap-3"><span className="flex flex-col text-[15px] font-semibold">Accept online bookings<span className="text-[13px] font-normal text-muted">{s.enabled ? "Link is live. Customers can pick from the services below." : "Link shows \"Booking is closed. Please call the garage.\""}</span></span><Toggle on={s.enabled} disabled={!canEdit} onChange={(v) => set({ enabled: v })} label="Accept online bookings" /></div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line-soft bg-paper p-3"><span className="flex flex-col text-sm font-semibold">Accept online bookings<span className="text-[13px] font-normal text-muted">{s.enabled ? "Link is live. Customers can pick from the services below." : "Link shows \"Booking is closed. Please call the garage.\""}</span></span><Toggle on={s.enabled} disabled={!canEdit} onChange={(v) => set({ enabled: v })} label="Accept online bookings" /></div>
             <div className={`flex flex-wrap items-center gap-5 ${s.enabled ? "" : "opacity-45"}`}>
               <div role="img" aria-label="QR code for the booking link" className="size-[132px] flex-none rounded-xl border border-line bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg }} />
               <div className="flex min-w-[240px] flex-1 flex-col gap-1.5"><label htmlFor="b-link" className="text-[13px] font-semibold text-ink-2">Your link</label><input id="b-link" readOnly value={link} className={FIELD_INPUT} /><span className={hint}>The customer booking page opens at this address when it goes live.</span>
@@ -64,35 +64,37 @@ export default function BookingSettingsPage() {
           <div className={`flex flex-col gap-5 ${s.enabled ? "" : "opacity-45"}`}>
             <Card id="b2" title="What customers can book">
               <div role="table" aria-label="Bookable services" className="flex flex-col">
-                <div role="row" className="grid grid-cols-[minmax(0,2fr)_90px_70px] gap-3 bg-[#f2efe8] px-3 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">Service</span><span role="columnheader">Time</span><span role="columnheader">Online</span></div>
+                <div role="row" className="grid grid-cols-[minmax(0,1.6fr)_90px_90px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">Service</span><span role="columnheader">Time</span><span role="columnheader">Online</span></div>
                 {s.services.map((x, i) => (
-                  <div key={x.name} role="row" className="grid grid-cols-[minmax(0,2fr)_90px_70px] items-center gap-3 border-t border-[#f0ece4] px-3 py-2.5 text-[15px]"><span role="cell">{x.name}</span><span role="cell" className="text-ink-2">{x.time}</span><span role="cell"><Toggle on={x.online} disabled={dis} onChange={(v) => set({ services: s.services.map((y, j) => (j === i ? { ...y, online: v } : y)) })} label={`Allow online booking for ${x.name}`} /></span></div>
+                  <div key={x.name} role="row" className="grid grid-cols-[minmax(0,1.6fr)_90px_90px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]"><span role="cell" className="font-semibold">{x.name}</span><span role="cell" className="text-ink-2">{x.time}</span><span role="cell"><Toggle on={x.online} disabled={dis} onChange={(v) => set({ services: s.services.map((y, j) => (j === i ? { ...y, online: v } : y)) })} label={`Allow online booking for ${x.name}`} /></span></div>
                 ))}
               </div>
               <p className="m-0 text-[13px] text-muted">Services come from the Catalogue. Repairs that need a diagnosis stay walk-in only.</p>
             </Card>
             <Card id="b3" title="Slots and capacity">
-              <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))]">
+              <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]">
                 <div className="flex flex-col gap-1.5"><label htmlFor="b-len" className="text-[13px] font-semibold text-ink-2">Slot length</label>
                   <select id="b-len" disabled={dis} value={s.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })} className={FIELD_INPUT}>{[[30, "30 minutes"], [60, "1 hour"], [90, "90 minutes"], [120, "2 hours"]].map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select><span className={hint}>Time a car is expected to take the bay.</span></div>
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note={`Matches your ${s.carsPerSlot} working bays.`} value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-adv" label="Book up to" note="Days ahead a customer can pick a slot." value={s.advanceDays} min={1} disabled={dis} onSave={(n) => set({ advanceDays: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-min" label="Shortest notice" note="Hours before the slot. Stops last-minute bookings." value={s.noticeHours} min={0} disabled={dis} onSave={(n) => set({ noticeHours: n })} />
               </div>
-              <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0"><legend className="mb-1 text-[13px] font-semibold text-ink-2">When a booking comes in</legend>
+              <fieldset className="m-0 flex flex-col gap-2 border-0 p-0"><legend className="pb-1.5 text-[13px] font-semibold text-ink-2">When a booking comes in</legend>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-2.5">
                 {[[true, "Confirm automatically", "Slot is held and WhatsApp confirmation goes out at once."], [false, "I confirm each one", "You get a notification and press Confirm."]].map(([v, t, n]) => (
-                  <label key={String(v)} className="flex items-start gap-2.5 text-[15px]"><input type="radio" name="b-auto" disabled={dis} checked={s.autoConfirm === v} onChange={() => set({ autoConfirm: v as boolean })} className="mt-1" /><span><strong>{t as string}</strong><br /><span className="text-sm text-ink-2">{n as string}</span></span></label>
+                  <label key={String(v)} className={`flex items-start gap-2.5 rounded-xl p-3 text-sm ${s.autoConfirm === v ? "border-2 border-accent bg-[#fff0e6]" : "border border-line-strong"}`}><input type="radio" name="b-auto" disabled={dis} checked={s.autoConfirm === v} onChange={() => set({ autoConfirm: v as boolean })} /><span><strong>{t as string}</strong><br />{n as string}</span></label>
                 ))}
+                </div>
               </fieldset>
             </Card>
             <Card id="b4" title="Working hours">
-              <div className="flex flex-col">
+              <div className="flex max-w-[520px] flex-col gap-2.5">
                 {DAYS.map((d, i) => { const h = s.hours[i]; const upd = (v: { open: string; close: string } | null) => set({ hours: s.hours.map((x, j) => (j === i ? v : x)) }); return (
-                  <div key={d} className="flex flex-wrap items-center gap-3 border-t border-[#f0ece4] py-2 first:border-t-0">
-                    <span className="w-12 text-[15px] font-semibold">{d}</span>
-                    <Time key={`${h?.open}-${h?.close}`} label={`${d} opens`} disabled={dis || !h} value={h?.open ?? ""} onSave={(t) => upd({ open: t, close: h!.close })} />
-                    <Time key={`${h?.open}-${h?.close}`} label={`${d} closes`} disabled={dis || !h} value={h?.close ?? ""} onSave={(t) => upd({ open: h!.open, close: t })} />
-                    <button type="button" disabled={dis} onClick={() => upd(h ? null : { open: "09:00", close: "19:00" })} className={`rounded-full px-2.5 py-[3px] text-xs font-[650] disabled:opacity-60 ${h ? "bg-[#d8f3e1] text-[#135c32]" : "bg-[#efece5] text-[#4a443b]"}`}>{h ? "Open" : "Closed"}</button>
+                  <div key={d} className="grid grid-cols-[56px_1fr_1fr_70px] items-center gap-2.5">
+                    <span className="text-sm font-[650]">{d}</span>
+                    <Time key={`o${h?.open}-${h?.close}`} label={`${d} opens`} disabled={dis || !h} value={h?.open ?? ""} onSave={(t) => upd({ open: t, close: h!.close })} />
+                    <Time key={`c${h?.open}-${h?.close}`} label={`${d} closes`} disabled={dis || !h} value={h?.close ?? ""} onSave={(t) => upd({ open: h!.open, close: t })} />
+                    <span><button type="button" disabled={dis} onClick={() => upd(h ? null : { open: "09:00", close: "19:00" })} className={`rounded-full px-2.5 py-[3px] text-xs font-[650] disabled:opacity-60 ${h ? "bg-[#d8f3e1] text-[#135c32]" : "bg-[#efece5] text-[#4a443b]"}`}>{h ? "Open" : "Closed"}</button></span>
                   </div>
                 ); })}
               </div>
@@ -115,18 +117,19 @@ export default function BookingSettingsPage() {
         </div>
         <aside aria-labelledby="pv-h" className="sticky top-4 flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
           <h2 id="pv-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">What the customer sees</h2>
-          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-paper p-4">
-            <div className="flex items-center gap-2.5"><span aria-hidden className="grid size-9 place-items-center rounded-lg bg-accent text-sm font-bold text-white">{garage.name.slice(0, 1)}</span><span className="flex flex-col"><span className="text-[15px] font-semibold">{garage.name}</span><span className="text-xs text-muted">{garage.city}</span></span></div>
-            {true ? (
-              <div className={`flex flex-col gap-2 ${s.enabled ? "" : "opacity-45"}`}><span className="text-sm font-semibold">Book a service</span><span className="text-xs text-ink-2">1. Pick a service</span>
-                <div className="flex flex-wrap gap-1.5">{s.services.filter((x) => x.online).slice(0, 3).map((x) => <span key={x.name} className="rounded-lg border border-line-strong bg-white px-2 py-1 text-xs font-semibold">{x.name}</span>)}</div>
-                <span className="text-xs text-ink-2">2. Pick a day and time</span>
-                <div className="flex flex-wrap gap-1.5">{["09:00", "10:30", "12:00"].map((t) => <span key={t} className="rounded-lg border border-line-strong bg-white px-2 py-1 text-xs font-semibold">{t}</span>)}</div>
-                <span className="mt-1 rounded-lg bg-accent px-3 py-2 text-center text-sm font-semibold text-white">Continue</span></div>
-            ) : null}
-            {!s.enabled && <span className="text-sm text-ink-2">Booking is closed. Please call the garage.</span>}
+          <div className={`flex w-full max-w-[300px] flex-col self-center overflow-hidden rounded-[20px] border border-line-strong bg-paper`}>
+            <div className="flex items-center gap-2.5 bg-[#16130e] px-4 py-3.5 text-[#ede8df]"><span aria-hidden className="grid size-[34px] place-items-center rounded-[9px] bg-accent font-heading font-bold text-white">{garage.name.slice(0, 1)}</span><span className="flex flex-col"><span className="text-[15px] font-[650]">{garage.name}</span><span className="text-xs text-[#b3ab9e]">{garage.city}</span></span></div>
+            <div className="flex flex-col gap-2.5 px-4 py-3.5">
+              {s.enabled ? (<>
+                <span className="text-base font-[650]">Book a service</span><span className="text-[13px] text-ink-2">1. Pick a service</span>
+                <div className="flex flex-wrap gap-1.5">{s.services.filter((x) => x.online).slice(0, 3).map((x, i) => <span key={x.name} className={`rounded-full px-2.5 py-1.5 text-[13px] ${i === 0 ? "border border-accent bg-[#fff0e6] font-semibold text-[#9a3412]" : "border border-line-strong bg-white"}`}>{x.name}</span>)}</div>
+                <span className="text-[13px] text-ink-2">2. Pick a day and time</span>
+                <div className="grid grid-cols-3 gap-1.5">{["09:00", "10:30", "12:00"].map((t, i) => <span key={t} className={`rounded-[10px] px-1 py-2 text-center text-[13px] ${i === 1 ? "border-2 border-accent bg-[#fff0e6] font-semibold" : "border border-line-strong bg-white"}`}>{t}</span>)}</div>
+                <span className="flex min-h-11 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white">Continue</span>
+              </>) : <span className="text-sm text-ink-2">Booking is closed. Please call the garage.</span>}
+            </div>
           </div>
-          <a href={`/book/${garage.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold">Open the full customer page</a>
+          <a href={`/book/${garage.slug}`} target="_blank" rel="noreferrer" className="self-center text-sm font-semibold">Open the full customer page</a>
         </aside>
       </div>
       <p className="m-0 text-[13px] text-muted">Owner edits everything here. Manager can read it. Mechanics and Accountants do not open this page. Every change is written to the audit log.</p>
