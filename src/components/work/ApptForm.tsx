@@ -27,7 +27,7 @@ export function ApptForm({ date, onDone, idp = "ap" }: { date: string; onDone: (
   const veh = cust?.vehicles?.find((v) => plate.trim() && norm(v.plate) === norm(plate));
   const slot = slots.data?.slots.find((s) => s.time === f.slot);
   const add = useMutation({
-    mutationFn: () => apiE.bookAppointment({ customerId: f.customerId, ...(veh ? { vehicleId: veh.id } : {}), serviceNote: plate.trim() && !veh ? `${f.note} (vehicle ${plate.trim().toUpperCase()})` : f.note, startsAt: istLocalToIso(`${f.day}T${f.slot}`), sendWhatsapp: f.wa }),
+    mutationFn: () => apiE.bookAppointment({ customerId: f.customerId, ...(veh ? { vehicleId: veh.id } : plate.trim() ? { plate: plate.trim() } : {}), serviceNote: f.note, startsAt: istLocalToIso(`${f.day}T${f.slot}`), sendWhatsapp: f.wa }),
     onSuccess: () => { setDone(`${new Date(`${f.day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, ${f.slot}`); setF({ ...f, customerId: "", vehicleId: "", note: "" }); setPlate(""); setCq(""); onDone(); },
   });
   return (
