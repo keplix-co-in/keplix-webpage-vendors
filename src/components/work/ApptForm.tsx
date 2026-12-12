@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { apiE } from "@/lib/groupE";
@@ -17,14 +18,17 @@ export const waLink = (phone: string | null | undefined, text: string) => {
 export function ApptForm({ date, onDone, idp = "ap" }: { date: string; onDone: () => void; idp?: string }) {
   const [cq, setCq] = useState("");
   const [f, setF] = useState({ customerId: "", vehicleId: "", note: "", day: date, slot: "", wa: true });
+  const [plate, setPlate] = useState("");
   const [done, setDone] = useState<string | null>(null);
   const customers = useQuery({ queryKey: ["customers", cq], queryFn: () => api.customers(cq || undefined), enabled: cq.trim().length >= 2 });
   const slots = useQuery({ queryKey: ["slots", f.day], queryFn: () => apiE.slots(f.day) });
   const cust = customers.data?.find((c) => c.id === f.customerId);
+  const norm = (x: string) => x.replace(/\s+/g, "").toUpperCase();
+  const veh = cust?.vehicles?.find((v) => plate.trim() && norm(v.plate) === norm(plate));
   const slot = slots.data?.slots.find((s) => s.time === f.slot);
   const add = useMutation({
-    mutationFn: () => apiE.bookAppointment({ customerId: f.customerId, ...(f.vehicleId ? { vehicleId: f.vehicleId } : {}), serviceNote: f.note, startsAt: istLocalToIso(`${f.day}T${f.slot}`), sendWhatsapp: f.wa }),
-    onSuccess: () => { setDone(`${new Date(`${f.day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, ${f.slot}`); setF({ ...f, customerId: "", vehicleId: "", note: "" }); setCq(""); onDone(); },
+    mutationFn: () => apiE.bookAppointment({ customerId: f.customerId, ...(veh ? { vehicleId: veh.id } : {}), serviceNote: plate.trim() && !veh ? `${f.note} (vehicle ${plate.trim().toUpperCase()})` : f.note, startsAt: istLocalToIso(`${f.day}T${f.slot}`), sendWhatsapp: f.wa }),
+    onSuccess: () => { setDone(`${new Date(`${f.day}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, ${f.slot}`); setF({ ...f, customerId: "", vehicleId: "", note: "" }); setPlate(""); setCq(""); onDone(); },
   });
   return (
     <form className="flex flex-col gap-3.5" aria-label="New appointment form" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
@@ -34,10 +38,10 @@ export function ApptForm({ date, onDone, idp = "ap" }: { date: string; onDone: (
           <option value="">Choose…</option>{customers.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
-      <LField id={`${idp}-v`} label="Vehicle">
-        <select id={`${idp}-v`} value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })} className={FIELD_INPUT}>
-          <option value="">{cust ? "Decide on arrival" : "Pick a customer first"}</option>{cust?.vehicles?.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}
-        </select>
+      <LField id={`${idp}-v`} label="Vehicle" hint={cust ? undefined : "Pick a customer first, or leave it and decide on arrival."}>
+        <input id={`${idp}-v`} type="text" list={`${idp}-plates`} value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="Plate, for example HR 26 EB 1092" autoComplete="off" className={FIELD_INPUT} />
+        <datalist id={`${idp}-plates`}>{cust?.vehicles?.map((v) => <option key={v.id} value={v.plate} />)}</datalist>
+        {cust && <Link href={`/app/customers/${cust.id}`} className="text-[13px] font-semibold">Add a vehicle to this customer</Link>}
       </LField>
       <LField id={`${idp}-s`} label="Service" hint="Pick up and drop is booked as a slot with a driver."><input id={`${idp}-s`} required value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Periodic service, brakes, AC check" className={FIELD_INPUT} /></LField>
       <div className="grid grid-cols-2 gap-2.5">

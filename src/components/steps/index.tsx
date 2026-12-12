@@ -12,21 +12,25 @@ export function JobSteps({ jobId, active }: { jobId: string; active?: string }) 
   const list: { key: string; state: string; current: boolean }[] = q.data?.steps ?? Object.keys(STEP_LABELS).map((key) => ({ key, state: "todo", current: false }));
   const billId = q.data?.flags?.billId as string | null | undefined;
   return (
-    <ol aria-label="Job progress" className="m-0 grid list-none grid-cols-3 gap-1.5 p-0 md:grid-cols-9">
-      {list.map((s) => {
-        const bar = s.state === "done" ? "#17140f" : s.state === "blocked" ? "#b42318" : s.current || s.key === active ? "#c2410c" : s.state === "skipped" ? "#d4cec2" : "#e6e1d7";
-        const href = s.key === "bill" && billId ? `/app/bills/${billId}` : STEP_ROUTES[s.key]!(jobId);
-        const on = s.key === active || s.current;
-        return (
-          <li key={s.key} className="flex flex-col gap-1.5" aria-current={on ? "step" : undefined}>
-            <span className="h-1.5 rounded-full" style={{ background: bar }} />
-            <Link href={href} className={`text-[13px] no-underline ${s.state === "todo" && !on ? "text-muted" : "text-ink"} ${on ? "font-bold" : "font-medium"}`}>
-              {STEP_LABELS[s.key]}{s.state === "blocked" ? " (paused)" : ""}
-            </Link>
-          </li>
-        );
-      })}
-    </ol>
+    <nav aria-label="Job steps" className="w-full overflow-x-auto rounded-xl border border-line bg-white px-4 py-2.5">
+      <ol className="m-0 flex min-w-max list-none items-center gap-1.5 p-0">
+        <li className="pr-2 text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Job steps</li>
+        {list.map((s, i) => {
+          const on = s.key === active || (!active && s.current);
+          const done = s.state === "done";
+          const href = s.key === "bill" && billId ? `/app/bills/${billId}` : STEP_ROUTES[s.key]!(jobId);
+          return (
+            <li key={s.key} className="flex items-center gap-1.5">
+              <Link href={href} aria-current={on ? "step" : undefined} className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-[13px] no-underline ${on ? "border-[#c2410c] bg-[#c2410c] font-[650] text-white" : "border-line-strong bg-white font-medium text-ink"}`}>
+                <span className="grid size-5 place-items-center rounded-full text-[11px] font-bold" style={{ background: on ? "#fff" : done ? "#d8f3e1" : s.state === "blocked" ? "#fde0dc" : "#efece5", color: on ? "#c2410c" : done ? "#135c32" : s.state === "blocked" ? "#9b1c1c" : "#4a443b" }}>{i + 1}</span>
+                {STEP_LABELS[s.key]}{s.state === "blocked" ? " (paused)" : ""}
+              </Link>
+              {i < list.length - 1 && <span aria-hidden className="text-[#b3ab9e]">›</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 

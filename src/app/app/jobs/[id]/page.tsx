@@ -189,6 +189,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               </>}
               <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(sd?.tax?.regular ? sd.tax.totalPaise : j.estimatePaise ?? sum("labour") + sum("part"))}</span></div>
               <span className="text-[13px] leading-[1.45] text-muted">{sd?.tax?.regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.{sd?.tax?.regular ? "" : " Tax is added when the bill is made."}</span>
+              {sd?.discountLimit && <span className="rounded-lg bg-[#fdf0c8] px-2.5 py-1.5 text-[13px] font-semibold text-[#7a4b05]">Your discount limit is {sd.discountLimit.pct}%{sd.discountLimit.capPaise != null ? ` (up to ${formatPaise(sd.discountLimit.capPaise)} on this bill)` : ""}. More needs the owner.</span>}
             </section>
           )}
           <Section id="act-h" title="Actions" className="gap-2.5">

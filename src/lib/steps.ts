@@ -67,7 +67,7 @@ export const STEP_ROUTES: Record<string, (id: string) => string> = {
   qc: (id) => `/app/jobs/${id}/qc`, handover: (id) => `/app/jobs/${id}/handover`, bill: (id) => `/app/jobs/${id}`,
 };
 export const STEP_LABELS: Record<string, string> = {
-  new: "New job", checkin: "Check-in", health: "Health check", estimate: "Estimate", work: "Work", extra: "Extra work", qc: "QC", handover: "Handover", bill: "Bill",
+  new: "New job", checkin: "Check-in", health: "Health check", estimate: "Estimate", work: "Work (job card)", extra: "Extra work", qc: "Quality check", handover: "Handover", bill: "Bill",
 };
 export const inr = (paise: number | null | undefined) => (paise == null ? "" : "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 export const toPaise = (s: string) => { const n = Number(s.replace(/[₹,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };

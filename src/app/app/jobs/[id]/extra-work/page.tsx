@@ -67,7 +67,8 @@ function Body({ id, d }: { id: string; d: J }) {
         actions={<>
           {d.can.call && d.job.customer?.phone && !/x/i.test(d.job.customer.phone) && <a className={btnClass("secondary")} href={`tel:${d.job.customer.phone}`}><Ico d={ICON.clock} />Call customer</a>}
           {manage && !answered && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={waLink(d.job.customer?.phone, `Extra work found on your ${carName(d.job.vehicle)}: ${x.title}. Please approve: ${link}`)} onClick={() => (waiting ? remind.mutate() : send.mutate())}><Ico d={ICON.send} />{waiting ? "Send approval again" : "Send approval on WhatsApp"}</a>}
-          {!manage && x.status === "draft" && <Btn onClick={() => send.mutate()} disabled={send.isPending}>Ask for approval</Btn>}
+          {manage && ok && <a className={btnClass("primary")} href={`/app/jobs/${d.job.id}`}><Ico d={ICON.check} />Resume work</a>}
+          {!manage && x.status === "draft" && <Btn onClick={() => send.mutate()} disabled={send.isPending}>Ask {d.askName ?? "the counter"} to send for approval</Btn>}
         </>} />
       {ban && <div role="status" className="flex flex-col gap-0.5 rounded-xl border px-4 py-3" style={{ background: ban.bg, borderColor: ban.bd, color: ban.fg }}><b>{ban.t}</b><span className="text-sm">{ban.s}</span></div>}
       <ErrorNote error={err} />
