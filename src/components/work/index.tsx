@@ -74,7 +74,7 @@ export function Btn({ kind = "primary", className = "", ...p }: React.ButtonHTML
 /** Section card: white, 1px #e6e1d7, radius 16, pad 18; 17px/650 heading with optional right-hand action. */
 export function Section({ id, title, aside, children, className = "" }: { id: string; title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section aria-labelledby={id} className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-white p-[18px] ${className}`}>
+    <section aria-labelledby={id} className={`flex min-w-0 flex-col gap-3.5 rounded-2xl border border-line bg-white p-5 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={id} className="m-0 font-sans text-[17px] font-[650] tracking-normal">{title}</h2>
         {aside && <span className="text-sm font-semibold">{aside}</span>}
@@ -167,8 +167,8 @@ export function FormSection({ title, hint, children, className = "" }: { title: 
   );
 }
 export const FIELD_LABEL = "text-[13px] font-semibold text-ink-2";
-export const FIELD_INPUT = "h-11 w-full box-border rounded-[10px] border border-line-strong bg-white px-3 text-base text-ink";
-export const FIELD_TEXTAREA = "w-full box-border resize-y rounded-[10px] border border-line-strong bg-white px-3 py-2.5 text-base text-ink";
+export const FIELD_INPUT = "h-11 w-full box-border rounded-[10px] border border-line-strong bg-white px-3 text-[15px] text-ink";
+export const FIELD_TEXTAREA = "w-full box-border resize-y rounded-[10px] border border-line-strong bg-white px-3 py-2.5 text-[15px] leading-normal text-ink";
 export const HINT = "text-[13px] text-muted";
 export function LField({ id, label, hint, children }: { id: string; label: string; hint?: string; children: ReactNode }) {
   return <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor={id} className={FIELD_LABEL}>{label}</label>{children}{hint && <span className={HINT}>{hint}</span>}</div>;

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Chip, Plate, carName, jobNo } from "@/components/work";
@@ -11,8 +12,11 @@ export function JobSteps({ jobId, active }: { jobId: string; active?: string }) 
   const q = useQuery({ queryKey: ["job-steps", jobId], queryFn: () => steps.steps(jobId) });
   const list: { key: string; state: string; current: boolean }[] = q.data?.steps ?? Object.keys(STEP_LABELS).map((key) => ({ key, state: "todo", current: false }));
   const billId = q.data?.flags?.billId as string | null | undefined;
-  return (
-    <nav aria-label="Job steps" className="w-full overflow-x-auto rounded-xl border border-line bg-white px-4 py-2.5">
+  // Board JobSteps: a full-width strip between the top bar and the page, so it renders into the shell's slot.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById("step-slot")); }, []);
+  const bar = (
+    <nav aria-label="Job steps" className="w-full overflow-x-auto border-b border-line bg-white px-4 py-2.5 md:px-8">
       <ol className="m-0 flex min-w-max list-none items-center gap-1.5 p-0">
         <li className="pr-2 text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Job steps</li>
         {list.map((s, i) => {
@@ -32,17 +36,18 @@ export function JobSteps({ jobId, active }: { jobId: string; active?: string }) 
       </ol>
     </nav>
   );
+  return slot ? createPortal(bar, slot) : bar;
 }
 
 /** Common header of every job-step page: back link, plate, title, chip, subtitle, actions, then the 9-step bar. */
-export function StepHeader({ job, title, chip, active, sub, actions }: { job: J; title: string; chip?: ReactNode; active: string; sub?: ReactNode; actions?: ReactNode }) {
+export function StepHeader({ job, title, chip, active, sub, actions, noPlate }: { noPlate?: boolean; job: J; title: string; chip?: ReactNode; active: string; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <Link href={`/app/jobs/${job.id}`} className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Job {jobNo(job.number)}</Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3.5">
-            <Plate plate={job.vehicle?.plate} />
+            {!noPlate && <Plate plate={job.vehicle?.plate} />}
             <h1 className="m-0 font-heading text-[28px] font-bold tracking-[-0.025em]">{title}</h1>
             {chip}
           </div>
