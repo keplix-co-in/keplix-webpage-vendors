@@ -7,18 +7,17 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { fmtDate, monthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote, Loading, Money } from "@/components/ui";
-import { ALink, Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, FOOT_NOTE, LField, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
+import { CashBookSection } from "@/components/finance/CashBookSection";
+import { Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, FOOT_NOTE, LField, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 
-const PAST = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]";
 const row = "flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]";
 
 export default function Cash() {
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can(["cash.close", "expenses.view"]);
-  const [date, setDate] = useState(todayIST()); const [month, setMonth] = useState(monthIST());
+  const [date, setDate] = useState(todayIST());
   const [counted, setCounted] = useState(""); const [note, setNote] = useState(""); const [bank, setBank] = useState("");
   const day = useQuery({ queryKey: ["cash", "day", date], queryFn: () => api.cashDay(date), enabled: allowed });
-  const book = useQuery({ queryKey: ["cash", "book", month], queryFn: () => api.cashBook(month), enabled: allowed });
   const dbQ = useQuery({ queryKey: ["daybook", date], queryFn: () => api.daybook(date), enabled: allowed && can(["expenses.view", "cash.close", "reports.view"]) });
   const expQ = useQuery({ queryKey: ["expenses", date, date], queryFn: () => api.expenses({ from: date, to: date }), enabled: can("expenses.view") });
   const close = useMutation({ mutationFn: () => api.closeCash({ date, countedPaise: rupeesToPaise(counted) ?? 0, ...(note ? { note } : {}) }), onSuccess: () => { setCounted(""); setNote(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
@@ -40,8 +39,6 @@ export default function Cash() {
     <Page>
       <TitleBlock title="Daily hisab" subtitle={`${dateLabel}. Count the drawer, check UPI against the bank app, then close the day.`}>
         <input type="date" aria-label="Day" max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />
-        <ALink href={`/app/daybook?date=${date}`}>Day book</ALink>
-        <ALink href="/app/cashbook">Cash book</ALink>
       </TitleBlock>
       {day.isLoading && <Loading />}<ErrorNote error={day.error} />
       {d && (
@@ -73,7 +70,7 @@ export default function Cash() {
               </Section>
             )}
             {expQ.data && (
-              <Section id="s3" title="3. Expenses" aside={<Link href="/app/expenses">Add expense</Link>} className="p-5">
+              <Section id="s3" title="3. Expenses" className="p-5">
                 {expQ.data.expenses.map((x) => <div key={x.id} className={row}><span className="flex flex-col"><span className="font-semibold">{x.category?.name ?? "—"}</span><span className="text-[13px] text-muted">{[x.paidTo, x.note].filter(Boolean).join(" · ")} · {x.paidFrom}</span></span><Money paise={x.amountPaise} /></div>)}
                 {expQ.data.expenses.length === 0 && <p className="m-0 text-sm text-ink-2">No expenses on this day.</p>}
                 <div className="flex justify-between font-bold"><span>Total expenses</span><Money paise={expQ.data.totalPaise} /></div>
@@ -101,22 +98,7 @@ export default function Cash() {
           </aside>
         </div>
       )}
-      <section aria-labelledby="past-h" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="past-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Past days</h2>
-          <div className="flex items-center gap-2"><button type="button" className={btnClass("small")} aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>‹</button><span className="font-mono text-sm">{month}</span><button type="button" className={btnClass("small")} aria-label="Next month" disabled={month >= monthIST()} onClick={() => setMonth(shiftMonth(month, 1))}>›</button></div></div>
-        <TableShell label="Past days" minW={640}>
-          <div role="row" className={`${TABLE_HEAD} ${PAST}`}><span role="columnheader">Day</span><span role="columnheader" className="text-right">Expected</span><span role="columnheader" className="text-right">Counted</span><span role="columnheader">Difference</span><span role="columnheader">Note</span></div>
-          {book.data?.closings.map((c) => (
-            <div role="row" key={c.date} className={`${TABLE_ROW} ${PAST}`}>
-              <span role="cell"><button type="button" className="font-semibold underline" onClick={() => setDate(c.date.slice(0, 10))}>{fmtDate(c.date)}</button></span>
-              <span role="cell" className="text-right tabular-nums"><Money paise={c.expectedPaise} /></span><span role="cell" className="text-right tabular-nums"><Money paise={c.countedPaise} /></span>
-              <span role="cell"><Chip tone={c.differencePaise === 0 ? "done" : "bad"}>{c.differencePaise === 0 ? "Matches" : sign(c.differencePaise)}</Chip></span>
-              <span role="cell" className="text-ink-2">{c.note ?? ""}</span>
-            </div>
-          ))}
-          {book.data?.closings.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No closings this month.</div>}
-        </TableShell>
-      </section>
+      <CashBookSection onPick={(d) => { setDate(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
       <p className={FOOT_NOTE}>After closing, the figures for the day are saved with the count and the note.</p>
     </Page>
   );

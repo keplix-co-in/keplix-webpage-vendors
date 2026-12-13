@@ -42,17 +42,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mechanicOnly = can(me.permissions, "jobs.view_own") && !can(me.permissions, "jobs.view_all");
   const labelOf = (n: { href: string; label: string }) => (n.href === "/app/jobs" && mechanicOnly ? "My jobs" : n.label);
 
-  // Phone tabs (PhoneTabs board): Today, Jobs, New job (accent), Money, More. Tabs the role cannot open are left out.
+  // Phone tabs (PhoneTabs board): Today, Jobs, New job (accent), Finance, More. Tabs the role cannot open are left out.
   const has = (href: string) => nav.some((n) => n.href === href);
-  const money = ["/app/payments", "/app/bills", "/app/udhaar", "/app/expenses"].find(has);
+  const money = ["/app/bills", "/app/udhaar", "/app/cash"].find(has);
   const tabs: { href: string; label: string; icon: string; mid?: boolean }[] = [
     { href: "/app/today", label: "Today", icon: NAV_ICONS["/app/today"] },
     ...(has("/app/jobs") ? [{ href: "/app/jobs", label: mechanicOnly ? "My jobs" : "Jobs", icon: NAV_ICONS["/app/jobs"] }] : []),
     ...(can(me.permissions, "jobs.create") ? [{ href: "/app/jobs/new", label: "New job", icon: "M12 5v14M5 12h14", mid: true }] : []),
-    ...(money ? [{ href: money, label: "Money", icon: NAV_ICONS["/app/cash"] }] : []),
+    ...(money ? [{ href: money, label: "Finance", icon: NAV_ICONS["/app/cash"] }] : []),
     { href: "/app/more", label: "More", icon: "M4 6h16M4 12h16M4 18h16" },
   ];
-  const tabOn = (t: { href: string }) => (t.href === "/app/jobs" ? path === "/app/jobs" || (path.startsWith("/app/jobs/") && path !== "/app/jobs/new") : t.href === money ? [ "/app/payments", "/app/bills", "/app/udhaar", "/app/expenses", "/app/cash", "/app/daybook"].some(active) : active(t.href));
+  const tabOn = (t: { href: string }) => (t.href === "/app/jobs" ? path === "/app/jobs" || (path.startsWith("/app/jobs/") && path !== "/app/jobs/new") : t.href === money ? ["/app/bills", "/app/udhaar", "/app/cash", "/app/export"].some(active) : active(t.href));
 
   const trialEnds = me.garage.trialEndsAt ? new Date(me.garage.trialEndsAt).getTime() : 0;
   const daysLeft = Math.ceil((trialEnds - now) / 86_400_000);
@@ -128,7 +128,6 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/reviews": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z",
   "/app/campaigns": "M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1zM17 8a5 5 0 0 1 0 8",
   "/app/fleet": "M3 16v-4l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v4M3 16h18M6 16v3M18 16v3",
-  "/app/insurance": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
   "/app/reports/monthly": "M6 2h9l5 5v15H6zM14 2v6h6",
   "/app/reports/profit": "M3 17l6-6 4 4 8-8M15 7h6v6",
   "/app/export": "M12 3v12M7 10l5 5 5-5M4 21h16",
@@ -138,18 +137,13 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/settings/modules": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   "/app/settings/plan": "M3 6h18v12H3zM3 10h18M7 15h4",
   "/app/settings/branches": "M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
-  "/app/cashbook": "M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6",
-  "/app/closing": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
   "/app/settings/booking": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
   "/app/jobs": "M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7V21h3.3l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   "/app/appointments": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   "/app/customers": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
   "/app/bills": "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
-  "/app/payments": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
   "/app/udhaar": "M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11",
-  "/app/expenses": "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13h.01",
   "/app/cash": "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  "/app/daybook": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   "/app/parts": "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   "/app/purchases": "M6 2h9l5 5v15H6zM14 2v6h6",
   "/app/suppliers": "M4 21V5l8-3v19M12 9h8v12M2 21h20",

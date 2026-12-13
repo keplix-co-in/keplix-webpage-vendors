@@ -10,7 +10,7 @@ import { RSection, RTile, RTiles } from "@/components/reports";
 
 /** Profit per job: owner only. Billed (before GST) minus parts cost minus mechanic time. */
 export default function ProfitPerJob() {
-  const me = useMe(); const owner = me.data?.role.key === "owner";
+  const me = useMe(); const owner = me.data?.role.key === "owner" && (me.data?.permissions ?? []).includes("money.view"); // owner AND money.view, same as the server
   const q = useQuery({ queryKey: ["profit-per-job"], queryFn: team2.profit, enabled: owner });
   const [low, setLow] = useState(false);
   if (me.isLoading) return <Loading />;

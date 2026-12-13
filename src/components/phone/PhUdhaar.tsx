@@ -18,7 +18,7 @@ export function PhUdhaar() {
   const manage = can("udhaar.manage");
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/app/payments" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>Money</Link>
+      <Link href="/app/bills" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>Money</Link>
       <div className="flex flex-col gap-1"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">Udhaar</h1><p className="m-0 text-sm text-ink-2">Who owes the garage, and for how long.</p></div>
       {d && rows.length > 0 && (<>
         <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4"><span className="text-[13px] font-semibold text-ink-2">Outstanding</span><span className="font-heading text-4xl font-bold tabular-nums text-[#b42318]">{formatPaise(d.totalPaise)}</span>
@@ -28,7 +28,7 @@ export function PhUdhaar() {
         <section className="flex flex-col gap-2.5">{rows.map((u) => (
           <div key={u.customer.id} className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5">
             <div className="flex items-baseline justify-between gap-2"><span className="flex flex-col"><Link href={`/app/udhaar/${u.customer.id}`} className="text-base font-[650] text-ink">{u.customer.name}</Link><span className="text-[13px]" style={{ color: u.ageDays > 30 ? "#b42318" : "#3b362f" }}>{u.ageDays} days</span></span><span className="text-[17px] font-bold tabular-nums">{formatPaise(u.balancePaise)}</span></div>
-            {manage && <div className="grid grid-cols-2 gap-2"><button type="button" disabled={remind.isPending} onClick={() => remind.mutate(u.customer.id)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-sm font-semibold">Remind on WhatsApp</button><Link href={`/app/payments/record?customer=${u.customer.id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-white no-underline">Got payment</Link></div>}
+            {manage && <div className="grid grid-cols-2 gap-2"><button type="button" disabled={remind.isPending} onClick={() => remind.mutate(u.customer.id)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-sm font-semibold">Remind on WhatsApp</button><Link href={`/app/udhaar/${u.customer.id}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-white no-underline">Got payment</Link></div>}
           </div>))}</section>
         {manage && late.length > 0 && <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate()} className="min-h-12 cursor-pointer rounded-xl border-0 bg-ink text-[15px] font-semibold text-paper">Remind all who are late ({late.length})</button>}
         <span className="text-[13px] text-ink-2">Reminders go from the garage WhatsApp number with a pay link.</span></>)}

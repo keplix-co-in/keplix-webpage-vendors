@@ -69,7 +69,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
           <section className={card}>
             <h2 className={h2}>Actions</h2>
             <a target="_blank" rel="noreferrer" href={waLink(d.customer.phone, stmt)} onClick={() => manage && remind.mutate()} className={btnClass("primary")}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}Send statement on WhatsApp</a>
-            {can("payments.record") && <Link href={d.openBillIds[0] ? `/app/payments/record?bill=${d.openBillIds[0]}` : "/app/payments/record"} className={btnClass("secondary")}>{ico("M3 7h18v10H3zM12 10v4")}Record payment</Link>}
+            {can("payments.record") && <Link href={d.openBillIds[0] ? `/app/bills/${d.openBillIds[0]}?pay=1` : "/app/bills"} className={btnClass("secondary")}>{ico("M3 7h18v10H3zM12 10v4")}Record payment</Link>}
             {manage && <button type="button" className={btnClass("secondary")} disabled={remind.isPending} onClick={() => remind.mutate()}>{ico("M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")}{remind.isSuccess ? "Reminder logged" : "Send reminder now"}</button>}
             <span className={HINT}>The statement is a WhatsApp message with your UPI ID, so they can pay the same minute.</span>
           </section>

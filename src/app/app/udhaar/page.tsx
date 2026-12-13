@@ -78,7 +78,7 @@ function UdhaarDesk() {
                   <span role="cell" className="text-sm text-ink-2">{done ? "Just now" : agoText(c.lastReminderAt)}</span>
                   <span role="cell" className="flex flex-wrap justify-end gap-2">
                     {canManage && <a target="_blank" rel="noreferrer" href={waLink(c.customer.phone, msg(c))} onClick={() => remind.mutate(c.customer.id)} className={`${btnClass("small")} ${done ? "!border-[#d8f3e1] !bg-[#d8f3e1] !text-[#135c32]" : ""}`}>{done ? "Reminder sent" : "Remind"}</a>}
-                    {can("payments.record") && c.bills[0] && <Link href={`/app/payments/record?bill=${c.bills[0].id}`} className={btnClass("small")}>Record payment</Link>}
+                    {can("payments.record") && c.bills[0] && <Link href={`/app/bills/${c.bills[0].id}?pay=1`} className={btnClass("small")}>Record payment</Link>}
                   </span>
                 </div>
               );

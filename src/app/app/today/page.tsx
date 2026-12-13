@@ -98,7 +98,7 @@ export default function Today() {
   }
   if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: `UPI ${formatPaise(money.upiPaise)} · cash ${formatPaise(money.cashPaise)}`, phoneNote: counter ? `UPI ${formatPaise(money.upiPaise)}, cash ${formatPaise(money.cashPaise)}` : "UPI + cash", href: "/app/cash", color: "#15803d" });
   if (!counter && !isMech) {
-    if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: "Customers typed a UTR", phoneNote: "Customers typed it", href: "/app/payments", color: "#7a4b05" });
+    if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: "Customers typed a UTR", phoneNote: "Customers typed it", href: "/app/bills", color: "#7a4b05" });
     if (ud) tiles.push({ label: "Udhaar outstanding", phoneLabel: "Udhaar due", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
     if (d?.bills) tiles.push({ label: "Bills today", phoneLabel: "Bills today", value: d.bills.todayCount, note: d.bills.todayTotalPaise !== undefined ? `${formatPaise(d.bills.todayTotalPaise)} billed` : undefined, href: "/app/bills", color: "#17140f" });
   }
@@ -113,7 +113,7 @@ export default function Today() {
     }
   }
   if (counter && pays.length) {
-    needs.push({ key: "pays", title: `${plural(pays.length, "UPI payment")} to confirm`, note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/payments", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
+    needs.push({ key: "pays", title: `${plural(pays.length, "UPI payment")} to confirm`, note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/bills", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
   }
   if (counter) {
     for (const a of (d?.partAsks ?? []).slice(0, 2)) {
@@ -127,7 +127,7 @@ export default function Today() {
   }
   if (!counter && !isMech) {
     for (const p of pays.slice(0, 3)) {
-      needs.push({ key: `p${p.id}`, title: `${p.customerName} says he paid ${formatPaise(p.amountPaise)} by UPI`, note: `UTR ${p.utr ?? "—"} · ${p.car ?? `Bill #${p.billNumber ?? ""}`} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/payments", icon: "qr", tone: "amber", phoneTitle: `${p.customerName} paid ${formatPaise(p.amountPaise)} by UPI`, phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
+      needs.push({ key: `p${p.id}`, title: `${p.customerName} says he paid ${formatPaise(p.amountPaise)} by UPI`, note: `UTR ${p.utr ?? "—"} · ${p.car ?? `Bill #${p.billNumber ?? ""}`} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: `${p.customerName} paid ${formatPaise(p.amountPaise)} by UPI`, phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
     }
     const old = ud?.rows.slice().sort((a, b) => a.oldestIssuedAt.localeCompare(b.oldestIssuedAt))[0];
     if (old) needs.push({ key: "old", title: `${old.customer.name} has owed ${formatPaise(old.balancePaise)} for ${agoText(dayAge(old.oldestIssuedAt))}`, note: old.lastReminderAt ? `Last reminder ${agoText(dayAge(old.lastReminderAt))} ago` : "No reminder sent yet", cta: "Open ledger", href: `/app/customers/${old.customer.id}`, icon: "book", tone: "red", phoneCta: "Open" });

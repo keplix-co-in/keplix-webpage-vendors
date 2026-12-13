@@ -7,10 +7,10 @@ import { notFound } from 'next/navigation';
 const groups: { title: string; pages: string[] }[] = [
   { title: 'Public', pages: ['/', '/login', '/signup', '/join/[token]', '/pay/[billId]'] },
   { title: 'Daily work', pages: ['/app', '/app/today', '/app/jobs', '/app/jobs/new', '/app/jobs/[id]', '/app/appointments', '/app/more', '/app/search', '/app/notifications', '/app/help'] },
-  { title: 'Money', pages: ['/app/bills', '/app/bills/[id]', '/app/payments', '/app/cash', '/app/udhaar', '/app/daybook', '/app/expenses'] },
+  { title: 'Finance', pages: ['/app/bills', '/app/bills/new', '/app/bills/[id]', '/app/udhaar', '/app/cash', '/app/export'] },
   { title: 'Customers', pages: ['/app/customers', '/app/customers/[id]'] },
   { title: 'Stock', pages: ['/app/parts', '/app/parts/new', '/app/parts/[id]', '/app/parts/[id]/edit', '/app/valuation', '/app/suppliers', '/app/suppliers/[id]', '/app/purchases', '/app/purchases/new', '/app/purchases/[id]'] },
-  { title: 'Reports', pages: ['/app/reports', '/app/reports/sales', '/app/reports/parts', '/app/reports/expenses', '/app/reports/udhaar'] },
+  { title: 'Reports', pages: ['/app/reports', '/app/reports/sales', '/app/reports/parts', '/app/reports/udhaar'] },
   { title: 'Team & settings', pages: ['/app/staff', '/app/attendance', '/app/settings/garage', '/app/settings/roles', '/app/audit'] },
 ];
 

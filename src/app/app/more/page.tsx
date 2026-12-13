@@ -9,10 +9,10 @@ import { NAV_ICONS } from "@/components/AppShell";
 
 /** One-line helper under each destination (static copy from the Ph-More board; no numbers). */
 const SUB: Record<string, string> = {
-  "/app/appointments": "Calendar and bookings", "/app/customers": "People and their cars", "/app/bills": "GST invoices",
-  "/app/payments": "UPI and cash to confirm", "/app/udhaar": "Who owes you", "/app/expenses": "Add and check", "/app/cash": "Count cash, close the day",
-  "/app/daybook": "Everything that moved today", "/app/parts": "Parts, racks, minimum stock", "/app/purchases": "Supplier bills and stock in",
-  "/app/suppliers": "Who you buy from", "/app/valuation": "What the shelf is worth", "/app/reports": "Sales, parts, expenses, udhaar ageing",
+  "/app/appointments": "Calendar and bookings", "/app/customers": "People and their cars", "/app/bills": "GST invoices and the money on them",
+  "/app/udhaar": "Who owes you", "/app/cash": "Count cash, close the day", "/app/export": "Files for your CA and Tally",
+  "/app/parts": "Parts, racks, minimum stock", "/app/purchases": "Supplier bills and stock in",
+  "/app/suppliers": "Who you buy from", "/app/valuation": "What the shelf is worth", "/app/reports": "Profit per job, sales, parts, udhaar ageing",
   "/app/staff": "Who can see what", "/app/attendance": "Present, absent, leave", "/app/settings/garage": "Name, GST, UPI", "/app/settings/roles": "What each role can do", "/app/audit": "Who changed what",
 };
 

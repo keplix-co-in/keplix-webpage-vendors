@@ -75,7 +75,7 @@ export default function PartPage({ params }: { params: Promise<{ id: string }> }
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <section aria-labelledby="mv-h" className={`${SEC} overflow-x-auto`}>
-            <div className="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="mv-h" className="font-sans text-[17px] font-[650]">Movement history</h2><Link href="/app/daybook" className="text-sm font-semibold underline">See every movement</Link></div>
+            <div className="mb-2.5 flex items-baseline justify-between gap-3"><h2 id="mv-h" className="font-sans text-[17px] font-[650]">Movement history</h2></div>
             {movements.length === 0 ? <p className="py-4 text-sm text-ink-2">No movements yet.</p> : (
               <div role="table" aria-label="Movement history" className="min-w-[600px]">
                 <div role="row" className={`${GRID} px-1 py-2 text-xs font-[650] uppercase tracking-[0.06em] text-ink-2`}><span role="columnheader">Date</span><span role="columnheader">Type</span><span role="columnheader">Reference</span><span role="columnheader" className="text-right">Qty</span><span role="columnheader" className="text-right">Balance</span><span role="columnheader">By</span></div>

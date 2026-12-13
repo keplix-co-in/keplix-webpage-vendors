@@ -72,7 +72,7 @@ function CreditNote() {
             <div className="flex justify-between text-sm text-ink-2"><span>Invoice before</span><span className="tabular-nums">{formatPaise(b?.totalPaise ?? 0)}</span></div>
             <div className="flex justify-between text-sm text-ink-2"><span>Invoice after credit</span><span className="tabular-nums">{formatPaise((b?.totalPaise ?? 0) - total)}</span></div>
             <span className={HINT}>Credit note number is given when you create it. It is filed in the GST report for this month.</span></section>
-          <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">Who can do this</h2><span className="text-sm">Owner creates it directly. Manager prepares it and the owner approves. Accountant and Mechanic have no access here.</span>{owner && <Link href="/app/gst" className="text-sm font-semibold">Open GST reports</Link>}</section>
+          <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">Who can do this</h2><span className="text-sm">Owner creates it directly. Manager prepares it and the owner approves. Accountant and Mechanic have no access here.</span></section>
         </aside>
       </div>
     </Page>

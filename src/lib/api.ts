@@ -78,13 +78,6 @@ export interface UdhaarRule { day: number; label: string; auto: boolean; text: s
 export interface UdhaarSettings { defaultLimitPaise: number; fleetLimitPaise: number; schedule: { first: boolean; repeat: boolean; stop: boolean; window: boolean }; stopNewJobs?: boolean; ownerOverride?: boolean; askAdvance?: boolean; rules?: UdhaarRule[] }
 export interface ReminderRow { customerId: string; name: string; at: string; channel: string; paidAfter: { amountPaise: number; method: string; at: string } | null }
 export interface CreditNoteDoc { id: string; no: string; billId: string; billNumber: number; customerName: string; reason: string; lines: { lineId: string; name: string; hsn: string | null; creditPaise: number; taxPaise: number }[]; mode: "upi" | "cash" | "udhaar"; utr?: string | null; taxablePaise: number; cgstPaise: number; sgstPaise: number; totalPaise: number; status: "created" | "pending_approval"; createdAt: string }
-export interface AdvanceDoc { id: string; customerId: string; customerName: string; jobId: string | null; jobNumber: number | null; plate: string | null; amountPaise: number; method: "cash" | "upi"; utr: string | null; note: string | null; status: "held" | "adjusted" | "refunded"; takenAt: string; adjustedBillId?: string | null; adjustedAt?: string; adjustedNote?: string | null; refundedAt?: string; refundMode?: "cash" | "upi" }
-export interface AdvancesPage { advances: AdvanceDoc[]; heldPaise: number; heldCount: number; adjustedMonthPaise: number; refundedMonthPaise: number; lastRefund: AdvanceDoc | null }
-export interface InsurerDoc { id: string; name: string; type: "insurer" | "tpa"; contact: string; phone: string; gstin: string | null; usualDays: number }
-export interface InsurerRow extends InsurerDoc { openClaims: number; pendingPaise: number; claims: { id: string; no: string; title: string; step: string; insurerPaysPaise: number }[] }
-export interface ClaimDoc { id: string; no: string; jobId: string | null; jobNumber: number | null; plate: string | null; vehicle: string; customerName: string; phone: string | null; insurerId: string; policyNo: string; claimNo: string | null; accidentDate: string | null; surveyorName: string | null; surveyorPhone: string | null; surveyAt: string | null; payType: "cashless" | "reimbursement"; estimatePaise: number; insurerPaysPaise: number; customerPaysPaise: number; step: number; draft: boolean; docs: Record<string, boolean>; events: { at: string; text: string }[]; insurerPaidPaise: number; insurerPaidAt: string | null; createdAt: string; insurer?: InsurerDoc | null; steps?: string[]; docNames?: string[] }
-export interface CatRow { id: string; name: string; hindi: string; budgetPaise: number; spentPaise: number; count: number; pct: number | null; status: "ok" | "near" | "over" | "no_budget" }
-export interface CatBoard { month: string; from: string; to: string; categories: CatRow[]; totalSpentPaise: number; totalBudgetPaise: number; totalPct: number | null }
 export interface TaxRow { taxablePaise: number; cgstPaise: number; sgstPaise: number; taxPaise: number }
 export interface GstReport { month: string; from: string; to: string; gstin: string | null; gstType: string; name: string; taxableSalesPaise: number; invoiceCount: number; gstCollectedPaise: number; cgstPaise: number; sgstPaise: number; inputCreditPaise: number; inputCgstPaise: number; inputSgstPaise: number; toPayPaise: number; gstr1: (TaxRow & { type: string; invoices: number })[]; hsn: (TaxRow & { code: string; what: string; rate: number })[]; creditNoteCount: number }
 export interface CounterBillInput { customerId?: string; customerName?: string; phone?: string; gstin?: string; businessName?: string; interstate?: boolean; lines: { name: string; hsn?: string; qty: number; unitPaise: number; gstRate: number; partId?: string }[]; discountPaise: number; payMode: "upi" | "cash" | "udhaar" | "card"; note?: string }
@@ -173,21 +166,6 @@ export interface ServiceDoc {
   id: string; name: string; note?: string | null; groupName?: string | null; description?: string | null; sacCode?: string | null; gstRate: number; prices: SizePrice[];
   kit: { partId: string; qty: number; name: string; unit: string; onHand: number; sellPaise: number; amountPaise: number }[]; kitTotalPaise: number;
   showOnBooking: boolean; showOnEstimate: boolean; allowDiscount: boolean; checklist?: string | null; usedThisYear: number; lastJob: { number: number; complaint: string } | null;
-}
-export interface PackageDoc { id: string; name: string; kind: "package" | "amc"; pricePaise: number; gstRate: number; validMonths: number; visits: number; partsDiscountPct: number; services: string[]; terms?: string | null; remind: boolean; active: boolean; sold?: number }
-export interface PackagesResult {
-  packages: PackageDoc[]; summary: { activePackages: number; customers: number; renewalsDue: number; valuePaise: number };
-  customers: { contractId: string; customer: string; phone: string; plate: string; package: string; used: number; left: number; nextDueOn: string | null; status: string }[];
-  renewals: { contractId: string; customer: string; phone: string; package: string; endsOn: string; vehicles: number; unusedVisits: number }[];
-}
-export interface AmcDoc {
-  contract: { id: string; status: string; startsOn: string; endsOn: string; daysLeft: number };
-  package: { id: string; name: string; pricePaise: number; gstRate: number; partsDiscountPct: number; visits: number; validMonths: number };
-  customer: { id: string; name: string; phone: string };
-  vehicles: { vehicleId: string; plate: string; car: string; used: number; left: number; lastVisit: string | null; nextDueOn: string | null; status: string }[];
-  visits: { id: string; doneOn: string; plate: string; visitNo: number; of: number; work: string; extraPaise: number; jobId?: string | null }[];
-  summary: { vehicles: number; used: number; left: number; total: number; valuePaise: number };
-  invoices: { id: string; number: number; date: string; totalPaise: number; status: string }[];
 }
 export interface MovementsResult { movements: (StockMovement & { part?: { name: string; unit: string } })[]; summary: { count: number; piecesIn: number; piecesOut: number; corrections: number } }
 export interface PartSupplierBuy { supplierId: string; name: string; billId: string; billNo: string; entryNo: number | null; at: string; ratePaise: number; prevRatePaise: number | null }
@@ -295,7 +273,6 @@ export interface PartsReport {
   parts: { partId: string; name: string; unit: string; qty: number; revenuePaise: number; costPaise?: number; marginPaise?: number }[];
   revenuePaise: number; costPaise?: number; marginPaise?: number;
 }
-export interface ExpenseReport { from: string; to: string; categories: { categoryId: string; name: string; amountPaise: number; count: number }[]; totalPaise: number }
 export type AttStatus = "present"|"absent"|"half"|"leave"|"weekoff";
 export interface AttendanceRegister {
   month: string; staff: { membershipId: string; name: string; role: string }[];
@@ -377,7 +354,6 @@ export const api = {
   billUpi: (id: string) => request<{ upiUri: string; amountPaise: number }>(`/bills/${id}/upi`),
   payments: (p: string | { status?: string; method?: string; from?: string; to?: string; q?: string } = "pending") => request<{ payments: Payment[] }>(`/payments${qs(typeof p === "string" ? { status: p } : p)}`).then((r) => r.payments),
   utrCheck: (utr: string) => request<{ used: boolean; payment?: { status: string; createdAt: string; bill?: { id: string; number: number; issuedAt: string; customer?: { name: string } } } }>(`/payments/utr-check${qs({ utr })}`),
-  matchUtrs: (utrs: string[]) => request<{ results: { utr: string; found: boolean; paymentId?: string; status?: string; amountPaise?: number; bill?: { id: string; number: number; customer?: { name: string } } }[] }>("/payments/match", { method: "POST", body: body({ utrs }) }).then((r) => r.results),
   confirmPayment: (id: string) => request<{ payment: Payment }>(`/payments/${id}/confirm`, { method: "POST" }).then((r) => r.payment),
   rejectPayment: (id: string, reason?: string) => request<{ payment: Payment }>(`/payments/${id}/reject`, { method: "POST", body: body(reason ? { reason } : {}) }).then((r) => r.payment),
   publicBill: (billId: string, sig: string) => request<PublicBill>(`/pay/${billId}${qs({ s: sig })}`, { auth: false }),
@@ -416,11 +392,6 @@ export const api = {
   service: (id: string) => request<{ service: ServiceDoc }>(`/catalogue/services/${id}`).then((r) => r.service),
   saveService: (id: string | null, b: Partial<Omit<ServiceDoc, "id" | "kit" | "kitTotalPaise" | "usedThisYear" | "lastJob">> & { kit?: { partId: string; qty: number }[] }) =>
     request<{ service: ServiceDoc }>(id ? `/catalogue/services/${id}` : "/catalogue/services", { method: id ? "PATCH" : "POST", body: body(b) }).then((r) => r.service),
-  packages: () => request<PackagesResult>("/packages"),
-  pkg: (id: string) => request<{ package: PackageDoc; customers: number; topAccount: { contractId: string; name: string; vehicles: number } | null }>(`/packages/${id}`),
-  savePackage: (id: string | null, b: Partial<PackageDoc>) => request<{ package: PackageDoc }>(id ? `/packages/${id}` : "/packages", { method: id ? "PATCH" : "POST", body: body(b) }).then((r) => r.package),
-  amc: (id: string) => request<AmcDoc>(`/amc/${id}`),
-  renewAmc: (id: string) => request<{ contract: { id: string; startsOn: string; endsOn: string } }>(`/amc/${id}/renew`, { method: "POST", body: body({}) }).then((r) => r.contract),
   valuation: () => request<Valuation>("/stock/valuation"),
   supplierSummary: (month?: string) => request<SupplierSummary>(`/suppliers/summary${qs({ month })}`),
   purchaseOrders: (p: { status?: PoStatus; supplierId?: string } = {}) => request<{ orders: PurchaseOrder[] }>(`/purchase-orders${qs(p)}`).then((r) => r.orders),
@@ -436,38 +407,18 @@ export const api = {
   purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
   purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
   createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
-  expenseCategories: () => request<{ categories: ExpenseCategory[] }>("/expense-categories").then((r) => r.categories),
-  addExpenseCategory: (name: string) => request<{ category: ExpenseCategory }>("/expense-categories", { method: "POST", body: body({ name }) }).then((r) => r.category),
   expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
-  addExpense: (b: { categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string; date?: string }) => request<{ expense: Expense }>("/expenses", { method: "POST", body: body(b) }).then((r) => r.expense),
   /** Full form: may answer pendingApproval (manager above the limit) instead of an expense. */
-  addExpenseFull: (b: { categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string; date?: string; gstin?: string; gstPaise?: number; repeat?: boolean }) => request<{ expense?: Expense; pendingApproval?: { requestId: string } }>("/expenses", { method: "POST", body: body(b) }),
-  expenseRequests: () => request<{ requests: (ExpenseRequest)[] }>("/expenses/requests").then((r) => r.requests),
-  decideExpense: (id: string, approve: boolean) => request<{ approved: boolean }>(`/expenses/requests/${id}/decide`, { method: "POST", body: body({ approve }) }),
-  reminderHistory: () => request<{ history: ReminderRow[] }>("/udhaar/reminders").then((r) => r.history),
-  remindMany: (customerIds: string[], note?: string) => request<{ sent: number }>("/udhaar/remind-many", { method: "POST", body: body({ customerIds, note }) }),
   createCounterBill: (b: CounterBillInput) => request<{ bill: Bill }>("/bills", { method: "POST", body: body(b) }),
   creditNotes: (billId?: string) => request<{ notes: CreditNoteDoc[] }>(`/credit-notes${billId ? `?billId=${billId}` : ""}`).then((r) => r.notes),
   createCreditNote: (b: { billId: string; reason: "wrong_amount" | "returned" | "duplicate"; lines: { lineId: string; creditPaise: number }[]; mode: "upi" | "cash" | "udhaar"; utr?: string }) => request<{ note: CreditNoteDoc }>("/credit-notes", { method: "POST", body: body(b) }).then((r) => r.note),
   approveCreditNote: (id: string) => request<{ note: CreditNoteDoc }>(`/credit-notes/${id}/approve`, { method: "POST" }).then((r) => r.note),
-  advances: () => request<AdvancesPage>("/customer-advances"),
-  takeAdvance: (b: { customerId: string; jobId?: string; amountPaise: number; method: "cash" | "upi"; utr?: string; note?: string }) => request<{ advance: AdvanceDoc }>("/customer-advances", { method: "POST", body: body(b) }),
-  adjustAdvance: (id: string, billId?: string) => request<{ advance: AdvanceDoc }>(`/customer-advances/${id}/adjust`, { method: "POST", body: body({ billId }) }),
-  refundAdvance: (id: string, mode: "cash" | "upi") => request<{ advance: AdvanceDoc }>(`/customer-advances/${id}/refund`, { method: "POST", body: body({ mode }) }),
-  claims: () => request<{ claims: ClaimDoc[]; insurers: InsurerDoc[]; steps: string[] }>("/insurance/claims"),
-  claim: (id: string) => request<{ claim: ClaimDoc }>(`/insurance/claims/${id}`).then((r) => r.claim),
-  createClaim: (b: Record<string, unknown>) => request<{ claim: ClaimDoc }>("/insurance/claims", { method: "POST", body: body(b) }).then((r) => r.claim),
-  updateClaim: (id: string, b: Record<string, unknown>) => request<{ claim: ClaimDoc }>(`/insurance/claims/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.claim),
-  insurers: () => request<{ insurers: InsurerRow[]; owedPaise: number; openCount: number; openInsurers: number }>("/insurance/insurers"),
-  addInsurer: (b: Record<string, unknown>) => request<{ insurer: InsurerDoc }>("/insurance/insurers", { method: "POST", body: body(b) }),
-  categoryBoard: () => request<CatBoard>("/expense-categories/board"),
-  saveCategory: (id: string | null, b: { name?: string; budgetPaise?: number; hindi?: string }) => id ? request<{ id: string }>(`/expense-categories/${id}`, { method: "PUT", body: body(b) }) : request<{ id: string }>("/expense-categories/add", { method: "POST", body: body(b) }),
-  mergeCategories: (fromId: string, intoId: string) => request<{ moved: number }>("/expense-categories/merge", { method: "POST", body: body({ fromId, intoId }) }),
   gstReport: (month: string) => request<GstReport>(`/reports/gst?month=${month}`),
+  tallyLedgers: () => request<{ ledgers: Record<string, string> }>("/reports/tally-ledgers").then((r) => r.ledgers),
+  saveTallyLedgers: (l: Record<string, string>) => request<{ ledgers: Record<string, string> }>("/reports/tally-ledgers", { method: "PUT", body: body(l) }).then((r) => r.ledgers),
   exportHistory: () => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export").then((r) => r.history),
   logExport: (b: { month: string; formats: string[]; by: string; kind?: "download" | "share"; email?: string }) => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export/log", { method: "POST", body: body(b) }),
   addDeposit: (b: { amountPaise: number; slip?: string; date?: string }) => request<{ deposit: { date: string } }>("/cash/deposits", { method: "POST", body: body(b) }),
-  deleteExpense: (id: string) => request<null>(`/expenses/${id}`, { method: "DELETE" }),
   cashDay: (date?: string) => request<CashDay>(`/cash/day${qs({ date })}`),
   closeCash: (b: { date?: string; countedPaise: number; note?: string }) => request<{ closing: DailyClosing }>("/cash/close", { method: "POST", body: body(b) }).then((r) => r.closing),
   cashBook: (month?: string) => request<CashBook>(`/cash/book${qs({ month })}`),
@@ -478,7 +429,6 @@ export const api = {
   salesReport: (p: { from?: string; to?: string } = {}) => request<SalesReport>(`/reports/sales${qs(p)}`),
   ageingReport: () => request<AgeingReport>("/reports/udhaar-ageing"),
   partsReport: (p: { from?: string; to?: string } = {}) => request<PartsReport>(`/reports/parts${qs(p)}`),
-  expenseReport: (p: { from?: string; to?: string } = {}) => request<ExpenseReport>(`/reports/expenses${qs(p)}`),
   attendance: (month?: string) => request<AttendanceRegister>(`/attendance${qs({ month })}`),
   setAttendance: (b: { membershipId: string; date: string; status: AttStatus }) => request<{ attendance: { membershipId: string; date: string; status: AttStatus } }>("/attendance", { method: "PUT", body: body(b) }).then((r) => r.attendance),
   audit: () => request<{ logs: AuditEntry[] }>("/audit").then((r) => r.logs),

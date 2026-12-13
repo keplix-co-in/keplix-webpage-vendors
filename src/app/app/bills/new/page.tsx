@@ -34,7 +34,7 @@ export default function BillNew() {
       if (pay === "cash") await api.recordPayment(r.bill.id, { method: "cash", amountPaise: r.bill.totalPaise });
       return r.bill;
     },
-    onSuccess: (b) => { localStorage.removeItem(DRAFT); router.push(pay === "upi" ? `/app/payments/record?bill=${b.id}` : `/app/bills/${b.id}`); },
+    onSuccess: (b) => { localStorage.removeItem(DRAFT); router.push(pay === "upi" ? `/app/bills/${b.id}?pay=1` : `/app/bills/${b.id}`); },
   });
   if (!allowed) return <Page><NoAccess need="New bill" role={me?.role.name} person={me?.user.name} /></Page>;
   const set = (i: number, p: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));

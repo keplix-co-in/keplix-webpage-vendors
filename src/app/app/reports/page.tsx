@@ -13,6 +13,9 @@ import { Crumb, Loading, NoAccess, PageHeader } from "@/components/ui";
 type Who = "Owner" | "Manager" | "Accountant";
 interface Card { key: string; href: string | null; name: string; desc: string; need: Permission[]; who: Who[] }
 const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
+  { name: "Main report", blurb: "The number owners ask for most.", cards: [
+    { key: "profit", href: "/app/reports/profit", name: "Profit per job", desc: "What each job really earned after parts cost and mechanic time.", need: ["money.view"], who: ["Owner"] },
+  ] },
   { name: "Sales and customers", blurb: "How much work came in and who it came from.", cards: [
     { key: "sales", href: "/app/reports/sales", name: "Sales report", desc: "Billed, collected, jobs and average bill for any dates. By labour and parts, UPI and cash, top services.", need: ["reports.view"], who: ["Owner", "Accountant"] },
     { key: "monthly", href: null, name: "Monthly report", desc: "The one-page month: weeks, labour and parts, UPI and cash, udhaar, GST. Sends to your WhatsApp.", need: ["reports.view"], who: ["Owner", "Accountant"] },
@@ -20,10 +23,7 @@ const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
     { key: "customers", href: null, name: "Customer report", desc: "New and returning customers, who has not come in six months, and your top 10 by spend.", need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
   { name: "Money", blurb: "Where cash went and who still owes you.", cards: [
-    { key: "daybook", href: "/app/daybook", name: "Day book", desc: "Everything that happened on a day: bills, payments, expenses, purchases and stock changes, with running totals.", need: ["expenses.view", "cash.close", "reports.view"], who: ["Owner", "Manager", "Accountant"] },
     { key: "udhaar", href: "/app/reports/udhaar", name: "Udhaar ageing", desc: "Who owes you, grouped by how many days old the udhaar is. Start with the oldest.", need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
-    { key: "expenses", href: "/app/reports/expenses", name: "Expense report", desc: "Spending by kind against the last 3 months, and expenses as a share of sales.", need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "profit", href: null, name: "Profit per job", desc: "What each job really earned after parts cost and mechanic time.", need: ["reports.view"], who: ["Owner"] },
   ] },
   { name: "Stock", blurb: "What is on your shelves and what is moving.", cards: [
     { key: "value", href: "/app/valuation", name: "Stock value", desc: "Value at cost, dead stock, fast movers and stock turnover.", need: ["stock.costs"], who: ["Owner", "Accountant"] },
@@ -53,12 +53,10 @@ export default function Reports() {
   const want = (k: string) => favCards.some((c) => c.key === k);
   const sales = useQuery({ queryKey: ["fav-sales"], queryFn: () => api.salesReport({ from: monthStartIST(), to: todayIST() }), enabled: want("sales") });
   const ageing = useQuery({ queryKey: ["fav-ageing"], queryFn: api.ageingReport, enabled: want("udhaar") });
-  const exp = useQuery({ queryKey: ["fav-exp"], queryFn: () => api.expenseReport({ from: monthStartIST(), to: todayIST() }), enabled: want("expenses") });
   const parts = useQuery({ queryKey: ["fav-parts"], queryFn: () => api.partsReport({ from: monthStartIST(), to: todayIST() }), enabled: want("parts") });
   const latest = (k: string): string => {
     if (k === "sales" && sales.data) return `${formatPaise(sales.data.billedPaise)} billed in ${MONTH}`;
     if (k === "udhaar" && ageing.data) return `${formatPaise(ageing.data.totalPaise)} outstanding`;
-    if (k === "expenses" && exp.data) return `${formatPaise(exp.data.totalPaise)} in ${MONTH}`;
     if (k === "parts" && parts.data?.marginPaise != null) return `Parts margin ${pct(parts.data.marginPaise, parts.data.revenuePaise)}`;
     return "";
   };

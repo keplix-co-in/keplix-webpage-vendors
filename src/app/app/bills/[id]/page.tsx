@@ -1,6 +1,8 @@
 "use client";
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { RecordPaymentPanel } from "@/components/finance/RecordPaymentPanel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import qrcode from "qrcode-generator";
 import { api } from "@/lib/api";
@@ -30,6 +32,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const q = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id), enabled: allowed });
   const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
   const [reason, setReason] = useState("");
+  const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
   const cancel = useMutation({ mutationFn: () => api.cancelBill(id, reason), onSuccess: () => { for (const k of ["bill", "bills", "payments", "udhaar"]) void qc.invalidateQueries({ queryKey: [k] }); } });
   if (!allowed) return <Page><NoAccess need="View bills" phone="Bills are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
@@ -111,11 +114,18 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             <span className="font-heading text-[32px] font-bold tabular-nums">{paid ? `${formatPaise(b.paidPaise)} received` : `${formatPaise(bal)} due`}</span>
             <span className="text-sm text-ink-2">{paid && lastPay ? `Paid by ${lastPay.method.toUpperCase()}${lastPay.createdAt ? ` at ${fmtTime(lastPay.createdAt)}` : ""}.${lastPay.utr ? ` UTR ${lastPay.utr},` : ""} confirmed${lastPay.confirmedByName ? ` by ${lastPay.confirmedByName}` : ""}.` : open ? (b.paidPaise > 0 ? `${formatPaise(b.paidPaise)} received so far.` : "Nothing received yet. Send the bill, the customer can pay by UPI from the link.") : "This bill was cancelled."}</span>
             {open && b.payUrl && !paid && roleKey !== "accountant" && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(waText)}`}>{icon("M4 20l1.5-4A8 8 0 1 1 9 19z")}Send on WhatsApp</a>}
-            {open && !paid && can("payments.record") && <Link href={`/app/payments/record?bill=${b.id}`} className={btnClass("secondary")}>{icon("M3 7h18v10H3zM12 10v4")}Record payment</Link>}
+            {open && !paid && can("payments.record") && <button type="button" onClick={() => setPanel(true)} className={btnClass("secondary")}>{icon("M3 7h18v10H3zM12 10v4")}Record payment</button>}
             <button type="button" onClick={() => window.print()} className={btnClass("secondary")}>{icon("M12 3v12M7 10l5 5 5-5M4 21h16")}Download PDF</button>
             <Link href={`/app/bills/${b.id}/print`} className={btnClass("secondary")}>Print invoice (A4)</Link>
             <Link href={`/app/bills/${b.id}/receipt`} className={btnClass("secondary")}>Print receipt (80 mm)</Link>
             {can("bills.create") && b.status === "issued" && <Link href={`/app/bills/credit-note?bill=${b.id}`} className={btnClass("secondary")}>Credit note</Link>}
+          </section>
+          <section aria-labelledby="pay-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
+            <h2 id="pay-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Payments on this bill</h2>
+            {(b.payments ?? []).length === 0 && <span className="text-sm text-ink-2">No payment yet. Until it is paid this bill shows as udhaar.</span>}
+            {(b.payments ?? []).map((p) => <div key={p.id} className="flex items-start justify-between gap-3 border-t border-[#f0ece4] pt-2.5"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.status === "pending" ? " · UTR to check" : p.status === "rejected" ? " · rejected" : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? ` · UTR ${p.utr}` : ""}</span></div><span className="font-bold tabular-nums">{formatPaise(p.amountPaise)}</span></div>)}
+            <div className="flex justify-between border-t border-ink pt-2 text-sm font-[650]"><span>Paid so far</span><span className="tabular-nums">{formatPaise(b.paidPaise)}</span></div>
+            <div className={`flex justify-between text-sm font-[650] ${bal > 0 ? "text-bad" : ""}`}><span>Balance</span><span className="tabular-nums">{formatPaise(bal)}</span></div>
           </section>
           {open && can("bills.cancel") && (
             <section aria-labelledby="can-h" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
@@ -137,6 +147,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
           )}
         </aside>
       </div>
+      {panel && <RecordPaymentPanel bill={b} onClose={() => setPanel(false)} />}
     </Page>
   );
 }
