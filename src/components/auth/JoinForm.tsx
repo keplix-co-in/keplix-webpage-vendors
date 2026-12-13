@@ -10,7 +10,7 @@ import { DigitBoxes, OfflineGuard, Phone, msgOf, useForm } from "./kit";
 
 /** What each role will see, in plain words (first one is the Mechanic text from the StaffInvite board). */
 const CAPS: Record<string, [string, string, string]> = {
-  mechanic: ["Your own jobs and tasks", "Add photos, voice notes, ask for a part", "No prices or customer phone numbers"],
+  mechanic: ["Your own jobs and tasks", "Add photos, ask for a part", "No prices or customer phone numbers"],
   manager: ["All jobs, customers and appointments", "Bills, payments and daily closing", "Staff and roles are set by the owner"],
   receptionist: ["Customers, vehicles and appointments", "Create job cards and check cars in", "No money reports or salary details"],
   accountant: ["Bills, payments and udhaar", "GST reports and exports", "No job work screens"],

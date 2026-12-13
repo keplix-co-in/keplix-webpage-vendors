@@ -1,6 +1,6 @@
+"use client";
 import { PhoneSplit } from "@/components/phone";
 import { PhUdhaar } from "@/components/phone/PhUdhaar";
-"use client";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

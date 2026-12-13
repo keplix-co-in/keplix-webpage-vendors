@@ -3,15 +3,15 @@ import { Row, SEC, H2, SettingsPage, useSection } from "@/components/settingsKit
 
 interface V { [k: string]: boolean | Record<string, string> | undefined; needs?: Record<string, string> }
 const MODS: [string, string, string][] = [
-  ["jobs", "Jobs and job cards", "Job board, check-in, estimates, handover."], ["gstBills", "GST bills", "Tax invoices, receipts, credit notes."],
+  ["jobs", "Jobs and job cards", "Job board, new job and check-in, estimate and work, bill, handover."], ["gstBills", "GST bills", "Tax invoices, receipts, credit notes."],
   ["udhaar", "Udhaar", "Pay-later ledger and reminders."], ["stock", "Parts and stock", "Register, low stock, stock count."],
   ["purchases", "Purchases and suppliers", "Purchase entries, orders, supplier payments."], ["appointments", "Appointments and pickup", "Calendar, booking page, pickup and drop."],
-  ["health", "Vehicle health check", "Inspection templates and customer report."], ["reports", "Reports", "Sales, parts, expenses, monthly."],
+  ["reports", "Reports", "Sales, parts, expenses, monthly."],
   ["whatsapp", "WhatsApp messages", "Templates, campaigns, message log."], ["attendance", "Attendance and payroll", "Register, salary sheet, incentives."],
   ["insurance", "Insurance claims", "Claims and insurers (coming later)."], ["fleet", "Fleet accounts", "Fleet customers and statements."],
   ["reminders", "Service reminders", "Remind customers when the next service is due."], ["reviews", "Reviews", "Ask happy customers for a Google review."],
   ["campaigns", "Campaigns", "Offers to customers who are due or lapsed."], ["packages", "Packages and AMC", "Yearly service packs and visits left."],
-  ["voice", "Voice notes", "Mechanics speak, the job card writes it down."], ["export", "Accountant export", "Tally and Excel files for your CA."],
+  ["export", "Accountant export", "Tally and Excel files for your CA."],
   ["branches", "Multi-branch", "Branch-wise numbers and an owner view across all."],
 ];
 const NAME: Record<string, string> = Object.fromEntries(MODS.map(([k, n]) => [k, n]));

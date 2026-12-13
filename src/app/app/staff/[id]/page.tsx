@@ -16,7 +16,7 @@ const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 /** The comparison rows from the board, mapped to the real permission keys. */
 const ROWS: { key: string; label: string; yes: string; no: string }[] = [
   { key: "jobs.view_all", label: "See all jobs on the board", yes: "All jobs", no: "Own jobs only" },
-  { key: "jobs.edit", label: "Update work status, photos, voice note", yes: "Yes", no: "No" },
+  { key: "jobs.edit", label: "Update work status and photos", yes: "Yes", no: "No" },
   { key: "stock.view", label: "View parts and ask for a part", yes: "Yes", no: "No" },
   { key: "jobs.prices", label: "See prices and amounts on jobs", yes: "Yes", no: "No" },
   { key: "customers.phone", label: "See customer phone", yes: "Yes", no: "No" },

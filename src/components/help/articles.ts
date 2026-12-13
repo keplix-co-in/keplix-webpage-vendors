@@ -13,7 +13,7 @@ export const TOPICS: { title: string; body: string; icon: string }[] = [
 ];
 
 export const ARTICLES: Article[] = [
-  { t: "Make a job card in 30 seconds", topic: "Job cards", mins: 2, body: "Tap New job and type the number plate. A returning car fills the customer for you. Pick the problem or write it in the customer's words, add the odometer, choose a mechanic and tap Create job card." },
+  { t: "Make a job card in 30 seconds", topic: "Job cards", mins: 2, body: "Tap New job and type the number plate. A returning car fills the customer for you. Pick the problem or write it in the customer's words, choose a mechanic and tap Save and go to estimate." },
   { t: "Send an estimate on WhatsApp", topic: "Estimates", mins: 2, body: "Open the job, add the labour and parts lines, then tap Send estimate. The customer gets a link and can approve from their phone. Waiting more than 2 hours turns the card amber on the board." },
   { t: "Make a GST bill with UPI QR", topic: "Bills & GST", mins: 3, body: "When the job is ready, tap Make bill. The bill carries a UPI QR so the customer can pay on the spot. The money goes straight to your UPI ID. KEPLIX takes nothing." },
   { t: "Add udhaar and send a reminder", topic: "UPI & udhaar", mins: 2, body: "A bill that is not fully paid shows under Udhaar. Tap Remind and WhatsApp opens with a polite message. Nothing is sent until you press send." },
@@ -24,7 +24,7 @@ export const ARTICLES: Article[] = [
   { t: "Export your data as Excel", topic: "Account & plan", mins: 1, body: "Open any report, then tap Export. You get a file you can open in Excel. Your data stays yours, also on the Free plan." },
   { t: "Close the day and count the cash", topic: "Reports", mins: 2, body: "On Today tap Close today's hisab. Count the drawer, type the amount and save. Any difference is kept in the day book." },
   { t: "Update work status on your job", topic: "Job cards", mins: 1, body: "Open My jobs, pick the car and move it to the next step when your part of the work is done.", forMechanic: true },
-  { t: "Add photos and a voice note", topic: "Job cards", mins: 2, body: "On the job tap Photos to record damage or finished work so the counter can show the customer.", forMechanic: true },
+  { t: "Add photos to a job", topic: "Job cards", mins: 2, body: "On the job tap Photos to record damage or finished work so the counter can show the customer.", forMechanic: true },
   { t: "Ask for a part", topic: "Job cards", mins: 1, body: "Add the part on your job. The counter sees the request on Today and can approve it and issue it from stock.", forMechanic: true },
 ];
 
