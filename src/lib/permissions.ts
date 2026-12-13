@@ -22,18 +22,15 @@ export const NAV_GROUPS: NavGroup[] = ["Work", "Money", "Stock", "Grow", "Report
 export interface NavItem { href: string; label: string; any: Permission[]; group: NavGroup; tab?: boolean; mod?: string }
 
 /* Side menu groups, order, labels and icons follow the canvas board "Component · app side menu".
-   Owner 2026-12-12: every built page stays in the menu, so pages the board leaves out (workload,
-   pickup, warranty, day book, cash book, closing, stock value, complaints, booking + health-check
-   settings) are listed in their group too. Not built yet: Packages & AMC, Settings home. */
+   Owner 2026-12-12: every built page stays in the menu, so pages the board leaves out (day book,
+   cash book, closing, stock value, complaints, booking settings) are listed in their group too.
+   Page 6 (2026-12-13): Voice notes, Pickup & drop, Warranty and Health checks are gone. Not built yet: Packages & AMC, Settings home. */
 export const NAV: NavItem[] = [
   { href: "/app/today", label: "Today", any: [], group: "Work", tab: true },
   { href: "/app/jobs", label: "Jobs board", any: ["jobs.view_all", "jobs.view_own"], group: "Work", tab: true },
   { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work", mod: "appointments" },
   { href: "/app/customers", label: "Customers", any: ["customers.view"], group: "Work", tab: true },
-  { href: "/app/voice", label: "Voice notes", any: ["jobs.view_all", "jobs.view_own"], group: "Work", mod: "voice" },
-  { href: "/app/workload", label: "Workload", any: ["jobs.assign"], group: "Work" },
-  { href: "/app/pickup", label: "Pickup & drop", any: ["appointments.manage"], group: "Work", mod: "appointments" },
-  { href: "/app/warranty", label: "Warranty", any: ["appointments.manage", "reports.view"], group: "Work" },
+  { href: "/app/workload", label: "Mechanic workload", any: ["jobs.assign"], group: "Work" },
   { href: "/app/bills", label: "Bills", any: ["bills.view"], group: "Money" },
   { href: "/app/payments", label: "Payments", any: ["payments.view"], group: "Money", tab: true },
   { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Money", mod: "udhaar" },
@@ -65,7 +62,6 @@ export const NAV: NavItem[] = [
   { href: "/app/settings/roles", label: "Roles & permissions", any: ["roles.manage"], group: "Garage" },
   { href: "/app/messages", label: "WhatsApp messages", any: ["appointments.manage"], group: "Garage", mod: "whatsapp" },
   { href: "/app/settings/booking", label: "Online booking", any: ["appointments.manage"], group: "Garage", mod: "appointments" },
-  { href: "/app/settings/health-checks", label: "Health checks", any: ["garage.edit"], group: "Garage", mod: "health" },
   { href: "/app/settings/modules", label: "Modules", any: ["roles.manage"], group: "Garage" },
   { href: "/app/settings/plan", label: "Plan & billing", any: ["roles.manage"], group: "Garage" },
   { href: "/app/settings/branches", label: "Branches", any: ["roles.manage"], group: "Garage", mod: "branches" },

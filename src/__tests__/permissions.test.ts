@@ -1,4 +1,4 @@
-import { can, visibleNav } from "@/lib/permissions";
+import { NAV, can, visibleNav } from "@/lib/permissions";
 
 const mechanic = ["jobs.view_own", "jobs.edit", "customers.view"];
 const accountant = ["bills.view", "payments.view", "udhaar.view", "audit.view", "customers.view"];
@@ -15,7 +15,8 @@ describe("can()", () => {
   });
 });
 describe("visibleNav", () => {
-  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers", "Voice notes"]); });
+  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers"]); });
+  it("has no menu entry for the removed pages (page 6)", () => { const all = NAV.map((i) => i.label); for (const gone of ["Voice notes", "Pickup & drop", "Warranty", "Health checks"]) expect(all).not.toContain(gone); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
     expect(l).toContain("Bills"); expect(l).toContain("Audit log");
