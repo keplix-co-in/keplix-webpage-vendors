@@ -70,9 +70,9 @@ describe("bill tax rows", () => {
 describe("sidebar groups", () => {
   it("follows the canvas side menu: groups, order, and hides what the role lacks", () => {
     const g = groupedNav(["jobs.view_all", "appointments.view", "expenses.view", "stock.view", "stock.costs", "suppliers.view", "reports.view", "attendance.view"]);
-    expect(g.map((x) => x.group)).toEqual(["Work", "Money", "Stock", "Grow", "Reports", "Team"]);
+    expect(g.map((x) => x.group)).toEqual(["Work", "Finance", "Stock", "Reports", "Team"]);
     expect(g.find((x) => x.group === "Work")!.items.map((i) => i.label)).toEqual(["Today", "Jobs board", "Appointments"]);
-    expect(g.find((x) => x.group === "Money")!.items.map((i) => i.label)).toEqual(["Daily hisab", "Expenses", "Day book", "Cash book"]);
+    expect(g.find((x) => x.group === "Finance")!.items.map((i) => i.label)).toEqual(["Daily hisab", "Export for CA / Tally"]);
     expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Parts orders", "Inventory", "Suppliers", "Stock value"]);
   });
   it("hides an item whose module is switched off, and shows all when modules are unknown", () => {
@@ -80,7 +80,7 @@ describe("sidebar groups", () => {
     const off = groupedNav(owner, { appointments: false, reminders: false, reviews: false, insurance: false }).flatMap((x) => x.items.map((i) => i.label));
     expect(off).toEqual(["Today", "Jobs board", "Customers", "Complaints", "WhatsApp messages"]);
     const unknown = groupedNav(owner).flatMap((x) => x.items.map((i) => i.label));
-    expect(unknown).toEqual(expect.arrayContaining(["Appointments", "Service reminders", "Reviews", "Insurance claims"]));
+    expect(unknown).toEqual(expect.arrayContaining(["Appointments", "Service reminders", "Reviews"]));
   });
   it("mechanic sees appointments, parts and attendance but no money or reports", () => {
     const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));

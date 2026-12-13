@@ -19,7 +19,7 @@ describe("visibleNav", () => {
   it("has no menu entry for the removed pages (page 6)", () => { const all = NAV.map((i) => i.label); for (const gone of ["Voice notes", "Pickup & drop", "Warranty", "Health checks"]) expect(all).not.toContain(gone); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
-    expect(l).toContain("Bills"); expect(l).toContain("Audit log");
+    expect(l).toContain("Bills & payments"); expect(l).toContain("Audit log");
     expect(l).not.toContain("Jobs board"); expect(l).not.toContain("Staff"); expect(l).not.toContain("Roles");
   });
   it("always keeps Today", () => { expect(labels([])).toEqual(["Today"]); });

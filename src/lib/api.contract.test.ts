@@ -155,13 +155,9 @@ it("purchases endpoints unwrap; cost-stripped purchase has no *Paise keys", asyn
   reply({ purchase: { ...pbill, lines: [purchaseLine] } }, 201);
   expect((await api.createPurchase({ supplierId: "s1", billNo: "22", billDate: "2026-12-09", lines: [{ partId: "pt1", qty: 2, ratePaise: 50000, gstRate: 18 }] })).status).toBe("unpaid");
 });
-it("expense endpoints", async () => {
-  reply({ categories: [{ id: "ec1", garageId: "g1", name: "Rent", active: true, createdAt: "x" }] }); expect((await api.expenseCategories())[0].name).toBe("Rent");
-  reply({ category: { id: "ec2", name: "Fuel" } }, 201); expect((await api.addExpenseCategory("Fuel")).id).toBe("ec2");
+it("expense list (read by the daily hisab)", async () => {
   const exp = { id: "e1", garageId: "g1", categoryId: "ec1", amountPaise: 500000, paidFrom: "cash", paidTo: null, note: null, date: "2026-12-10T00:00:00.000Z", createdById: "m1", createdAt: "x", category: { id: "ec1", name: "Rent" } };
   reply({ expenses: [exp], totalPaise: 500000 }); expect(await api.expenses({ from: "2026-12-01", to: "2026-12-10" })).toEqual({ expenses: [exp], totalPaise: 500000 }); expect(lastUrl()).toContain("from=2026-12-01&to=2026-12-10");
-  reply({ expense: exp }, 201); expect((await api.addExpense({ categoryId: "ec1", amountPaise: 500000, paidFrom: "cash" })).id).toBe("e1");
-  reply(undefined, 204); expect(await api.deleteExpense("e1")).toBeNull();
 });
 it("cash and daybook endpoints", async () => {
   const closing = { id: "dc1", garageId: "g1", date: "2026-12-10T00:00:00.000Z", openingPaise: 0, expectedPaise: 1000, countedPaise: 900, differencePaise: -100, note: null, closedById: "m1", createdAt: "x" };
@@ -186,8 +182,6 @@ it("reports", async () => {
   const parts = { from: "a", to: "b", parts: [{ partId: "pt1", name: "Brake pad", unit: "set", qty: 2, revenuePaise: 240000, costPaise: 180000, marginPaise: 60000 }], revenuePaise: 240000, costPaise: 180000, marginPaise: 60000 };
   reply(parts); expect((await api.partsReport()).marginPaise).toBe(60000);
   reply({ from: "a", to: "b", parts: [{ partId: "pt1", name: "Brake pad", unit: "set", qty: 2, revenuePaise: 240000 }], revenuePaise: 240000 }); const s = await api.partsReport(); expect(s.costPaise).toBeUndefined(); expect(s.parts[0].marginPaise).toBeUndefined();
-  const ex = { from: "a", to: "b", categories: [{ categoryId: "ec1", name: "Rent", amountPaise: 5, count: 1 }], totalPaise: 5 };
-  reply(ex); expect(await api.expenseReport()).toEqual(ex);
 });
 it("attendance register and upsert", async () => {
   const reg = { month: "2026-12", staff: [{ membershipId: "m1", name: "Sunil", role: "Mechanic" }], entries: [{ membershipId: "m1", date: "2026-12-10", status: "present" }], summary: { m1: { present: 1 } } };
