@@ -7,11 +7,11 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNod
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 const perms = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useIsOwner: () => false, useMe: () => ({ data: { permissions: perms.list, user: { name: "Test" }, role: { name: "Mechanic", key: "mechanic" }, garage: { name: "Test garage" } } }) }));
-const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), partsReport: vi.fn(), salesReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
+const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), supplierSummary: vi.fn(), partsReport: vi.fn(), salesReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
 import Parts from "@/app/app/parts/page";
-import Purchases from "@/app/app/purchases/page";
+import BuyParts from "@/app/app/purchases/new/page";
 import Suppliers from "@/app/app/suppliers/page";
 import PartsReport from "@/app/app/reports/parts/page";
 import { TaxRows } from "@/components/ui";
@@ -19,25 +19,33 @@ import { groupedNav } from "@/lib/permissions";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const mechanic = ["stock.view", "appointments.view", "attendance.view", "jobs.view_own"];
+const manager = ["stock.view", "stock.edit", "suppliers.view", "purchases.manage"];
 
-describe("cost-stripped responses (mechanic: no stock.costs)", () => {
-  beforeEach(() => { perms.list = mechanic; });
+describe("cost-stripped responses (manager: no stock.costs)", () => {
+  beforeEach(() => { perms.list = manager; });
   it("parts list shows stock and sell price but no buy price and does not crash", async () => {
     mocks.parts.mockResolvedValue([{ id: "p1", name: "Brake pad", unit: "set", gstRate: 28, sellPaise: 120000, reorderLevel: 2, active: true, onHand: 1, low: true, negative: false }]);
     wrap(<Parts />);
     expect((await screen.findAllByText("Brake pad")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("₹1,200").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Buy/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Buy price/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Low").length).toBeGreaterThan(0); // desktop table + phone list both render
-    expect(screen.queryByText("New part")).not.toBeInTheDocument();
+    expect(screen.queryByText("Stock value")).not.toBeInTheDocument();
   });
-  it("purchases and suppliers without amounts show a dash", async () => {
+  it("a mechanic gets the no-access page on Stock", async () => {
+    perms.list = mechanic;
+    mocks.parts.mockResolvedValue([]);
+    wrap(<Parts />);
+    expect((await screen.findAllByText(/View stock/)).length).toBeGreaterThan(0);
+  });
+  it("buy parts and suppliers without amounts show no money", async () => {
     perms.list = ["suppliers.view"];
     mocks.purchases.mockResolvedValue([{ id: "pb1", supplierId: "s1", billNo: "22", billDate: "2026-12-09T00:00:00.000Z", status: "unpaid", supplier: { id: "s1", name: "Auto Spares" } }]);
     mocks.suppliers.mockResolvedValue([{ id: "s1", name: "Auto Spares", active: true }]);
-    const a = wrap(<Purchases />);
-    expect(await screen.findByText("Auto Spares")).toBeInTheDocument();
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    mocks.parts.mockResolvedValue([]);
+    const a = wrap(<BuyParts />);
+    expect((await screen.findAllByText("Auto Spares")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Due")).not.toBeInTheDocument(); // the recent list carries no amount or Due tag
     a.unmount();
     wrap(<Suppliers />);
     expect((await screen.findAllByText("Auto Spares")).length).toBeGreaterThan(0);
@@ -73,18 +81,18 @@ describe("sidebar groups", () => {
     expect(g.map((x) => x.group)).toEqual(["Work", "Finance", "Stock", "Reports", "Team"]);
     expect(g.find((x) => x.group === "Work")!.items.map((i) => i.label)).toEqual(["Today", "Jobs board", "Appointments"]);
     expect(g.find((x) => x.group === "Finance")!.items.map((i) => i.label)).toEqual(["Daily hisab", "Export for CA / Tally"]);
-    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Parts orders", "Inventory", "Suppliers", "Stock value"]);
+    expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Stock", "Buy parts", "Suppliers"]);
   });
   it("hides an item whose module is switched off, and shows all when modules are unknown", () => {
     const owner = ["jobs.view_all", "appointments.view", "appointments.manage", "customers.view"];
-    const off = groupedNav(owner, { appointments: false, reminders: false, reviews: false, insurance: false }).flatMap((x) => x.items.map((i) => i.label));
+    const off = groupedNav(owner, { appointments: false, reminders: false, reviews: false }).flatMap((x) => x.items.map((i) => i.label));
     expect(off).toEqual(["Today", "Jobs board", "Customers", "Complaints", "WhatsApp messages"]);
     const unknown = groupedNav(owner).flatMap((x) => x.items.map((i) => i.label));
     expect(unknown).toEqual(expect.arrayContaining(["Appointments", "Service reminders", "Reviews"]));
   });
-  it("mechanic sees appointments, parts and attendance but no money or reports", () => {
+  it("mechanic sees appointments and attendance but no stock pages, money or reports", () => {
     const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));
-    expect(labels).toEqual(expect.arrayContaining(["Today", "Jobs board", "Appointments", "Inventory", "Team & attendance"]));
-    for (const hidden of ["Expenses", "Daily hisab", "Purchases", "Suppliers", "Valuation", "Reports"]) expect(labels).not.toContain(hidden);
+    expect(labels).toEqual(expect.arrayContaining(["Today", "Jobs board", "Appointments", "Team & attendance"]));
+    for (const hidden of ["Expenses", "Daily hisab", "Stock", "Buy parts", "Suppliers", "Services & prices", "Reports"]) expect(labels).not.toContain(hidden);
   });
 });

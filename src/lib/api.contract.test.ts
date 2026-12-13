@@ -132,9 +132,10 @@ it("parts endpoints unwrap {parts}/{part}; detail keeps {part, movements}; mecha
   reply({ part, movement: { ...movement, type: "adjust", qty: -1, refType: "manual" } }); expect((await api.adjustPart("pt1", { qty: -1, note: "count" })).movement.type).toBe("adjust");
   expect(JSON.parse(fetchMock.mock.calls.at(-1)![1].body)).toEqual({ qty: -1, note: "count" });
 });
-it("valuation keeps {parts, totalValuePaise, negativeCount}", async () => {
-  const body = { parts: [{ id: "pt1", name: "Brake pad", unit: "set", onHand: 1.5, buyPaise: 90000, valuePaise: 135000 }], totalValuePaise: 135000, negativeCount: 0 };
-  reply(body); expect(await api.valuation()).toEqual(body);
+it("createReturn unwraps {return}", async () => {
+  reply({ return: { supplierId: "s1", noteNo: "RN-1", pieces: 2, lines: 1 } }, 201);
+  expect(await api.createReturn({ supplierId: "s1", noteNo: "RN-1", reason: "Wrong part", lines: [{ partId: "pt1", qty: 2 }] })).toEqual({ supplierId: "s1", noteNo: "RN-1", pieces: 2, lines: 1 });
+  expect(lastUrl()).toContain("/purchases/returns");
 });
 it("suppliers endpoints unwrap; payablePaise missing without stock.costs", async () => {
   reply({ suppliers: [{ ...supplier, payablePaise: 118000 }, supplier] }); const l = await api.suppliers(); expect(l[0].payablePaise).toBe(118000); expect(l[1].payablePaise).toBeUndefined();
