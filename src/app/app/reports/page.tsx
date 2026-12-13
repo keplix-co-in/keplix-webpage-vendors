@@ -22,11 +22,11 @@ const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
     { key: "parts", href: "/app/reports/parts", name: "Parts sales", desc: "Which parts you sold, how many, at what margin, and by brand.", need: ["reports.view"], who: ["Owner", "Accountant"] },
     { key: "customers", href: null, name: "Customer report", desc: "New and returning customers, who has not come in six months, and your top 10 by spend.", need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
-  { name: "Money", blurb: "Where cash went and who still owes you.", cards: [
+  { name: "Finance", blurb: "Where cash went and who still owes you.", cards: [
     { key: "udhaar", href: "/app/reports/udhaar", name: "Udhaar ageing", desc: "Who owes you, grouped by how many days old the udhaar is. Start with the oldest.", need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
   ] },
   { name: "Stock", blurb: "What is on your shelves and what is moving.", cards: [
-    { key: "value", href: "/app/valuation", name: "Stock value", desc: "Value at cost, dead stock, fast movers and stock turnover.", need: ["stock.costs"], who: ["Owner", "Accountant"] },
+    { key: "value", href: "/app/parts", name: "Stock value", desc: "What the shelf is worth at buy price. It is the second tile on the Stock page.", need: ["stock.costs"], who: ["Owner", "Accountant"] },
     { key: "low", href: "/app/parts", name: "Low stock", desc: "Parts at or below the minimum you set, ready to reorder.", need: ["stock.view"], who: ["Owner", "Manager", "Accountant"] },
   ] },
   { name: "Team", blurb: "How your mechanics and staff are doing.", cards: [

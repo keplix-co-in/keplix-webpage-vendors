@@ -1,67 +1,85 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type CatRow, type LabourRate } from "@/lib/api";
+import { api, type CatRow, type SizePrice } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
-import { Button, DataTable, EmptyState, ErrorNote, ErrorState, Input, LinkButton, Loading, NoAccess, PageHeader, ViewOnly } from "@/components/ui";
+import { ErrorNote, Loading } from "@/components/ui";
+import { FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, NoAccess, Page, TitleBlock, btnClass } from "@/components/work";
+import { CARD, Pill, ViewOnlyPill } from "@/components/stock/kit";
 
-type Tab = "Services" | "Parts" | "Packages";
-const TYPE = { Services: ["Labour", "bg-[#dde8fd] text-[#1d3f99]"], Parts: ["Part", "bg-[#fdf0c8] text-[#7a4b05]"], Packages: ["Package", "bg-[#d8f3e1] text-[#135c32]"] } as const;
-const DEFAULT_RATES: LabourRate[] = [{ size: "Hatchback", cars: "Swift, Alto, i10, Activa", ratePaise: 45000 }, { size: "Sedan", cars: "City, Verna, Ciaz", ratePaise: 55000 }, { size: "SUV", cars: "Creta, Scorpio-N, Innova", ratePaise: 70000 }];
+const TYPES = ["Service", "Brakes", "Tyres", "AC", "Electrical", "Clutch"];
+const fmtTime = (h?: number) => (!h ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${h} ${h === 1 ? "hour" : "hours"}`);
+/** "3 hours", "45 min", "1.5" (hours) -> hours. Blank or unreadable -> 0. */
+function parseTime(t: string): number {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(m|min|mins|minutes?)?/i.exec(t);
+  return m ? Math.round((Number(m[1]) / (m[2] ? 60 : 1)) * 100) / 100 : 0;
+}
 
-/** Services and parts board: the price list. View: jobs.prices or bills.view. Edit, labour rates: stock.edit. Mechanics have no access. */
+/** Services & prices board (canvas page 8): the service list with a one-box edit panel. View: jobs.prices or bills.view. Add and edit: stock.edit. */
 export default function Catalogue() {
-  const can = useCan(); const me = useMe(); const qc = useQueryClient();
-  const ok = can(["jobs.prices", "bills.view"]); const edit = can("stock.edit");
-  const [tab, setTab] = useState<Tab>("Services"); const [q, setQ] = useState(""); const [rates, setRates] = useState<Record<string, string>>({}); const [msg, setMsg] = useState("");
-  const d = useQuery({ queryKey: ["catalogue"], queryFn: api.catalogue, enabled: ok });
-  const saved = d.data?.labourRates?.length ? d.data.labourRates : DEFAULT_RATES;
+  const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
+  const allowed = can(["jobs.prices", "bills.view"]); const edit = can("stock.edit");
+  const d = useQuery({ queryKey: ["catalogue"], queryFn: api.catalogue, enabled: allowed });
+  const [cat, setCat] = useState("All"); const [sel, setSel] = useState<string | "new" | null>(null);
+  const [f, setF] = useState({ name: "", price: "", time: "", type: "Service" }); const [msg, setMsg] = useState("");
+  const rows = d.data?.services ?? [];
+  const types = [...new Set([...TYPES, ...rows.map((r) => r.groupName).filter((x): x is string => !!x)])];
+  const open = (r: CatRow | null) => { setSel(r ? r.id : "new"); setMsg(""); setF(r ? { name: r.name, price: String(r.pricePaise / 100), time: fmtTime(r.hours), type: r.groupName ?? "Service" } : { name: "", price: "", time: "", type: "Service" }); };
   const save = useMutation({
-    mutationFn: (applyToAll: boolean) => api.saveLabourRates(saved.map((r) => ({ ...r, ratePaise: rates[r.size] !== undefined ? rupeesToPaise(rates[r.size]) ?? r.ratePaise : r.ratePaise })), applyToAll),
-    onSuccess: (r, all) => { setMsg(all ? `Rates saved and applied to ${r.updated} services.` : "Labour rates saved."); void qc.invalidateQueries({ queryKey: ["catalogue"] }); },
+    mutationFn: async () => {
+      const pricePaise = rupeesToPaise(f.price) ?? 0; const hours = parseTime(f.time);
+      if (sel === "new") return api.saveService(null, { name: f.name.trim(), groupName: f.type, gstRate: 18, prices: [{ size: "All cars", cars: "", pricePaise, hours }] });
+      // keep the other vehicle sizes as they are; the box edits the first price
+      const doc = await api.service(sel!);
+      const prices: SizePrice[] = doc.prices.length ? doc.prices.map((p, i) => (i === 0 ? { ...p, pricePaise, hours } : p)) : [{ size: "All cars", cars: "", pricePaise, hours }];
+      return api.saveService(sel, { name: f.name.trim(), groupName: f.type, prices });
+    },
+    onSuccess: async (s) => { setSel(s.id); setMsg(sel === "new" ? "Saved. It shows in the list." : "Saved. New jobs use this price. Old bills stay as they were."); await qc.invalidateQueries({ queryKey: ["catalogue"] }); },
   });
-  if (!ok) return <NoAccess need="See the price list" person={me.data?.user.name} role={me.data?.role.name} />;
-  const rows: CatRow[] = ((tab === "Services" ? d.data?.services : tab === "Parts" ? d.data?.parts : d.data?.packages) ?? []).filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const href = (r: CatRow) => (tab === "Services" ? `/app/catalogue/services/${r.id}` : tab === "Parts" ? `/app/parts/${r.id}` : `/app/packages/${r.id}`);
-  const add = tab === "Services" ? "/app/catalogue/services/new" : tab === "Parts" ? "/app/parts/new" : "/app/packages";
+  if (!allowed) return <Page><NoAccess need="View services" person={me?.user.name} role={me?.role.name} /></Page>;
+  const shown = rows.filter((r) => cat === "All" || r.groupName === cat || (cat === "Service" && !r.groupName));
+  const editing = sel !== null;
+  const lock = !edit;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Services and parts" subtitle="Your price list. Job cards and bills pick items from here, so prices stay the same every time.">
-        {!edit && <ViewOnly />}
-        {edit && <LinkButton href={add}>Add item</LinkButton>}
-      </PageHeader>
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Type" className="inline-flex gap-1 rounded-full bg-sunken p-1">{(["Services", "Parts", "Packages"] as Tab[]).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-full px-4 text-sm font-[650] ${tab === t ? "bg-ink text-[#faf8f4]" : "text-ink"}`}>{t}</button>)}</div>
-        <div className="min-w-[200px] flex-1"><Input type="search" aria-label="Search items" placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      </div>
-      {d.isLoading && <Loading />}
-      {d.error && <ErrorState what="the price list" error={d.error} onRetry={() => d.refetch()} />}
-      {d.data && rows.length === 0 && <EmptyState title={q ? "No items match your search" : `No ${tab.toLowerCase()} yet`} body={q ? "Try a shorter name." : "Add the items you sell so prices stay the same every time."} />}
-      {rows.length > 0 && (
-        <section className="rounded-2xl border border-line bg-card p-[18px]">
-          <DataTable label={tab} min={720} rows={rows} rowKey={(r) => r.id} cols={[
-            { header: "Name", w: "minmax(0,2fr)", cell: (r) => <span className="flex flex-col"><Link href={href(r)} className="font-semibold underline">{r.name}</Link>{r.note && <span className="text-xs text-muted">{r.note}</span>}</span> },
-            { header: "Type", w: "100px", cell: () => <span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${TYPE[tab][1]}`}>{TYPE[tab][0]}</span> },
-            { header: "HSN / SAC", w: "110px", cell: (r) => r.code ?? "—" },
-            { header: "Price", w: "100px", right: true, cell: (r) => formatPaise(r.pricePaise) },
-            { header: "GST", w: "60px", right: true, cell: (r) => `${r.gstRate}%` },
-            { header: "Used this month", w: "120px", right: true, cell: (r) => r.used },
-          ]} />
+    <Page>
+      <TitleBlock title="Services & prices" subtitle="What you charge for each job, and how long it takes.">
+        {lock && <ViewOnlyPill />}
+        {edit && <button type="button" onClick={() => open(null)} className={btnClass("primary")}>Add service</button>}
+      </TitleBlock>
+      <div className="flex flex-wrap items-start gap-5">
+        <section aria-labelledby="sv-h" className={`${CARD} flex-[999_1_560px]`}>
+          <div className="flex flex-wrap items-center gap-2"><h2 id="sv-h" className="m-0 mr-3 font-sans text-[17px] font-[650]">All services</h2>{["All", ...types].map((c) => <Pill key={c} on={c === cat} onClick={() => setCat(c)}>{c}</Pill>)}</div>
+          {d.isLoading && <Loading />}<ErrorNote error={d.error} />
+          <div className="overflow-x-auto"><div role="table" aria-label="Services" className="flex min-w-[520px] flex-col">
+            <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: "minmax(0,2fr) 110px 90px 90px" }}><span role="columnheader">Service</span><span role="columnheader" className="text-right">Price</span><span role="columnheader" className="text-right">Time</span><span role="columnheader"><span className="sr-only">Edit</span></span></div>
+            {shown.map((r) => (
+              <div role="row" key={r.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: "minmax(0,2fr) 110px 90px 90px", background: sel === r.id ? "#fff8f2" : "#ffffff" }}>
+                <span role="cell" className="flex flex-col"><span className="font-semibold">{r.name}</span><span className="text-[13px] text-muted">{r.note ?? ""}</span></span>
+                <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(r.pricePaise)}</span>
+                <span role="cell" className="text-right text-ink-2">{fmtTime(r.hours)}</span>
+                <span role="cell" className="text-right"><button type="button" onClick={() => open(r)} className="min-h-10 cursor-pointer rounded-[10px] border border-line-strong bg-white px-3 text-sm font-semibold text-ink">{edit ? "Edit" : "Open"}</button></span>
+              </div>))}
+          </div></div>
+          {d.isSuccess && shown.length === 0 && <span className="text-[15px] text-ink-2">No service here yet.</span>}
         </section>
-      )}
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-[22px]">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Labour rate by car size</h2><p className="text-sm text-ink-2">Set once. New labour items start from the rate of the car on the job.</p></div>
-          {edit && <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate(true)}>Apply to all labour items</Button>}</div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {saved.map((r) => (
-            <div key={r.size} className="flex flex-col gap-1 rounded-xl border border-line p-3.5"><span className="font-bold">{r.size}</span><span className="text-[13px] text-ink-2">{r.cars}</span>
-              <span className="flex items-center gap-2"><span>₹</span><Input aria-label={`${r.size} rate per hour`} readOnly={!edit} inputMode="decimal" value={rates[r.size] ?? String(r.ratePaise / 100)} onChange={(e) => setRates({ ...rates, [r.size]: e.target.value })} className="max-w-28" /><span className="text-sm text-ink-2">/ hour</span></span></div>))}
-        </div>
-        {edit && <div><Button disabled={save.isPending} onClick={() => save.mutate(false)}>Save rates</Button></div>}
-        {msg && <span role="status" className="text-sm font-semibold text-ok">{msg}</span>}<ErrorNote error={save.error} />
-      </section>
-    </div>
+        <aside aria-labelledby="ed-h" className={`${CARD} flex-[1_1_320px]`}>
+          <h2 id="ed-h" className="m-0 font-sans text-[17px] font-[650]">{sel === "new" ? "New service" : "Edit service"}</h2>
+          <div className="flex flex-col gap-1.5"><label htmlFor="ed-n" className={FIELD_LABEL}>Service name</label><input id="ed-n" type="text" value={f.name} disabled={lock || !editing} onChange={(e) => setF({ ...f, name: e.target.value })} className={FIELD_INPUT} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5"><label htmlFor="ed-p" className={FIELD_LABEL}>Price (₹)</label><input id="ed-p" type="text" inputMode="decimal" value={f.price} disabled={lock || !editing} onChange={(e) => setF({ ...f, price: e.target.value })} className={FIELD_INPUT} /></div>
+            <div className="flex flex-col gap-1.5"><label htmlFor="ed-t" className={FIELD_LABEL}>Time it takes</label><input id="ed-t" type="text" value={f.time} disabled={lock || !editing} onChange={(e) => setF({ ...f, time: e.target.value })} className={FIELD_INPUT} /></div>
+          </div>
+          <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Type</span><div className="flex flex-wrap gap-2">{types.map((c) => <Pill key={c} on={c === f.type} disabled={lock || !editing} onClick={() => setF({ ...f, type: c })}>{c}</Pill>)}</div></div>
+          <span className="text-[13px] text-muted">GST 18% is added on the bill. Parts are priced on the Stock page.</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" disabled={lock || !editing || !f.name.trim() || !(rupeesToPaise(f.price) ?? 0) || save.isPending} onClick={() => { setMsg(""); save.mutate(); }} className={btnClass("primary")}>Save service</button>
+            {msg && <span role="status" className="text-sm font-semibold text-[#135c32]">{msg}</span>}
+          </div>
+          <ErrorNote error={save.error} />
+        </aside>
+      </div>
+      <p className={FOOT_NOTE}>Owner and Manager can change prices. Accountant can only look. Mechanics do not see this page.</p>
+    </Page>
   );
 }

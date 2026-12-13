@@ -1,167 +1,137 @@
 "use client";
 import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Part, type PayMode } from "@/lib/api";
+import { api, type PayMode } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
-import { fmtDate, fmtQty, todayIST } from "@/lib/dates";
+import { fmtQty, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
-import { PhotoPick } from "@/components/steps";
-import { Button, Crumb, ErrorNote, Field, Input, LinkButton, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
+import { ErrorNote, Loading } from "@/components/ui";
+import { FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, NoAccess, Page, TitleBlock, btnClass } from "@/components/work";
+import { CARD, Pill, SMALL_BTN, ViewOnlyPill, dShort } from "@/components/stock/kit";
 
-interface Line { partId: string; name: string; partNo?: string | null; unit: string; qty: number; ratePaise: number; gst: number; isNew?: boolean }
-const SEC = "flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]";
-type Pay = "full" | "part" | "credit";
+interface Line { partId: string; qty: number; rate: string }
+type Pay = "later" | "upi" | "cash";
 
-function NewPurchase() {
-  const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const me = useMe();
-  const sp = useSearchParams();
-  const initialPart = sp.get("partId") ?? "";
-  const poId = sp.get("po") ?? "";
-  const ok = can("purchases.manage");
-  const suppliers = useQuery({ queryKey: ["suppliers"], queryFn: api.suppliers, enabled: ok });
-  const parts = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: ok });
-  const [f, setF] = useState({ supplierId: "", billNo: "", billDate: todayIST() });
-  const [lines, setLines] = useState<Line[]>([]);
-  const [search, setSearch] = useState(""); const [pick, setPick] = useState<Part | null>(null);
-  const [qty, setQty] = useState("1"); const [rate, setRate] = useState("");
-  const [pay, setPay] = useState<Pay>("credit"); const [paid, setPaid] = useState(""); const [mode, setMode] = useState<PayMode>("upi"); const [ref, setRef] = useState("");
+/** Buy parts board (canvas page 8): type the supplier's bill so stock goes up; the second tab sends parts back. */
+function BuyParts() {
+  const qc = useQueryClient(); const can = useCan(); const { data: me } = useMe(); const sp = useSearchParams();
+  const allowed = can(["purchases.manage", "suppliers.view"]); const viewOnly = !can("purchases.manage");
+  const canPay = can("suppliers.pay"); const canReturn = can("stock.edit");
+  const suppliers = useQuery({ queryKey: ["suppliers"], queryFn: api.suppliers, enabled: allowed });
+  const parts = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: allowed && can("stock.view") });
+  const recent = useQuery({ queryKey: ["purchases"], queryFn: () => api.purchases(), enabled: allowed });
+  const [mode, setMode] = useState<"buy" | "return">("buy");
+  const [supId, setSupId] = useState(sp.get("supplierId") ?? ""); const [newSup, setNewSup] = useState(false); const [sup, setSup] = useState({ name: "", phone: "" });
+  const [billNo, setBillNo] = useState(""); const [date, setDate] = useState(todayIST()); const [why, setWhy] = useState("");
+  const [lines, setLines] = useState<Line[]>([]); const [pay, setPay] = useState<Pay>("later"); const [msg, setMsg] = useState("");
   const [seeded, setSeeded] = useState(false);
-  const [freight, setFreight] = useState("");
-  const [photo, setPhoto] = useState("");
-  const [draftMsg, setDraftMsg] = useState("");
-  const allPurchases = useQuery({ queryKey: ["purchases"], queryFn: () => api.purchases(), enabled: ok });
-  const nextNo = Math.max(0, ...(allPurchases.data ?? []).map((b) => b.entryNo ?? 0)) + 1;
-  const canNew = can("stock.edit");
-  const po = useQuery({ queryKey: ["purchase-order", poId], queryFn: () => api.purchaseOrder(poId), enabled: ok && !!poId });
-  const [poSeeded, setPoSeeded] = useState(false);
-  const canPay = can("suppliers.pay");
-  if (!seeded && parts.data && initialPart) {
-    setSeeded(true);
-    const p = parts.data.find((x) => x.id === initialPart);
-    if (p) { setPick(p); setSearch(p.name); setRate(p.buyPaise ? String(p.buyPaise / 100) : ""); }
-  }
-  // arriving from a purchase order: fill the supplier, bill no. and what is still pending
-  if (!poSeeded && po.data) {
-    setPoSeeded(true);
-    const o = po.data;
-    setF((x) => ({ ...x, supplierId: o.supplierId, billNo: sp.get("bill") ?? x.billNo }));
-    const want = new Map((sp.get("q") ?? "").split(",").filter(Boolean).map((t) => t.split(":") as [string, string]));
-    setLines(o.lines.filter((l) => (want.size ? Number(want.get(l.id) ?? 0) > 0 : l.pendingQty > 0)).map((l) => ({
-      partId: l.partId, name: l.part?.name ?? "Part", unit: l.part?.unit ?? "pcs", qty: want.size ? Number(want.get(l.id)) : l.pendingQty,
-      ratePaise: l.ratePaise ?? parts.data?.find((p) => p.id === l.partId)?.buyPaise ?? 0, gst: l.gstRate,
-    })));
-  }
-  const mut = useMutation({
+  const partList = parts.data ?? [];
+  if (!seeded && partList.length && sp.get("partId")) { setSeeded(true); const p = partList.find((x) => x.id === sp.get("partId")); if (p) setLines([{ partId: p.id, qty: 1, rate: p.buyPaise ? String(p.buyPaise / 100) : "" }]); }
+  const isBuy = mode === "buy";
+  const supList = (suppliers.data ?? []).filter((s) => s.active);
+  const used = lines.map((l) => ({ ...l, part: partList.find((p) => p.id === l.partId) })).filter((l) => l.part);
+  const lineBase = (l: Line) => Math.round(l.qty * (rupeesToPaise(l.rate) ?? 0));
+  const sub = used.reduce((s, l) => s + lineBase(l), 0);
+  const gst = used.reduce((s, l) => s + Math.round((lineBase(l) * (l.part!.gstRate ?? 0)) / 100), 0);
+  const total = Math.round((sub + gst) / 100) * 100;
+  const setLine = (id: string, f: (l: Line) => Line | null) => { setLines(lines.flatMap((l) => (l.partId === id ? (f(l) ? [f(l)!] : []) : [l]))); setMsg(""); };
+  const reset = async () => { setLines([]); setBillNo(""); setWhy(""); setSup({ name: "", phone: "" }); setNewSup(false); for (const k of ["purchases", "parts", "part", "suppliers", "supplier"]) await qc.invalidateQueries({ queryKey: [k] }); };
+  const save = useMutation({
     mutationFn: async () => {
-      // lines typed as a new part: make the part first (name, unit pcs, GST of the line), then buy it
-      const made = new Map<number, string>();
-      for (const [i, l] of lines.entries()) if (l.isNew) made.set(i, (await api.createPart({ name: l.name, unit: "pcs", gstRate: l.gst, sellPaise: 0 })).id);
+      const supplierId = newSup && sup.name.trim() ? (await api.addSupplier({ name: sup.name.trim(), ...(sup.phone.trim() ? { phone: sup.phone.trim() } : {}) })).id : supId;
+      if (!supplierId) throw new Error("Choose a supplier first.");
+      if (!isBuy) return api.createReturn({ supplierId, noteNo: billNo, reason: why, lines: lines.map((l) => ({ partId: l.partId, qty: l.qty })) });
       return api.createPurchase({
-      supplierId: f.supplierId, billNo: f.billNo, billDate: f.billDate, ...(freightPaise ? { freightPaise } : {}), ...(poId ? { purchaseOrderId: poId } : {}),
-      ...(photo ? { billPhoto: photo } : {}),
-      lines: lines.map((l, i) => ({ partId: made.get(i) ?? l.partId, qty: l.qty, ratePaise: l.ratePaise, gstRate: l.gst })),
-      ...(canPay && paidPaise > 0 ? { paidPaise, paidMode: mode, paidRef: ref || undefined } : {}),
-    }); },
-    onSuccess: (p) => { for (const k of ["purchases", "parts", "suppliers", "supplier"]) void qc.invalidateQueries({ queryKey: [k] }); router.push(`/app/purchases/${p.id}`); },
+        supplierId, billNo, billDate: date, lines: lines.map((l) => ({ partId: l.partId, qty: l.qty, ratePaise: rupeesToPaise(l.rate) ?? 0, gstRate: partList.find((p) => p.id === l.partId)?.gstRate ?? 0 })),
+        ...(canPay && pay !== "later" ? { paidPaise: total, paidMode: pay as PayMode } : {}),
+      });
+    },
+    onSuccess: async () => {
+      const n = lines.reduce((s, l) => s + l.qty, 0);
+      setMsg(isBuy ? `Saved. ${fmtQty(n)} parts added to stock. ${pay === "later" || !canPay ? `${formatPaise(total)} added to what you owe.` : "Paid."}` : `Saved. ${fmtQty(n)} parts taken off the shelf. Ask the supplier for a credit note.`);
+      await reset();
+    },
   });
-  const taxable = lines.reduce((s, l) => s + Math.round(l.qty * l.ratePaise), 0);
-  const gst = lines.reduce((s, l) => s + Math.round((Math.round(l.qty * l.ratePaise) * l.gst) / 100), 0);
-  const freightPaise = rupeesToPaise(freight) ?? 0;
-  const exact = taxable + gst + freightPaise;
-  const total = Math.round(exact / 100) * 100;
-  const roundOff = total - exact;
-  const paidPaise = pay === "full" ? total : pay === "credit" ? 0 : Math.min(rupeesToPaise(paid) ?? 0, total);
-  const matches = search && !pick ? (parts.data ?? []).filter((p) => `${p.name} ${p.partNo ?? ""}`.toLowerCase().includes(search.toLowerCase())).slice(0, 6) : [];
-  if (!ok) return <NoAccess need="Add purchase bills" phone="Purchases and stock-in are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." person={me.data?.user.name} role={me.data?.role.name} />;
-  const addLine = () => {
-    const r = rupeesToPaise(rate); const n = Number(qty);
-    if (r == null || !(n > 0)) return;
-    if (!pick) {
-      if (!search.trim() || !canNew) return;
-      setLines([...lines, { partId: "", name: search.trim(), unit: "pcs", qty: n, ratePaise: r, gst: 18, isNew: true }]);
-      setSearch(""); setQty("1"); setRate(""); return;
-    }
-    setLines([...lines, { partId: pick.id, name: pick.name, partNo: pick.partNo, unit: pick.unit, qty: n, ratePaise: r, gst: pick.gstRate }]);
-    setPick(null); setSearch(""); setQty("1"); setRate("");
-  };
-  const canSave = !!f.supplierId && !!f.billNo && lines.length > 0 && !mut.isPending;
+  if (!allowed) return <Page><NoAccess need="Buy parts" person={me?.user.name} role={me?.role.name} /></Page>;
+  const addable = partList.filter((p) => !lines.some((l) => l.partId === p.id));
+  const ready = !viewOnly && lines.length > 0 && (!!supId || (newSup && !!sup.name.trim())) && !!billNo.trim() && (isBuy ? used.every((l) => (rupeesToPaise(l.rate) ?? 0) > 0) : why.trim().length >= 3) && !save.isPending;
+  const cols = isBuy ? "minmax(0,2.2fr) 130px 100px 70px 110px 44px" : "minmax(0,2.2fr) 130px 44px";
+  const head = "px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2";
   return (
-    <form onSubmit={(e) => { e.preventDefault(); mut.mutate(); }} className="flex flex-col gap-6">
-      <Crumb href="/app/purchases" label="Purchases" here={po.data ? `Receive PO-${String(po.data.poNo).padStart(4, "0")}` : `New purchase PB-${String(nextNo).padStart(4, "0")}`} />
-      <PageHeader title="Stock in from a supplier bill" subtitle="Copy the supplier bill here. Every line goes on your shelf and the unpaid part goes to the supplier ledger.">
-        <LinkButton href="/app/purchases" variant="ghost">Cancel</LinkButton>
-        <Button variant="ghost" onClick={() => { try { localStorage.setItem("gos-purchase-draft", JSON.stringify({ f, lines, freight, pay, paid })); } catch { /* storage full or blocked */ } setDraftMsg(`Draft PB-${String(nextNo).padStart(4, "0")} saved. Nothing is added to stock yet.`); }}>Save draft</Button>
-        <Button type="submit" disabled={!canSave}>Save and add to stock</Button>
-      </PageHeader>
-      {draftMsg && <div role="status" className="rounded-xl border border-line bg-card px-4 py-3 text-sm font-semibold text-ok">{draftMsg}</div>}
+    <Page>
+      <TitleBlock title="Buy parts" subtitle="Type the bill from your supplier. Saving puts the parts on your shelf.">
+        {viewOnly && <ViewOnlyPill />}
+        <Link href="/app/parts" className={btnClass("secondary")}>Back to Stock</Link>
+      </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          <section aria-labelledby="sb-h" className={SEC}>
-            <h2 id="sb-h" className="font-sans text-[17px] font-[650]">Supplier bill</h2>
-            <div className="grid gap-3.5 sm:grid-cols-3">
-              <Field label="Supplier" hint="Pick from your suppliers."><Select required value={f.supplierId} onChange={(e) => setF({ ...f, supplierId: e.target.value })}><option value="">Choose a supplier</option>{suppliers.data?.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-              <Field label="Supplier bill no." hint="Exactly as printed on their bill."><Input required value={f.billNo} onChange={(e) => setF({ ...f, billNo: e.target.value })} placeholder="GAP/2263" className="font-mono" /></Field>
-              <Field label="Bill date" hint={`Today is ${new Date(`${todayIST()}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.`}><Input required type="date" max={todayIST()} value={f.billDate} onChange={(e) => setF({ ...f, billDate: e.target.value })} /></Field>
+        <section aria-labelledby="bp-h" className={`${CARD} flex-[999_1_640px]`}>
+          <div className="inline-flex gap-1 self-start rounded-full bg-[#f2efe8] p-1">
+            <Pill on={isBuy} onClick={() => { setMode("buy"); setMsg(""); }}>Buy parts</Pill>
+            {canReturn && <Pill on={!isBuy} onClick={() => { setMode("return"); setMsg(""); }}>Return to supplier</Pill>}
+          </div>
+          <h2 id="bp-h" className="m-0 font-sans text-[17px] font-[650]">{isBuy ? "Supplier bill" : "Return to supplier"}</h2>
+          <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Supplier</span>
+            <div className="flex flex-wrap gap-2">
+              {supList.map((s) => <Pill key={s.id} on={!newSup && s.id === supId} disabled={viewOnly} onClick={() => { setSupId(s.id); setNewSup(false); setMsg(""); }}>{s.name}</Pill>)}
+              {can("purchases.manage") && <Pill dashed onClick={() => setNewSup(!newSup)}>+ New supplier</Pill>}
             </div>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-line-strong bg-paper p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {photo && <img src={photo} alt="Supplier bill" className="h-16 rounded-md" />}
-              <div className="flex min-w-48 flex-1 flex-col gap-1"><span className="text-sm font-semibold">{photo ? "Bill photo attached" : "No bill photo yet"}</span><span className="text-[13px] text-muted">Keep the photo with the entry for your CA. Read bill will fill the lines for you in a later update.</span></div>
-              <PhotoPick label="Take or upload photo" onData={setPhoto} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-card px-[18px] text-[15px] font-semibold hover:bg-paper">Take or upload photo</PhotoPick>
-              <Button variant="ghost" disabled>Read bill</Button>
+            {newSup && <div className="flex flex-wrap gap-2.5"><input type="text" aria-label="New supplier name" placeholder="Shop name" value={sup.name} onChange={(e) => setSup({ ...sup, name: e.target.value })} className={`${FIELD_INPUT} min-w-[200px] flex-[1_1_200px] !w-auto`} /><input type="tel" aria-label="New supplier phone" placeholder="Phone number" value={sup.phone} onChange={(e) => setSup({ ...sup, phone: e.target.value })} className={`${FIELD_INPUT} min-w-[160px] flex-[1_1_160px] !w-auto`} /></div>}
+          </div>
+          <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+            <div className="flex flex-col gap-1.5"><label htmlFor="pe-bill" className={FIELD_LABEL}>{isBuy ? "Supplier bill number" : "Return note number"}</label><input id="pe-bill" type="text" value={billNo} onChange={(e) => setBillNo(e.target.value)} disabled={viewOnly} className={`${FIELD_INPUT} font-mono`} /></div>
+            {isBuy && <div className="flex flex-col gap-1.5"><label htmlFor="pe-date" className={FIELD_LABEL}>Date</label><input id="pe-date" type="date" max={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} disabled={viewOnly} className={FIELD_INPUT} /></div>}
+          </div>
+          <div className="overflow-x-auto"><div role="table" aria-label="Parts on the bill" className="flex flex-col" style={{ minWidth: isBuy ? 640 : 380 }}>
+            <div role="row" className="grid gap-2.5" style={{ gridTemplateColumns: cols }}>
+              <span role="columnheader" className={head}>Part</span><span role="columnheader" className={`${head} text-center`}>Qty</span>
+              {isBuy && <><span role="columnheader" className={`${head} text-right`}>Price</span><span role="columnheader" className={`${head} text-right`}>GST</span><span role="columnheader" className={`${head} text-right`}>Amount</span></>}
+              <span role="columnheader" className={head}><span className="sr-only">Remove</span></span>
             </div>
-          </section>
-          <section aria-labelledby="pl-h" className={SEC}>
-            <div className="flex items-baseline justify-between"><h2 id="pl-h" className="font-sans text-[17px] font-[650]">Parts on this bill</h2><span className="text-[13px] text-ink-2">{lines.length} lines</span></div>
-            {(
-              <div className="overflow-x-auto rounded-xl border border-line text-sm"><table className="w-full min-w-[520px]">
-                <thead className="bg-sunken text-xs font-[650] text-ink-2"><tr><th className="px-2.5 py-2 text-left">Part</th><th className="px-2.5 py-2 text-right">Qty</th><th className="px-2.5 py-2 text-right">Rate</th><th className="px-2.5 py-2 text-right">GST</th><th className="px-2.5 py-2 text-right">Amount</th><th className="px-2.5 py-2"><span className="sr-only">Remove</span></th></tr></thead>
-                <tbody>{lines.map((l, i) => (
-                  <tr key={i} className="border-t border-line-soft"><td className="px-2.5 py-2"><div className="font-semibold">{l.name}</div>{l.partNo && <div className="text-xs text-muted">{l.partNo}</div>}{l.isNew && <div className="text-xs font-semibold text-[#7a4b05]">New part, will be created</div>}</td>
-                    <td className="px-2.5 py-2 text-right tabular-nums">{fmtQty(l.qty)}</td><td className="px-2.5 py-2 text-right tabular-nums">{formatPaise(l.ratePaise)}</td><td className="px-2.5 py-2 text-right">{l.gst}%</td>
-                    <td className="px-2.5 py-2 text-right font-semibold tabular-nums">{formatPaise(Math.round(l.qty * l.ratePaise))}</td>
-                    <td className="px-1 py-1 text-right"><button type="button" aria-label={`Remove ${l.name}`} onClick={() => setLines(lines.filter((_, j) => j !== i))} className="h-11 w-11 text-lg text-ink-2">×</button></td></tr>
-                ))}</tbody></table></div>
-            )}
-            <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_90px_120px_auto]">
-              <div className="relative"><Field label="Add a part" hint="Search by name or part number."><Input value={search} onChange={(e) => { setSearch(e.target.value); setPick(null); }} placeholder="Search parts" /></Field>
-                {matches.length > 0 && <ul className="absolute z-10 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-line bg-white text-sm shadow-raised">{matches.map((p) => <li key={p.id}><button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left hover:bg-paper" onClick={() => { setPick(p); setSearch(p.name); setRate(p.buyPaise ? String(p.buyPaise / 100) : ""); }}><span>{p.name}</span><span className="text-xs text-muted">{fmtQty(p.onHand)} {p.unit} on hand</span></button></li>)}</ul>}</div>
-              <Field label="Qty"><Input type="number" min="0.001" step="any" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
-              <Field label="Rate (₹)"><Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0" /></Field>
-              <Button variant="ghost" onClick={addLine} disabled={(!pick && !(search.trim() && canNew)) || !rate}>Add line</Button>
-            </div>
-            <div className="flex items-center gap-3 text-[13px] text-muted"><LinkButton href="/app/parts/new" variant="quiet" size="sm">New part</LinkButton><span>Part not on the list yet? New part opens the part form.</span></div>
-          </section>
-        </div>
-        <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
-          <section aria-labelledby="tt-h" className={SEC}>
-            <h2 id="tt-h" className="font-sans text-[17px] font-[650]">Totals</h2>
-            {lines.length > 0 ? ([["Taxable value", taxable], ["CGST", Math.floor(gst / 2)], ["SGST", gst - Math.floor(gst / 2)], ["Freight", freightPaise], ["Round off", roundOff]] as [string, number][]).map(([k, v]) => <div key={k} className="flex justify-between text-[15px]"><span>{k === "CGST" || k === "SGST" ? `${k} ${lines.length === 1 || new Set(lines.map((l) => l.gst)).size === 1 ? lines[0].gst / 2 : ""}%`.replace(" %", "") : k}</span><span className="tabular-nums">{k === "Round off" ? `${v >= 0 ? "+" : "−"}${formatPaise(Math.abs(v), { decimals: true })}` : formatPaise(v)}</span></div>) : null}
-            <Field label="Freight and unloading (₹)" hint="Added to the cost of the bill."><Input inputMode="decimal" value={freight} onChange={(e) => setFreight(e.target.value)} placeholder="0" /></Field>
-            <div className="flex justify-between text-xl font-bold"><span>Bill total</span><span className="tabular-nums">{formatPaise(total)}</span></div>
-            {<div className="rounded-xl bg-paper p-3 text-[13px] text-ink-2">Input GST on this bill: <strong className="text-ink">{formatPaise(gst)}</strong>. It goes to GST reports as input credit.</div>}
-          </section>
-          <section aria-labelledby="py-h" className={SEC}>
-            <h2 id="py-h" className="font-sans text-[17px] font-[650]">Payment</h2>
-            {canPay ? (
-              <>
-                <div role="group" aria-label="Payment" className="inline-flex gap-0.5 self-start rounded-xl bg-sunken p-1">
-                  {([["full", "Paid in full"], ["part", "Part paid"], ["credit", "On credit"]] as [Pay, string][]).map(([k, l]) => <button key={k} type="button" aria-pressed={pay === k} onClick={() => setPay(k)} className={`min-h-9 rounded-xl px-3 text-sm font-semibold ${pay === k ? "bg-white text-ink shadow-[0_1px_2px_rgba(23,20,15,.1)]" : "text-ink-2"}`}>{l}</button>)}
-                </div>
-                {<Field label="Paid now (₹)" hint={`UPI, cash or bank.${(suppliers.data?.find((s) => s.id === f.supplierId)?.creditDays ?? null) != null ? ` ${suppliers.data?.find((s) => s.id === f.supplierId)?.name} gives you ${suppliers.data?.find((s) => s.id === f.supplierId)?.creditDays} days.` : ""}`}><Input inputMode="decimal" readOnly={pay !== "part"} value={pay === "part" ? paid : String(paidPaise / 100)} onChange={(e) => setPaid(e.target.value)} placeholder="0" /></Field>}
-                {pay === "credit" && <span className="text-[13px] text-muted">Nothing paid today. The full bill goes to the supplier ledger.</span>}
-                {pay !== "credit" && <div className="grid gap-3 sm:grid-cols-2"><Field label="Paid by"><Select value={mode} onChange={(e) => setMode(e.target.value as PayMode)}><option value="upi">UPI</option><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></Select></Field><Field label="Reference"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field></div>}
-              </>
-            ) : <span className="text-[13px] text-muted">Your role cannot record supplier payments. The whole bill goes to the supplier ledger.</span>}
-            <div className="flex items-center justify-between text-sm"><span>Goes to supplier ledger</span><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${total - paidPaise ? "bg-[#fdf0c8] text-[#7a4b05]" : "bg-[#d8f3e1] text-[#135c32]"}`}>{formatPaise(total - paidPaise)}</span></div>
-            <span className="text-[13px] text-muted">Owner and Manager can enter bills. Accountant can read them.</span>
-          </section>
-          <ErrorNote error={mut.error} />
-          <Button type="submit" disabled={!canSave}>Save and add to stock</Button>
+            {used.map((l) => (
+              <div role="row" key={l.partId} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: cols }}>
+                <span role="cell" className="flex flex-col"><span className="font-semibold">{l.part!.name}</span><span className="font-mono text-xs text-muted">{l.part!.partNo ?? ""}</span></span>
+                <span role="cell" className="flex items-center justify-center gap-1.5">
+                  <button type="button" aria-label="One less" disabled={viewOnly} onClick={() => setLine(l.partId, (x) => ({ ...x, qty: Math.max(1, x.qty - 1) }))} className={`${SMALL_BTN} !h-10 !min-h-10 !w-10 !text-lg`}>−</button>
+                  <span className="min-w-6 text-center font-[650] tabular-nums">{fmtQty(l.qty)}</span>
+                  <button type="button" aria-label="One more" disabled={viewOnly} onClick={() => setLine(l.partId, (x) => ({ ...x, qty: x.qty + 1 }))} className={`${SMALL_BTN} !h-10 !min-h-10 !w-10 !text-lg`}>+</button>
+                </span>
+                {isBuy && <>
+                  <span role="cell" className="text-right"><input aria-label={`Price of ${l.part!.name}`} inputMode="decimal" value={l.rate} onChange={(e) => setLine(l.partId, (x) => ({ ...x, rate: e.target.value }))} disabled={viewOnly} className={`${FIELD_INPUT} !h-10 text-right tabular-nums`} /></span>
+                  <span role="cell" className="text-right text-ink-2">{l.part!.gstRate}%</span>
+                  <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(lineBase(l))}</span>
+                </>}
+                <span role="cell"><button type="button" aria-label="Remove this line" disabled={viewOnly} onClick={() => setLine(l.partId, () => null)} className={`${SMALL_BTN} !h-10 !min-h-10 !w-10 !text-lg`}>×</button></span>
+              </div>))}
+          </div></div>
+          {!viewOnly && <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Add a part to the bill</span>
+            <div className="flex flex-wrap gap-2">{addable.slice(0, 12).map((p) => <button key={p.id} type="button" onClick={() => { setLines([...lines, { partId: p.id, qty: 1, rate: p.buyPaise ? String(p.buyPaise / 100) : "" }]); setMsg(""); }} className="min-h-10 cursor-pointer rounded-full border border-line-strong bg-white px-4 text-sm font-[650] text-ink">+ {p.name}</button>)}</div></div>}
+          {isBuy && <div className="flex flex-col items-end gap-1.5 border-t border-line pt-3 tabular-nums"><span className="text-sm text-ink-2">Before GST {formatPaise(sub)}</span><span className="text-sm text-ink-2">GST {formatPaise(gst)}</span><span className="font-heading text-[28px] font-bold">Total {formatPaise(total)}</span></div>}
+          {isBuy && canPay && <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Payment</span>
+            <div className="flex flex-wrap gap-2">{([["later", "Pay later"], ["upi", "Paid now, UPI"], ["cash", "Paid now, cash"]] as [Pay, string][]).map(([k, l]) => <Pill key={k} on={pay === k} onClick={() => setPay(k)}>{l}</Pill>)}</div>
+            <span className="text-[13px] text-muted">{pay === "later" ? `The total is added to what you owe ${supList.find((s) => s.id === supId)?.name ?? "the supplier"}. Pay it from the Suppliers page.` : "Marked as paid. The payment is written in your daily hisab."}</span></div>}
+          {!isBuy && <div className="flex flex-col gap-1.5"><label htmlFor="pe-why" className={FIELD_LABEL}>Why are you sending these back?</label><input id="pe-why" type="text" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Wrong part supplied" className={FIELD_INPUT} /><span className="text-[13px] text-muted">Stock goes down. Ask the supplier for a credit note; what you owe them is not changed here yet.</span></div>}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" disabled={!ready} onClick={() => { setMsg(""); save.mutate(); }} className={btnClass("primary")}>{isBuy ? "Save bill and add stock" : "Save return and take stock out"}</button>
+            {msg && <span role="status" className="text-sm font-semibold text-[#135c32]">{msg}</span>}
+          </div>
+          <ErrorNote error={save.error} />
+        </section>
+        <aside aria-labelledby="bp-r" className={`${CARD} flex-[1_1_300px]`}>
+          <h2 id="bp-r" className="m-0 font-sans text-[17px] font-[650]">Recent purchases</h2>
+          {recent.isLoading && <Loading />}
+          {(recent.data ?? []).slice(0, 5).map((r) => (
+            <div key={r.id} className="flex justify-between gap-2.5 border-t border-[#f0ece4] py-2.5">
+              <span className="flex flex-col gap-0.5"><span className="text-[15px] font-semibold">{r.supplier?.name}</span><span className="text-[13px] text-muted"><span className="font-mono">{r.billNo}</span> · {dShort(r.billDate)}</span></span>
+              <span className="flex flex-col items-end gap-0.5">{r.totalPaise != null && <span className="font-[650] tabular-nums">{formatPaise(r.totalPaise)}</span>}
+                {r.totalPaise != null && <span className="rounded-full px-2 py-px text-xs font-[650]" style={r.status === "paid" ? { background: "#d8f3e1", color: "#135c32" } : { background: "#fdf0c8", color: "#7a4b05" }}>{r.status === "paid" ? "Paid" : "Due"}</span>}</span>
+            </div>))}
+          <Link href="/app/suppliers" className="text-sm font-semibold">See every bill on the Suppliers page</Link>
         </aside>
       </div>
-    </form>
+      <p className={FOOT_NOTE}>Owner, Manager and Accountant can open this page. Accountant can only look. Pay later adds the total to what you owe the supplier. New parts are added from the Stock page.</p>
+    </Page>
   );
 }
-export default function Page() { return <Suspense fallback={<Loading />}><NewPurchase /></Suspense>; }
+export default function BuyPartsPage() { return <Suspense fallback={<Loading />}><BuyParts /></Suspense>; }

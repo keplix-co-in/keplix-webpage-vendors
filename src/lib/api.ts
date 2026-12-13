@@ -156,18 +156,14 @@ export interface StockMovement {
   /** Part detail only: who did it and what caused it (PB-0229, J-1184, Bill #412). */
   by?: string | null; refLabel?: string | null; refDetail?: string | null;
 }
-export interface CountLine { id: string; partId: string; name: string; partNo: string | null; rack: string | null; unit: string; expectedQty: number; countedQty: number | null; diffQty: number; valuePaise?: number }
-export interface StockCountDoc { id: string; number: number; label: string; status: "counting" | "waiting" | "approved"; createdAt: string; approvedAt: string | null; startedBy: string | null; approvedBy: string | null; lines: CountLine[]; summary: { parts: number; withDifference: number; netPaise?: number } }
-export interface CatRow { id: string; name: string; note: string | null; code: string | null; gstRate: number; pricePaise: number; used: number }
-export interface LabourRate { size: string; cars: string; ratePaise: number }
-export interface Catalogue { services: CatRow[]; parts: CatRow[]; packages: CatRow[]; labourRates: LabourRate[] }
+export interface CatRow { id: string; name: string; note: string | null; code: string | null; gstRate: number; pricePaise: number; used: number; groupName?: string | null; hours?: number }
+export interface Catalogue { services: CatRow[]; parts: CatRow[] }
 export interface SizePrice { size: string; cars: string; pricePaise: number; hours: number }
 export interface ServiceDoc {
   id: string; name: string; note?: string | null; groupName?: string | null; description?: string | null; sacCode?: string | null; gstRate: number; prices: SizePrice[];
   kit: { partId: string; qty: number; name: string; unit: string; onHand: number; sellPaise: number; amountPaise: number }[]; kitTotalPaise: number;
   showOnBooking: boolean; showOnEstimate: boolean; allowDiscount: boolean; checklist?: string | null; usedThisYear: number; lastJob: { number: number; complaint: string } | null;
 }
-export interface MovementsResult { movements: (StockMovement & { part?: { name: string; unit: string } })[]; summary: { count: number; piecesIn: number; piecesOut: number; corrections: number } }
 export interface PartSupplierBuy { supplierId: string; name: string; billId: string; billNo: string; entryNo: number | null; at: string; ratePaise: number; prevRatePaise: number | null }
 export interface PartDetail {
   part: Part; movements: StockMovement[];
@@ -175,16 +171,6 @@ export interface PartDetail {
   usedToday: boolean;
   /** Only with stock.costs. */
   suppliers?: PartSupplierBuy[]; lastBuy?: { billNo: string; entryNo: number | null; at: string } | null;
-}
-export interface Valuation {
-  parts: { id: string; name: string; unit: string; category: string | null; onHand: number; buyPaise: number; valuePaise: number }[];
-  totalValuePaise: number; negativeCount: number; pieces: number;
-  outOfStock: { id: string; name: string }[];
-  categories: { name: string; valuePaise: number }[];
-  dead: { id: string; name: string; onHand: number; unit: string; lastMovedAt: string | null; valuePaise: number }[];
-  deadTotalPaise: number;
-  fast: { id: string; name: string; used90: number; onHand: number; coverDays: number | null }[];
-  turnoverPerYear: number | null;
 }
 export type PayMode = "cash"|"upi"|"bank"|"cheque";
 /** payablePaise is absent without stock.costs. */
@@ -195,7 +181,7 @@ export interface PurchaseLine { id: string; partId: string; qty: number; ratePai
 export interface PurchaseBill {
   id: string; supplierId: string; billNo: string; billDate: string; totalPaise?: number; paidPaise?: number;
   status: "unpaid"|"partial"|"paid"; supplier?: { id: string; name: string }; lines?: PurchaseLine[]; payments?: SupplierPayment[];
-  entryNo?: number | null; freightPaise?: number; roundOffPaise?: number; itemCount?: number; itemQty?: number; purchaseOrderId?: string | null; purchaseOrder?: { id: string; poNo: number } | null;
+  entryNo?: number | null; freightPaise?: number; roundOffPaise?: number; itemCount?: number; itemQty?: number;
 }
 export interface SupplierPayment { id: string; supplierId: string; purchaseBillId?: string | null; amountPaise?: number; mode: PayMode; ref?: string | null; createdAt: string }
 export interface LedgerEntry { at: string; type: "bill"|"payment"; id: string; label: string; billNo?: string | null; entryNo?: number | null; mode?: PayMode | null; ref?: string | null; debitPaise?: number; creditPaise?: number; balancePaise?: number }
@@ -207,17 +193,9 @@ export interface SupplierDetail {
 export interface PurchaseInput {
   supplierId: string; billNo: string; billDate: string;
   lines: { partId: string; qty: number; ratePaise: number; gstRate?: number }[];
-  paidPaise?: number; paidMode?: PayMode; paidRef?: string; freightPaise?: number; purchaseOrderId?: string; billPhoto?: string;
+  paidPaise?: number; paidMode?: PayMode; paidRef?: string; freightPaise?: number; billPhoto?: string;
 }
-export type PoStatus = "sent" | "partial" | "received" | "cancelled";
-export interface PurchaseOrderLine { id: string; partId: string; qty: number; receivedQty: number; pendingQty: number; gstRate: number; ratePaise?: number; valuePaise?: number; part?: { id: string; name: string; unit: string } }
 /** Rates and values are absent without stock.costs. */
-export interface PurchaseOrder {
-  id: string; poNo: number; status: PoStatus; supplierId: string; supplier?: { id: string; name: string }; note?: string | null;
-  expectedOn?: string | null; sentVia?: string | null; sentAt?: string | null; cancelReason?: string | null; cancelledAt?: string | null; createdAt: string;
-  lines: PurchaseOrderLine[]; lineCount?: number; orderedQty: number; receivedQty: number; pendingQty: number; valuePaise?: number; orderedBy?: string | null;
-  events?: { id: string; what: string; kind: string; at: string; by: string | null }[]; bills?: { id: string; billNo: string; entryNo: number | null }[];
-}
 export type PaidFrom = "cash"|"bank"|"upi"|"owner";
 export interface ExpenseCategory { id: string; name: string; active?: boolean }
 export interface Expense { id: string; categoryId: string; category?: { id: string; name: string }; amountPaise: number; paidFrom: PaidFrom; paidTo?: string | null; note?: string | null; date: string }
@@ -381,24 +359,11 @@ export const api = {
   updatePart: (id: string, b: Omit<PartInput, "openingQty">) => request<{ part: Part }>(`/parts/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.part),
   adjustPart: (id: string, b: { qty: number; note: string }) => request<{ part: Part; movement: StockMovement }>(`/parts/${id}/adjust`, { method: "POST", body: body(b) }),
   makeBarcode: (id: string) => request<{ part: Part }>(`/parts/${id}/barcode`, { method: "POST" }).then((r) => r.part),
-  stockMovements: (p: { type?: string; partId?: string; from?: string; to?: string } = {}) => request<MovementsResult>(`/stock/movements${qs(p)}`),
-  stockCounts: () => request<{ counts: { id: string; label: string; status: string; createdAt: string; withDifference: number; parts: number }[] }>("/stock/counts").then((r) => r.counts),
-  stockCount: (id: string) => request<{ count: StockCountDoc }>(`/stock/counts/${id}`).then((r) => r.count),
-  startStockCount: () => request<{ count: StockCountDoc }>("/stock/counts", { method: "POST", body: body({}) }).then((r) => r.count),
-  countLine: (id: string, partId: string, countedQty: number) => request<{ count: StockCountDoc }>(`/stock/counts/${id}/lines`, { method: "PATCH", body: body({ partId, countedQty }) }).then((r) => r.count),
-  countAction: (id: string, a: "submit" | "approve" | "recount") => request<{ count: StockCountDoc }>(`/stock/counts/${id}/${a}`, { method: "POST", body: body({}) }).then((r) => r.count),
   catalogue: () => request<Catalogue>("/catalogue"),
-  saveLabourRates: (rates: LabourRate[], applyToAll?: boolean) => request<{ rates: LabourRate[]; updated: number }>("/catalogue/labour-rates", { method: "PUT", body: body({ rates, applyToAll }) }),
   service: (id: string) => request<{ service: ServiceDoc }>(`/catalogue/services/${id}`).then((r) => r.service),
   saveService: (id: string | null, b: Partial<Omit<ServiceDoc, "id" | "kit" | "kitTotalPaise" | "usedThisYear" | "lastJob">> & { kit?: { partId: string; qty: number }[] }) =>
     request<{ service: ServiceDoc }>(id ? `/catalogue/services/${id}` : "/catalogue/services", { method: id ? "PATCH" : "POST", body: body(b) }).then((r) => r.service),
-  valuation: () => request<Valuation>("/stock/valuation"),
   supplierSummary: (month?: string) => request<SupplierSummary>(`/suppliers/summary${qs({ month })}`),
-  purchaseOrders: (p: { status?: PoStatus; supplierId?: string } = {}) => request<{ orders: PurchaseOrder[] }>(`/purchase-orders${qs(p)}`).then((r) => r.orders),
-  purchaseOrder: (id: string) => request<{ order: PurchaseOrder }>(`/purchase-orders/${id}`).then((r) => r.order),
-  createPurchaseOrder: (b: { supplierId: string; expectedOn?: string; note?: string; lines: { partId: string; qty: number; ratePaise?: number }[] }) => request<{ order: PurchaseOrder }>("/purchase-orders", { method: "POST", body: body(b) }).then((r) => r.order),
-  markPoSent: (id: string, via: "whatsapp" | "phone" | "email" | "other" = "whatsapp") => request<{ order: PurchaseOrder }>(`/purchase-orders/${id}/sent`, { method: "POST", body: body({ via }) }).then((r) => r.order),
-  cancelPurchaseOrder: (id: string, reason?: string) => request<{ order: PurchaseOrder }>(`/purchase-orders/${id}/cancel`, { method: "POST", body: body({ reason }) }).then((r) => r.order),
   suppliers: () => request<{ suppliers: Supplier[] }>("/suppliers").then((r) => r.suppliers),
   supplier: (id: string) => request<SupplierDetail>(`/suppliers/${id}`),
   addSupplier: (b: { name: string; phone?: string; gstin?: string; creditDays?: number; contactName?: string; address?: string; about?: string }) => request<{ supplier: Supplier }>("/suppliers", { method: "POST", body: body(b) }).then((r) => r.supplier),
@@ -406,6 +371,7 @@ export const api = {
   paySupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; purchaseBillId?: string; tdsPaise?: number; paidOn?: string; note?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
   purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
   purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
+  createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[] }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
   createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
   expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
   /** Full form: may answer pendingApproval (manager above the limit) instead of an expense. */

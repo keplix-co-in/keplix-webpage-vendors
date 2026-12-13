@@ -25,6 +25,7 @@ export interface NavItem { href: string; label: string; any: Permission[]; group
    Owner 2026-12-12: every built page stays in the menu, so pages the board leaves out (day book,
    cash book, closing, stock value, complaints, booking settings) are listed in their group too.
    Page 7 (2026-12-13): group renamed Finance with 4 items; Payments, Expenses, Day book, Cash book, Daily closing, Insurance and Packages & AMC are out of the menu. Profit per job needs money.view (the page and the server also need the owner).
+   Page 8 (2026-12-13): the Stock group is 4 items: Stock, Buy parts, Suppliers (manager sees it without money), Services & prices. Parts orders, Purchases and Stock value are gone.
    Page 6 (2026-12-13): Voice notes, Pickup & drop, Warranty and Health checks are gone. Not built yet: Packages & AMC, Settings home. */
 export const NAV: NavItem[] = [
   { href: "/app/today", label: "Today", any: [], group: "Work", tab: true },
@@ -36,12 +37,10 @@ export const NAV: NavItem[] = [
   { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Finance", mod: "udhaar" },
   { href: "/app/cash", label: "Daily hisab", any: ["cash.close", "expenses.view"], group: "Finance" },
   { href: "/app/export", label: "Export for CA / Tally", any: ["reports.view"], group: "Finance", mod: "export" },
-  { href: "/app/catalogue", label: "Services & parts", any: ["jobs.prices", "bills.view"], group: "Stock" },
-  { href: "/app/purchases/orders", label: "Parts orders", any: ["purchases.manage", "stock.view"], group: "Stock", mod: "stock" },
-  { href: "/app/parts", label: "Inventory", any: ["stock.view"], group: "Stock", mod: "stock" },
-  { href: "/app/purchases", label: "Purchases", any: ["purchases.manage"], group: "Stock", mod: "purchases" },
+  { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], group: "Stock", mod: "stock" },
+  { href: "/app/purchases/new", label: "Buy parts", any: ["purchases.manage", "suppliers.view"], group: "Stock", mod: "purchases" },
   { href: "/app/suppliers", label: "Suppliers", any: ["suppliers.view"], group: "Stock", mod: "purchases" },
-  { href: "/app/valuation", label: "Stock value", any: ["stock.costs"], group: "Stock", mod: "stock" },
+  { href: "/app/catalogue", label: "Services & prices", any: ["jobs.prices", "bills.view"], group: "Stock" },
   { href: "/app/reminders", label: "Service reminders", any: ["appointments.manage"], group: "Grow", mod: "reminders" },
   { href: "/app/reviews", label: "Reviews", any: ["appointments.manage"], group: "Grow", mod: "reviews" },
   { href: "/app/campaigns", label: "Campaigns", any: ["roles.manage"], group: "Grow", mod: "campaigns" },
