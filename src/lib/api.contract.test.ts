@@ -177,8 +177,6 @@ it("appointments endpoints; arrive returns {job, appointment}", async () => {
   reply({ appointments: [appt] }); expect((await api.appointments({ from: "2026-12-11", to: "2026-12-11" }))[0].customer?.phone).toBe("98xxxxxx12"); expect(lastUrl()).toContain("from=2026-12-11&to=2026-12-11");
   reply({ appointment: appt }, 201); expect((await api.addAppointment({ customerId: "c1", serviceNote: "Service", startsAt: "2026-12-11T05:00:00.000Z" })).id).toBe("a1");
   reply({ appointment: { ...appt, status: "confirmed" } }); expect((await api.updateAppointment("a1", { status: "confirmed" })).status).toBe("confirmed");
-  const job = { id: "j9", number: 9, status: "received", complaint: "Service" };
-  reply({ job, appointment: { ...appt, status: "arrived", jobId: "j9" } }); const r = await api.arriveAppointment("a1"); expect(r.job.id).toBe("j9"); expect(r.appointment.jobId).toBe("j9");
 });
 it("reports", async () => {
   const sales = { from: "2026-12-01", to: "2026-12-10", billedPaise: 1000, collectedPaise: 800, jobs: 2, billCount: 3, avgBillPaise: 333, labourPaise: 400, partsPaise: 600, byMode: [{ method: "cash", amountPaise: 800 }], perDay: [{ date: "2026-12-10", billedPaise: 1000, collectedPaise: 800, bills: 3 }] };

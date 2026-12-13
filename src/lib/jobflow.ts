@@ -1,0 +1,70 @@
+/** Pure rules for the 4-step job flow (canvas page 6). Kept apart from the pages so they can be tested. */
+
+export type Split = { cash: number; upi: number; card: number; udhaar: number };
+export const EMPTY_SPLIT: Split = { cash: 0, upi: 0, card: 0, udhaar: 0 };
+
+/** Everything the customer settled (cash, UPI, card) plus what goes on Udhaar. */
+export const settled = (s: Split) => s.cash + s.upi + s.card + s.udhaar;
+/** What is still unpaid. Never negative. */
+export const balancePaise = (total: number, s: Split) => Math.max(0, total - settled(s));
+/** The job can only close when paid + udhaar covers the total. */
+export const canClose = (total: number, s: Split) => total > 0 && balancePaise(total, s) === 0;
+/** Udhaar needs a due date, and it must not be in the past. */
+export function udhaarProblem(s: Split, dueDate: string, today: string): string | null {
+  if (s.udhaar <= 0) return null;
+  if (!dueDate) return "Pick the date the customer will pay the Udhaar part.";
+  if (dueDate < today) return "The Udhaar due date cannot be in the past.";
+  return null;
+}
+/** Money paid so far from a bill's payments (confirmed or waiting for a UTR) plus Udhaar. */
+export const MONEY_LINE = (s: Split, total: number) => `Paid ${rupees(s.cash + s.upi + s.card)} · Udhaar ${rupees(s.udhaar)} · balance ${rupees(balancePaise(total, s))}`;
+
+export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+/** The lookup box takes a plate or a phone number. A plate always has letters; digits only means a phone number. */
+export function lookupKind(q: string): "empty" | "phone" | "plate" {
+  const t = q.trim();
+  if (!t) return "empty";
+  return /[a-z]/i.test(t) ? "plate" : "phone";
+}
+/** What we send to the server: plates without spaces in capitals, phones as digits only. */
+export function lookupQuery(q: string): string {
+  const k = lookupKind(q);
+  if (k === "empty") return "";
+  return k === "phone" ? q.replace(/\D/g, "").slice(-10) : q.replace(/[^a-z0-9]/gi, "").toUpperCase();
+}
+/** Wait for at least this many characters before asking the server. */
+export const lookupReady = (q: string) => (lookupKind(q) === "phone" ? lookupQuery(q).length === 10 : lookupQuery(q).length >= 6);
+
+/** Per-line approval state shown on the job card. */
+export type Approval = "pending" | "whatsapp" | "call" | "declined";
+export const APPROVAL_TEXT: Record<Approval, string> = { pending: "Waiting", whatsapp: "Approved on WhatsApp", call: "Approved on call", declined: "Declined" };
+/** Older servers only send approved / rejected; map them to the new states. */
+export function approvalOf(l: { approval?: string | null; approved?: boolean; rejected?: boolean }): Approval {
+  if (l.approval === "pending" || l.approval === "whatsapp" || l.approval === "call" || l.approval === "declined") return l.approval;
+  return l.rejected ? "declined" : l.approved ? "whatsapp" : "pending";
+}
+export const isBillable = (a: Approval) => a === "whatsapp" || a === "call";
+
+export interface TotalLine { kind: string; qty: number; unitPaise?: number; gstRate?: number; approval?: string | null; approved?: boolean; rejected?: boolean }
+/** Totals of the lines the customer said yes to (WhatsApp or call). Same maths as the server: the discount is shared across lines before tax. */
+export function billTotals(lines: TotalLine[], discountPaise: number, regular: boolean) {
+  const live = lines.filter((l) => isBillable(approvalOf(l)));
+  const nets = live.map((l) => Math.round(l.qty * (l.unitPaise ?? 0)));
+  const gross = nets.reduce((a, b) => a + b, 0);
+  const disc = Math.min(Math.max(0, discountPaise), gross);
+  let left = disc; let tax = 0;
+  live.forEach((l, i) => {
+    const share = i === live.length - 1 ? left : Math.round((disc * nets[i]!) / (gross || 1));
+    left -= share;
+    if (regular) tax += Math.round(((nets[i]! - share) * (l.gstRate ?? 0)) / 100);
+  });
+  const sum = (k: string) => live.reduce((s, l, i) => s + (l.kind === k ? nets[i]! : 0), 0);
+  const taxable = gross - disc;
+  const total = taxable + tax;
+  return { labour: sum("labour"), parts: sum("part"), discount: disc, taxable, cgst: Math.floor(tax / 2), sgst: tax - Math.floor(tax / 2), roundOff: 0, total };
+}
+
+/** An appointment turns into a job on New job and check-in, with the car (or the phone number) already typed in. */
+export const startJob = (a: { id: string; serviceNote?: string | null; vehicle?: { plate: string } | null; customer?: { phone?: string | null } | null }) =>
+  `/app/jobs/new?q=${encodeURIComponent(a.vehicle?.plate ?? a.customer?.phone ?? "")}&complaint=${encodeURIComponent(a.serviceNote ?? "")}&appointmentId=${a.id}`;

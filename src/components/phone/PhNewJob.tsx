@@ -9,14 +9,13 @@ import { ErrorNote } from "@/components/ui";
 import { FIELD_INPUT, FIELD_TEXTAREA, carName } from "@/components/work";
 import { PhDenied, PhTitle } from "./index";
 
-/** Ph-NewJob: one column. Plate first, we find the customer, problem chips, odometer, fuel level, mechanic, Create job card. */
+/** Ph-NewJob: one column. Plate first, we find the customer, problem chips, mechanic, Save and go to estimate. */
 const COMPLAINTS = ["Brake noise", "Service due", "AC not cooling", "Engine light", "Tyre wear", "Dent or paint"];
-const FUEL = ["E", "1/4", "1/2", "3/4", "F"];
 const pill = (on: boolean) => `min-h-11 flex-none cursor-pointer rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-paper" : "border-[#d4cec2] bg-white text-ink"}`;
 export function PhNewJob() {
   const can = useCan(); const router = useRouter();
   const [plate, setPlate] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState("");
-  const [chips, setChips] = useState<string[]>([]); const [more, setMore] = useState(""); const [km, setKm] = useState(""); const [fuel, setFuel] = useState("");
+  const [chips, setChips] = useState<string[]>([]); const [more, setMore] = useState("");
   const [mech, setMech] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
   const norm = normalizePlate(plate);
   const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: norm.length >= 6 });
@@ -29,11 +28,8 @@ export function PhNewJob() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setBusy(true);
     try {
-      const odometerKm = km ? Number(km.replace(/\D/g, "")) : undefined;
-      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, odometerKm } : { newCustomer: { name, phone }, newVehicle: { plate: norm }, complaint, odometerKm };
-      let job = await api.createJob(body);
-      if (mech) job = await api.assign(job.id, mech);
-      if (fuel && can("jobs.edit")) job = await api.updateJob(job.id, { notes: `Fuel level: ${fuel}` });
+      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, ...(mech ? { mechanicId: mech } : {}) } : { customer: { name, phone, type: "person" as const }, vehicle: { plate: norm }, complaint, ...(mech ? { mechanicId: mech } : {}) };
+      const job = await api.createJob(body);
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
@@ -56,12 +52,10 @@ export function PhNewJob() {
           <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{COMPLAINTS.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{c}</button>)}</div>
           <label htmlFor="ph-more" className="text-[13px] font-semibold text-ink-2">More about the problem</label>
           <textarea id="ph-more" rows={3} value={more} onChange={(e) => setMore(e.target.value)} placeholder="Anything else the customer said" className={FIELD_TEXTAREA} /></div>
-        <div className="flex flex-col gap-1.5"><label htmlFor="ph-odo" className="text-[13px] font-semibold text-ink-2">Odometer (km)</label><input id="ph-odo" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} className={FIELD_INPUT} /></div>
-        <div className="flex flex-col gap-2"><span id="ph-fuel" className="text-[13px] font-semibold text-ink-2">Fuel level</span><div role="group" aria-labelledby="ph-fuel" className="flex gap-2">{FUEL.map((f) => <button key={f} type="button" aria-pressed={fuel === f} onClick={() => setFuel(f)} className={pill(fuel === f)}>{f}</button>)}</div></div>
         {(staff.data ?? []).length > 0 && <div className="flex flex-col gap-2"><span id="ph-mech" className="text-[13px] font-semibold text-ink-2">Give to mechanic</span>
           <div role="group" aria-labelledby="ph-mech" className="flex flex-wrap gap-2">{(staff.data ?? []).filter((s) => s.active).map((s) => <button key={s.id} type="button" aria-pressed={mech === s.id} onClick={() => setMech(mech === s.id ? "" : s.id)} className={pill(mech === s.id)}>{s.name.split(" ")[0]}</button>)}</div></div>}
         <ErrorNote error={err} />
-        <button type="submit" disabled={!ok || busy} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white disabled:opacity-50">Create job card</button>
+        <button type="submit" disabled={!ok || busy} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white disabled:opacity-50">Save and go to estimate</button>
       </form>
     </div>
   );

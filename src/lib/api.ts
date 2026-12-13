@@ -49,7 +49,7 @@ export interface JobSummary {
   /** Membership id + user name; null when unassigned. Present on list and detail. */
   assignedTo?: { id: string; name: string } | null; estimatePaise?: number;
 }
-export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number; rejected?: boolean; done?: boolean; optional?: boolean; partNo?: string | null; extraWorkId?: string | null }
+export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number; rejected?: boolean; done?: boolean; approval?: "pending"|"whatsapp"|"call"|"declined"; approvedBy?: string | null; approvedAt?: string | null; optional?: boolean; partNo?: string | null; extraWorkId?: string | null }
 export interface JobEvent { id: string; type: string; payload?: Record<string, unknown>; actorMembershipId?: string | null; createdAt: string }
 export interface Job extends JobSummary {
   lines?: JobLine[]; events?: JobEvent[]; odometerKm?: number | null; notes?: string | null;
@@ -118,8 +118,8 @@ export interface TodaySummary {
   udhaar?: { totalPaise: number; customerCount: number; rows: { customer: { id: string; name: string; phone: string }; note: string | null; billCount: number; oldestIssuedAt: string; balancePaise: number; lastReminderAt: string | null }[] };
   bills?: { todayCount: number; todayTotalPaise?: number };
 }
-export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; comeback: boolean; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
-export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null; comebacks: number }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
+export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
+export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
 export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; bay: string | null; done: boolean }
 export interface WorkloadResult {
   date: string; dayHours: number;
@@ -356,7 +356,13 @@ export const api = {
   vehicles: (plate: string) => request<{ vehicles: Vehicle[] }>(`/vehicles${qs({ plate })}`).then((r) => r.vehicles),
   jobs: (p: { status?: string; assigned?: string } = {}) => request<{ jobs: JobSummary[] }>(`/jobs${qs(p)}`).then((r) => r.jobs),
   job: (id: string) => request<{ job: Job }>(`/jobs/${id}`).then((r) => r.job),
-  createJob: (b: { customerId?: string; newCustomer?: { name: string; phone: string }; vehicleId?: string; newVehicle?: { plate: string; make?: string; model?: string; fuel?: "petrol"|"diesel"|"cng"|"ev"|"lpg"|"hybrid" }; complaint: string; odometerKm?: number }) => request<{ job: Job }>("/jobs", { method: "POST", body: body(b) }).then((r) => r.job),
+  /** Contract: docs/garage-os/JOB_FLOW_V2.md. Either an existing customerId/vehicleId or an inline customer and vehicle. */
+  createJob: (b: {
+    customerId?: string; vehicleId?: string;
+    customer?: { name: string; phone: string; type: "person" | "company"; companyName?: string; gstin?: string };
+    vehicle?: { plate: string; make?: string; model?: string; fuel?: "petrol"|"diesel"|"cng"|"ev"|"lpg"|"hybrid" };
+    mechanicId?: string; complaint: string; voiceNoteText?: string; promisedAt?: string;
+  }) => request<{ job: Job }>("/jobs", { method: "POST", body: body(b) }).then((r) => r.job),
   updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
   addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number; partId?: string; gstRate?: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),
   updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string; gstRate: number; partId: string | null }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
@@ -367,7 +373,7 @@ export const api = {
   billsExport: (p: { from?: string; to?: string } = {}) => request<{ bills: Record<string, string | number>[] }>(`/bills/export${qs(p)}`).then((r) => r.bills),
   bill: (id: string) => request<{ bill: Bill }>(`/bills/${id}`).then((r) => r.bill),
   cancelBill: (id: string, reason: string) => request<{ bill: Bill }>(`/bills/${id}/cancel`, { method: "POST", body: body({ reason }) }).then((r) => r.bill),
-  recordPayment: (id: string, b: { method: PayMethod; amountPaise: number; utr?: string; ref?: string; promiseBy?: string }) => request<{ payment: Payment }>(`/bills/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
+  recordPayment: (id: string, b: { method: PayMethod | "udhaar"; amountPaise: number; utr?: string; ref?: string; promiseBy?: string; dueDate?: string }) => request<{ payment: Payment }>(`/bills/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
   billUpi: (id: string) => request<{ upiUri: string; amountPaise: number }>(`/bills/${id}/upi`),
   payments: (p: string | { status?: string; method?: string; from?: string; to?: string; q?: string } = "pending") => request<{ payments: Payment[] }>(`/payments${qs(typeof p === "string" ? { status: p } : p)}`).then((r) => r.payments),
   utrCheck: (utr: string) => request<{ used: boolean; payment?: { status: string; createdAt: string; bill?: { id: string; number: number; issuedAt: string; customer?: { name: string } } } }>(`/payments/utr-check${qs({ utr })}`),
@@ -468,8 +474,7 @@ export const api = {
   daybook: (date?: string) => request<DayBook>(`/daybook${qs({ date })}`),
   appointments: (p: { from?: string; to?: string; status?: string } = {}) => request<{ appointments: Appointment[] }>(`/appointments${qs(p)}`).then((r) => r.appointments),
   addAppointment: (b: { customerId: string; vehicleId?: string; serviceNote: string; startsAt: string }) => request<{ appointment: Appointment }>("/appointments", { method: "POST", body: body(b) }).then((r) => r.appointment),
-  updateAppointment: (id: string, b: Partial<{ vehicleId: string | null; serviceNote: string; startsAt: string; status: "booked"|"confirmed"|"no_show"|"cancelled"; cancelReason: string | null }>) => request<{ appointment: Appointment }>(`/appointments/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.appointment),
-  arriveAppointment: (id: string, b: { vehicleId?: string; newVehicle?: { plate: string; make?: string; model?: string }; odometerKm?: number; assignedToId?: string } = {}) => request<{ job: Job; appointment: Appointment }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }),
+  updateAppointment: (id: string, b: Partial<{ vehicleId: string | null; serviceNote: string; startsAt: string; status: "booked"|"confirmed"|"arrived"|"no_show"|"cancelled"; cancelReason: string | null }>) => request<{ appointment: Appointment }>(`/appointments/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.appointment),
   salesReport: (p: { from?: string; to?: string } = {}) => request<SalesReport>(`/reports/sales${qs(p)}`),
   ageingReport: () => request<AgeingReport>("/reports/udhaar-ageing"),
   partsReport: (p: { from?: string; to?: string } = {}) => request<PartsReport>(`/reports/parts${qs(p)}`),

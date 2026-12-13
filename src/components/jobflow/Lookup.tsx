@@ -1,0 +1,77 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { steps } from "@/lib/steps";
+import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
+import { formatPlate } from "@/lib/plate";
+import { ALink, FIELD_LABEL, carName } from "@/components/work";
+
+export interface LCustomer { id: string; name: string; phone?: string | null; visits?: number; lastVisit?: string | null; lastKm?: number | null }
+export interface LVehicle { id: string; plate: string; make?: string | null; model?: string | null; year?: number | null; fuel?: string | null; lastVisit?: string | null }
+export interface LookupState { q: string; customer: LCustomer | null; vehicle: LVehicle | null; /** nothing found: add customer and car here */ isNew: boolean; /** known customer, but a car we have not seen */ addCar: boolean }
+
+const shortDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
+
+/** Board "1. Find the car and customer": one box for a plate or a phone number. Known cars fill in; a phone with several cars shows a car picker. */
+export function Lookup({ onChange, initial = "" }: { onChange: (s: LookupState) => void; initial?: string }) {
+  const [q, setQ] = useState(initial);
+  const [pick, setPick] = useState<string | "new" | null>(null);
+  const ready = lookupReady(q);
+  const key = lookupQuery(q);
+  const res = useQuery({ queryKey: ["lookup", key], queryFn: () => steps.lookup(key), enabled: ready });
+  const customer: LCustomer | null = ready ? res.data?.customer ?? null : null;
+  const vehicles: LVehicle[] = ready ? res.data?.vehicles ?? [] : [];
+  const kind = lookupKind(q);
+  // A plate that matches one car, or a phone with one car, picks it by itself.
+  const auto = vehicles.length === 1 ? vehicles[0]! : kind === "plate" ? vehicles.find((v) => lookupQuery(v.plate) === key) ?? null : null;
+  const vehicle = pick === "new" ? null : vehicles.find((v) => v.id === pick) ?? auto;
+  const done = ready && !res.isLoading;
+  const isNew = done && !customer;
+  const addCar = done && !!customer && (pick === "new" || (!vehicle && vehicles.length === 0));
+  useEffect(() => { onChange({ q, customer, vehicle, isNew, addCar }); }, [q, customer?.id, vehicle?.id, isNew, addCar]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="plate" className={FIELD_LABEL}>Number plate or phone number</label>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex max-w-[380px] flex-[1_1_260px] items-stretch overflow-hidden rounded-lg border-2 border-ink bg-white">
+            <span aria-hidden className="flex items-end bg-[#1d3f99] px-2 pb-1 text-[11px] font-semibold text-white">IND</span>
+            <input id="plate" value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} placeholder="HR 26 AB 1234 or 98110 22457" autoComplete="off" className="h-[52px] min-w-0 flex-1 border-0 px-3 font-mono text-2xl font-semibold uppercase tracking-[.08em] text-ink" />
+          </span>
+          <span className="text-[13px] leading-[1.45] text-muted">We match the plate however it is typed: MH12AB1234 = mh 12 ab 1234.</span>
+        </div>
+      </div>
+      {ready && res.isLoading && <span role="status" className="text-sm text-ink-2">Looking…</span>}
+      {done && customer && (
+        <>
+          <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#d8f3e1] px-4 py-3.5">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">Found in your records</span>
+              <span className="self-start rounded-full border border-ok bg-white px-2.5 py-[3px] text-xs font-[650] text-ok">Existing customer</span>
+              <span className="font-heading text-xl font-bold">{vehicle ? [[carName(vehicle), vehicle.year].filter(Boolean).join(" "), vehicle.fuel && vehicle.fuel[0]!.toUpperCase() + vehicle.fuel.slice(1)].filter(Boolean).join(" · ") : customer.name}</span>
+              <span className="text-sm text-ink">{[customer.name, customer.phone, customer.visits ? `${customer.visits} earlier visit${customer.visits > 1 ? "s" : ""}` : "first visit", customer.lastVisit ? `last: ${shortDate(customer.lastVisit)}${customer.lastKm ? `, ${customer.lastKm.toLocaleString("en-IN")} km` : ""}` : ""].filter(Boolean).join(" · ")}</span>
+            </div>
+            <ALink href={`/app/customers/${customer.id}`}>View history</ALink>
+          </div>
+          {(vehicles.length > 1 || pick === "new" || vehicles.length === 0) && (
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-[650]">{vehicles.length > 1 ? `${customer.name} has ${vehicles.length} cars on this number. Pick one:` : `${customer.name} has no car saved yet.`}</span>
+              <div role="group" aria-label="Pick a car" className="flex flex-wrap gap-2.5">
+                {vehicles.map((v) => { const on = vehicle?.id === v.id; return (
+                  <button key={v.id} type="button" aria-pressed={on} onClick={() => setPick(v.id)} className={`flex min-h-[52px] flex-[1_1_200px] cursor-pointer flex-col rounded-xl border-[1.5px] px-3.5 py-1.5 text-left text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}>
+                    <span className="text-[15px] font-[650]">{carName(v)} · {formatPlate(v.plate)}</span>
+                    <span className="text-[13px] text-ink-2">{[v.fuel && v.fuel[0]!.toUpperCase() + v.fuel.slice(1), v.lastVisit ? `last visit ${shortDate(v.lastVisit)}` : ""].filter(Boolean).join(" · ")}</span>
+                  </button>
+                ); })}
+                <button type="button" aria-pressed={pick === "new"} onClick={() => setPick("new")} className="flex min-h-[52px] flex-[1_1_200px] cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#b8b1a3] bg-white px-3.5 py-1.5 text-[15px] font-semibold text-ink">+ Add a new car</button>
+              </div>
+              <span className="text-[13px] text-muted">If you typed a plate, that car is already picked. A phone number with one car picks it by itself.</span>
+            </div>
+          )}
+        </>
+      )}
+      {isNew && <div role="status" className="rounded-xl bg-[#fdf0c8] px-4 py-3 text-sm font-semibold text-[#7a4b05]">New car, not in your records yet. Add the customer and car here. They are saved when you create the job.</div>}
+    </>
+  );
+}
