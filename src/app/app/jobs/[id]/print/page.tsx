@@ -51,15 +51,15 @@ function Card({ d }: { d: J }) {
       </header>
       <div className="grid gap-3.5 md:grid-cols-3">
         <Block title="Dates"><KV k="Date in" v={stamp(j.createdAt)} /><KV k="Promised" v={stamp(j.promisedAt)} /><KV k="Mechanic" v={j.assignedTo?.name ?? "—"} /></Block>
-        <Block title="Customer"><KV k="Name" v={j.customer?.name} />{phone && <KV k="Phone" v={phone} />}<KV k="Customer type" v={d.repeat ? "Repeat" : "First visit"} />{prices && ci.advancePaise != null && <KV k="Advance taken" v={`${inr(ci.advancePaise)}${ci.advanceMode ? ` (${ci.advanceMode.toUpperCase()})` : ""}`} />}{!prices && ci.advancePaise === undefined && ci.id && <KV k="Advance taken" v="Yes" />}</Block>
-        <Block title="Vehicle"><KV k="Car" v={[v.make, v.model].filter(Boolean).join(" ")} /><KV k="Number" v={formatPlate(v.plate)} /><KV k="Odometer" v={ci.odometerKm ?? j.odometerKm ? `${(ci.odometerKm ?? j.odometerKm).toLocaleString("en-IN")} km` : "—"} />{ci.batteryPct != null && <KV k="Battery charge" v={`${ci.batteryPct}%`} />}{ci.fuelGauge != null && <KV k="Fuel" v={["Empty", "1/4", "1/2", "3/4", "Full"][ci.fuelGauge]} />}</Block>
+        <Block title="Customer"><KV k="Name" v={j.customer?.name} />{phone && <KV k="Phone" v={phone} />}<KV k="Customer type" v={d.repeat ? "Walk-in, repeat" : "Walk-in, first visit"} />{prices && ci.advancePaise != null && <KV k="Advance taken" v={`${inr(ci.advancePaise)}${ci.advanceMode ? ` (${ci.advanceMode.toUpperCase()})` : ""}`} />}{!prices && ci.advancePaise === undefined && ci.id && <KV k="Advance taken" v="Yes" />}</Block>
+        <Block title="Vehicle"><KV k="Car" v={[v.make, v.model].filter(Boolean).join(" ")} /><KV k="Number" v={formatPlate(v.plate)} /></Block>
       </div>
       <Block title="Customer complaints (in their words)"><span className="text-base">{[...(ci.complaintTags ?? []), ci.complaintText || j.complaint].filter(Boolean).join(". ")}</span></Block>
       <section className="rounded-md border-[1.5px] border-ink">
-        <div className="bg-[#f2efe8] px-4 py-2.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Work to be done</span></div>
+        <div className="bg-[#f2efe8] px-4 py-2.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Estimate and work</span></div>
         <div className={`grid gap-3 px-4 py-2.5 text-xs font-[650] text-ink-2 ${cols}`}><span>#</span><span>Work</span><span>Qty</span>{prices && <span>Amount</span>}<span>Done</span></div>
         {d.lines.map((l: J) => <div key={l.n} className={`grid items-center gap-3 border-t border-[#f0ece4] px-4 py-3 text-[15px] ${cols}`}><span>{l.n}</span><span className="font-[650]">{l.name}</span><span>{l.qty}</span>{prices && <span className="tabular-nums">{inr(Math.round(l.qty * l.unitPaise))}</span>}<span><span className="inline-block size-[18px] border-[1.5px] border-ink" /></span></div>)}
-        {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">Estimate before GST{d.lines.some((l: J) => !l.approved) ? " (not yet approved by the customer)" : ""}</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
+        {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">Approved lines before GST and discount. Extra lines added during the job are listed here too.</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
       </section>
       <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr]">
         <Block title="Marks on the body">

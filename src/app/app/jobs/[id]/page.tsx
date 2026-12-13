@@ -3,16 +3,17 @@ import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type JobStatus } from "@/lib/api";
-import { useCan } from "@/hooks/useMe";
+import { api } from "@/lib/api";
+import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
-import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, carName, jobNo } from "@/components/work";
-import { NEXT } from "@/lib/jobs";
+import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass, carName, jobNo } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
 import { JobSteps, PhotoPick, Ico, ICON } from "@/components/steps";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
+import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, type Approval } from "@/lib/jobflow";
+import { WorkDoneActions } from "@/components/jobflow/Actions";
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const SEC_GAP = "gap-3.5";
@@ -26,26 +27,30 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
 
 function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const router = useRouter(); const qc = useQueryClient(); const can = useCan();
+  const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const me = useMe().data;
   const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["job", id] }); void qc.invalidateQueries({ queryKey: ["jobs"] }); };
-  const status = useMutation({ mutationFn: (s: JobStatus) => api.updateJob(id, { status: s }), onSuccess: refresh });
-  const assign = useMutation({ mutationFn: (m: string) => api.assign(id, m), onSuccess: refresh });
-  const bill = useMutation({ mutationFn: () => api.makeBill(id), onSuccess: (r) => router.push(`/app/bills/${r.bill.id}`) });
+  // Work done: the job moves to Ready. The owner or manager goes on to the bill; a mechanic only tells the counter.
+  const workDone = useMutation({ mutationFn: (to: string | null) => api.updateJob(id, { status: "ready" }).then(() => to), onSuccess: (to) => { refresh(); if (to) router.push(to); } });
+  const assign = useMutation({ mutationFn: (m: string) => steps.setMechanic(id, m), onSuccess: () => { setChanging(false); refresh(); } });
+  const [changing, setChanging] = useState(false);
+  const [disc, setDisc] = useState<string | null>(null);
+  const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: () => { setDisc(null); refresh(); void qc.invalidateQueries({ queryKey: ["estimate", id] }); } });
+  const yesOnCall = useMutation({ mutationFn: (ids: string[]) => steps.approveByCall(id, ids), onSuccess: refresh });
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
-  const approve = useMutation({ mutationFn: (v: { l: string; a: boolean }) => api.updateLine(id, v.l, { approved: v.a }), onSuccess: refresh });
   const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", gst: "", partId: "" });
   const add = useMutation({
     mutationFn: () => api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise: rupeesToPaise(line.price) ?? 0, gstRate: Number(line.gst) || 0, ...(line.partId ? { partId: line.partId } : {}) }),
     onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
+  const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id), retry: false });
+  const sd = stepsQ.data;
+  const estQ = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false });
+  const discountPaise: number = estQ.data?.estimate?.discountPaise ?? 0;
   const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job") });
   const checkinPhotos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin") });
-  const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id) });
-  const sd = stepsQ.data; const tm = (v: string) => new Date(v).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  const extra = useQuery({ queryKey: ["job-extra", id], queryFn: () => steps.extra(id), retry: false });
   const tick = useMutation({ mutationFn: (v: { l: string; d: boolean }) => steps.tick(id, v.l, v.d), onSuccess: refresh });
   const addPhoto = useMutation({ mutationFn: (dataUrl: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
   if (q.isLoading) return <Loading />;
@@ -56,12 +61,13 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
   const showMoney = j.lines?.some((l) => l.totalPaise !== undefined) || j.estimatePaise !== undefined;
   const lines = j.lines ?? [];
-  const canBill = can("bills.create") && ["qc", "ready", "delivered"].includes(j.status);
+  const canBill = can("bills.create");
   const assignee = j.assignedTo?.name ?? (j.assignedToId ? "Assigned" : null);
-  const approved = lines.filter((l) => l.approved);
-  const sum = (k: "labour" | "part") => approved.filter((l) => l.kind === k).reduce((s, l) => s + (l.totalPaise ?? 0), 0);
-  const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.1fr)]";
-  const nexts = can("jobs.edit") ? NEXT[j.status] ?? [] : [];
+  const regular = me?.garage.gstType === "regular";
+  const tot = billTotals(lines, discountPaise, regular);
+  const counts = (["whatsapp", "call", "pending", "declined"] as Approval[]).map((a) => lines.filter((l) => approvalOf(l) === a).length);
+  const waiting = lines.filter((l) => approvalOf(l) === "pending");
+  const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.4fr)]";
   const wa = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "");
 
   return (
@@ -90,53 +96,70 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
         </ol>
         <JobSteps jobId={id} active="work" />
       </div>
-      {extra.data?.blocked && <div role="status" className="rounded-xl border border-[#f0d99a] bg-[#fdf0c8] px-4 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer to say yes. <Link href={`/app/jobs/${id}/extra-work`} className="underline">Open it</Link></div>}
-      <ErrorNote error={status.error ?? assign.error ?? bill.error ?? del.error ?? add.error ?? approve.error} />
+      <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error} />
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           {showMoney && !isMech && (
             <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
-              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Estimate</h2></div>
-              {sd?.estimate?.answeredAt && sd.estimate.status === "approved" && <span className="text-sm font-semibold text-[#135c32]">Approved by the customer at {tm(sd.estimate.answeredAt)} through the link</span>}
+              <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Estimate and work</h2><span className="text-[13px] text-muted">Step 2 of 4 · each line shows how the customer said yes</span></div>
               <TableShell label="Estimate lines" minW={560}>
                 <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
-                {lines.map((l) => (
+                {lines.map((l) => { const ap = approvalOf(l); return (
                   <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
                     <span role="cell" className="min-w-0 font-semibold">{l.name}{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
                     <span role="cell" className="tabular-nums">{l.qty}</span>
                     <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
-                    <span role="cell" className="flex items-center gap-2">
-                      <Chip tone={l.approved ? "work" : "estimate"}>{l.approved ? "Approved" : "Waiting"}</Chip>
-                      {can("jobs.prices") && <input type="checkbox" className="size-5" aria-label={`Approved: ${l.name}`} checked={l.approved} onChange={(e) => approve.mutate({ l: l.id, a: e.target.checked })} />}
+                    <span role="cell" className="flex flex-wrap items-center gap-2">
+                      <Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>
+                      {ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}
                       {can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
                     </span>
                   </div>
-                ))}
+                ); })}
                 {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
               </TableShell>
-              <span className="text-[13px] text-muted">Only approved lines are billed.</span>
+              <span className="text-[13px] text-muted">Only approved lines are billed.{waiting.length ? ` ${waiting.map((l) => l.name).join(", ")} ${waiting.length === 1 ? "is" : "are"} waiting for the customer.` : ""}</span>
               {can("jobs.prices") && (
-                <form className="grid grid-cols-2 gap-2 md:grid-cols-6" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-                  {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
-                  <select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="labour">Labour</option><option value="part">Part</option></select>
-                  <input aria-label="Name" required placeholder="Item" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={`${FIELD_INPUT} md:col-span-2`} />
-                  <input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} />
-                  <input aria-label="Price in rupees" required inputMode="decimal" placeholder="₹" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} />
-                  <input aria-label="GST percent" type="number" min="0" max="100" step="any" placeholder="GST %" value={line.gst} onChange={(e) => setLine({ ...line, gst: e.target.value })} className={FIELD_INPUT} />
-                  <Btn type="submit" disabled={add.isPending} className="col-span-2 md:col-span-6">Add line</Btn>
+                <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+                  <div className="flex flex-col gap-0.5"><span className="text-[15px] font-[650]">Add a line</span><span className="text-[13px] text-muted">Found something more while working? Add it here as another line. There is no separate extra-work page.</span></div>
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr]">
+                    {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
+                    <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className="text-[13px] font-semibold text-ink-2">Item</span><input aria-label="Name" required placeholder="e.g. Rear brake pads" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={FIELD_INPUT} /></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Type</span><select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="part">Part</option><option value="labour">Labour</option></select></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Qty</span><input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} /></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Price (₹)</span><input aria-label="Price in rupees" required inputMode="decimal" placeholder="0" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} /></label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
                 </form>
               )}
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+                {can("jobs.prices") && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
+                    <input id="disc" inputMode="decimal" className={FIELD_INPUT} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
+                    <span className="text-[13px] text-muted">Taken off before tax. It shows on the bill.</span>
+                  </div>
+                )}
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
+                  <span className="text-[15px]">{counts[0]} approved on WhatsApp · {counts[1]} approved on call · {counts[2]} waiting · {counts[3]} declined.</span>
+                  <div className="flex flex-wrap gap-2">
+                    {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, more work is needed on your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />Send new lines for approval</a>}
+                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending} onClick={() => yesOnCall.mutate(waiting.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
+                  </div>
+                  <span className="text-[13px] text-muted">How it is saved: <b>Approved on call · by {me?.user.name.split(" ")[0] ?? "you"} · the time you tap</b>. The line then counts as approved and goes on the bill, the same as a WhatsApp yes.</span>
+                </div>
+              </div>
             </section>
           )}
           {(isMech || can("jobs.edit")) && (
             <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Tick each line as you finish it</span>}>
-              {extra.data?.blocked && <div role="status" className="rounded-xl bg-[#fdf0c8] px-3.5 py-3 text-[15px] font-semibold text-[#7a4b05]">Extra work is waiting for the customer. Do not start those lines.</div>}
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {lines.map((l) => l.rejected ? (
+                {lines.map((l) => approvalOf(l) === "declined" ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fde0dc] px-3.5 text-[15px] font-semibold text-[#9b1c1c]"><Ico d={ICON.x} s={20} />{l.name}: customer said no. Do not change.</li>
-                ) : l.approved ? (
+                ) : isBillable(approvalOf(l)) ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-line px-3.5">
                     <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />
                     <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
@@ -156,7 +179,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               ))}
               {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-[#3b362f]"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
             </div>
-            <Link href="/app/voice" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f2efe8] px-3.5 text-[15px] font-semibold no-underline"><Ico d={ICON.mic} s={20} />Voice notes for this job</Link>
+            {(j as { voiceNoteText?: string }).voiceNoteText && <div className="flex items-start gap-3 rounded-xl bg-[#f2efe8] px-3.5 py-2.5"><Ico d={ICON.mic} s={20} /><span className="flex flex-col"><span className="text-[15px] font-semibold">Voice note</span><span className="text-[13px] text-ink-2">“{(j as { voiceNoteText?: string }).voiceNoteText}”</span></span></div>}
           </Section>
           <Section id="log-h" title="Work log">
             <ol className="m-0 flex list-none flex-col p-0">
@@ -174,41 +197,36 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             {!isMech && <span className="flex items-center gap-2 text-[15px] tabular-nums"><Phone value={j.customer?.phone} /></span>}
             {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} earlier visit{sd.earlierVisits.count > 1 ? "s" : ""} · last on {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
             {isMech && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
-            {can("jobs.assign") ? (
-              <label className="flex flex-col gap-1.5 text-sm text-ink-2">Mechanic
-                <select value="" onChange={(e) => e.target.value && assign.mutate(e.target.value)} className={FIELD_INPUT}>
-                  <option value="">{assignee ?? "Unassigned"}</option>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-ink-2">Assigned mechanic</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[15px] font-[650]">{assignee ?? "Not given"}</span>
+                {can("jobs.assign") && !changing && <button type="button" onClick={() => setChanging(true)} className="min-h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-sm font-semibold">Change</button>}
+              </div>
+              {changing && (
+                <select aria-label="Mechanic" defaultValue="" onChange={(e) => e.target.value && assign.mutate(e.target.value)} className={FIELD_INPUT}>
+                  <option value="">Pick a mechanic</option>
                   {(staff.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
-              </label>
-            ) : <span className="text-sm text-ink-2">Mechanic: {assignee ?? "Not given"}</span>}
+              )}
+              <span className="text-[13px] text-muted">Owner and manager can give the job to someone else. The new mechanic sees it on their list.</span>
+            </div>
           </Section>
           {showMoney && !isMech && (
             <section aria-labelledby="bill-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
-              <h2 id="bill-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Bill so far</h2>
-              <div className="flex justify-between gap-3 text-[15px]"><span>Labour</span><span className="tabular-nums">{formatPaise(sum("labour"))}</span></div>
-              <div className="flex justify-between gap-3 text-[15px]"><span>Parts</span><span className="tabular-nums">{formatPaise(sum("part"))}</span></div>
-              {sd?.tax?.regular && <>
-                <div className="flex justify-between gap-3 text-[15px]"><span>CGST</span><span className="tabular-nums">{formatPaise(sd.tax.cgstPaise)}</span></div>
-                <div className="flex justify-between gap-3 text-[15px]"><span>SGST</span><span className="tabular-nums">{formatPaise(sd.tax.sgstPaise)}</span></div>
-              </>}
-              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(sd?.tax?.regular ? sd.tax.totalPaise : j.estimatePaise ?? sum("labour") + sum("part"))}</span></div>
-              <span className="text-[13px] leading-[1.45] text-muted">{sd?.tax?.regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.{sd?.tax?.regular ? "" : " Tax is added when the bill is made."}</span>
+              <h2 id="bill-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Total so far</h2>
+              {([["Labour", tot.labour], ["Parts", tot.parts], ["Discount", -tot.discount], ...(regular ? [["Taxable value", tot.taxable], ["CGST", tot.cgst], ["SGST", tot.sgst]] : [])] as [string, number][]).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{v < 0 ? "−" + formatPaise(-v) : formatPaise(v)}</span></div>
+              ))}
+              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(tot.total)}</span></div>
+              <span className="text-[13px] leading-[1.45] text-muted">{regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.</span>
               {sd?.discountLimit && <span className="rounded-lg bg-[#fdf0c8] px-2.5 py-1.5 text-[13px] font-semibold text-[#7a4b05]">Your discount limit is {sd.discountLimit.pct}%{sd.discountLimit.capPaise != null ? ` (up to ${formatPaise(sd.discountLimit.capPaise)} on this bill)` : ""}. More needs the owner.</span>}
             </section>
           )}
           <Section id="act-h" title="Actions" className="gap-2.5">
-            {nexts.map((n) => <Btn key={n.to} kind="primary" disabled={status.isPending} onClick={() => status.mutate(n.to)}>{n.label}</Btn>)}
-            {j.bill ? <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink> : canBill && <Btn kind="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Create GST bill</Btn>}
-            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/check-in`}>Vehicle check-in</ALink>}
-            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/health`}>Health check</ALink>}
-            {!isMech && <ALink href={`/app/jobs/${id}/estimate`}>Estimate</ALink>}
-            {can("jobs.edit") && <ALink href={`/app/jobs/${id}/extra-work`}>Extra work found</ALink>}
-            {can("jobs.edit") && ["in_progress", "qc", "ready"].includes(j.status) && <ALink href={`/app/jobs/${id}/qc`}>{isMech ? "Mark work done" : "Quality check"}</ALink>}
-            {!isMech && ["ready", "delivered"].includes(j.status) && <ALink href={`/app/jobs/${id}/handover`}>Delivery</ALink>}
+            {can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />}
+            {j.bill && !isMech && <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink>}
             <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
-            {wa && !isMech && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">Send update on WhatsApp</a>}
-            {!can("bills.create") && <><span className="text-[13px] font-semibold text-muted">Create bill: not in your role.</span><span className="text-[13px] text-muted">You can read the amounts and open the bill once it is made.</span></>}
           </Section>
         </aside>
       </div>

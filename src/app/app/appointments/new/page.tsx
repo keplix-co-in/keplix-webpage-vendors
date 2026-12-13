@@ -33,7 +33,6 @@ export default function NewAppointmentPage() {
   const customers = useQuery({ queryKey: ["customers", find], queryFn: () => api.customers(find), enabled: manage && find.trim().length >= 2 });
   const full = useQuery({ queryKey: ["customers", "one", custId], queryFn: () => apiE.customerFull(custId), enabled: !!custId });
   const booking = useQuery({ queryKey: ["booking"], queryFn: apiE.booking, enabled: manage });
-  const pk = useQuery({ queryKey: ["pickup-fee"], queryFn: () => apiE.pickup(today), enabled: manage });
   const slots = useQuery({ queryKey: ["slots", day], queryFn: () => apiE.slots(day), enabled: manage });
   const save = useMutation({
     mutationFn: () => apiE.bookAppointment({
@@ -56,7 +55,6 @@ export default function NewAppointmentPage() {
   const preview = `Namaste ${first || "ji"} ji, ${me?.garage.name ?? "garage"} mein aapki ${car} ki booking confirm hai: ${when}. ${pickup ? "Hamara driver aapki gaadi lene aayega. " : ""}Koi badlav ho to is number par reply karein.`;
   const submit = () => { if (!custId || !(svc || other.trim()) || !slot || (pickup && !addr.trim())) { setErr(true); return; } setErr(false); save.mutate(); };
   const done = save.data;
-  const fee = pk.data?.settings.oneWayPaise;
   return (
     <Page>
       <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>Appointments</Link>
@@ -134,7 +132,7 @@ export default function NewAppointmentPage() {
         <aside aria-labelledby="sum-h" className="sticky top-4 flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,20,15,.05),0_12px_32px_-16px_rgba(23,20,15,.18)]">
           <h2 id="sum-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Summary</h2>
           <div className="flex flex-col gap-2 text-[15px]">
-            {[["Customer", c?.name ?? "Not chosen"], ["Service", svcName], ["When", when], ["Pickup", pickup ? (fee !== undefined ? `Yes, ${formatPaise(fee)}` : "Yes") : "No"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v}</span></div>)}
+            {[["Customer", c?.name ?? "Not chosen"], ["Service", svcName], ["When", when], ["Pickup", pickup ? "Yes" : "No"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v}</span></div>)}
           </div>
           <div className="flex flex-col gap-1.5 border-t border-[#f0ece4] pt-3"><span className="text-[13px] font-semibold text-ink-2">WhatsApp preview</span><div className="rounded-xl rounded-tl-sm bg-[#dcf8c6] p-3 text-sm leading-snug">{preview}</div></div>
         </aside>

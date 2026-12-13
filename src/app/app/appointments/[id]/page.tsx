@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { apiE } from "@/lib/groupE";
+import { startJob } from "@/lib/jobflow";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
 import { Btn, FIELD_INPUT, NoAccess, Page, Plate, TitleBlock, btnClass, carName } from "@/components/work";
@@ -30,7 +31,6 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const slots = useQuery({ queryKey: ["slots", rDay], queryFn: () => apiE.slots(rDay), enabled: panel === "resched" });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); };
   const patch = useMutation({ mutationFn: (b: Parameters<typeof api.updateAppointment>[1]) => api.updateAppointment(id, b), onSuccess: () => { setPanel(""); refresh(); } });
-  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(id, {}), onSuccess: (r) => { refresh(); router.push(`/app/jobs/${r.job.id}/check-in`); } });
   if (!manage) return <Page><NoAccess need="Manage appointments" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const a = q.data;
@@ -59,7 +59,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
               <div className="flex flex-col gap-1"><span className="text-[13px] text-ink-2">Customer</span><span className="text-base font-[650]">{a.customer?.name}</span><span className="text-sm text-ink-2"><Phone value={a.customer?.phone} /></span><Link href={`/app/customers/${a.customerId}`} className="text-sm font-semibold">Open customer</Link></div>
               <div className="flex flex-col items-start gap-1.5"><span className="text-[13px] text-ink-2">Vehicle</span>{a.vehicle ? <Plate plate={a.vehicle.plate} size="lg" /> : <span className="text-muted">Not set</span>}<span className="text-sm text-ink-2">{a.vehicle ? carName(a.vehicle) : "Decide on arrival"}</span>{a.vehicle && <Link href={`/app/customers/${a.customerId}`} className="text-sm font-semibold">Open vehicle</Link>}</div>
               <div className="flex flex-col gap-1"><span className="text-[13px] text-ink-2">Service</span><span className="text-base font-[650]">{a.serviceNote}</span></div>
-              <div className="flex flex-col gap-1"><span className="text-[13px] text-ink-2">Pickup</span><span className="text-base font-[650]">{a.pickupNeeded ? (a.pickupRun ? `Yes, ${dt(a.pickupRun.windowStart, { hour: "2-digit", minute: "2-digit", hour12: false })} to ${dt(a.pickupRun.windowEnd, { hour: "2-digit", minute: "2-digit", hour12: false })}` : "Yes") : "No"}</span>{a.pickupAddress && <span className="text-sm text-ink-2">{a.pickupAddress}</span>}{a.pickupNeeded && <Link href="/app/pickup" className="text-sm font-semibold">See in pickup and drop</Link>}</div>
+              <div className="flex flex-col gap-1"><span className="text-[13px] text-ink-2">Pickup and drop</span><span className="text-base font-[650]">{a.pickupNeeded ? "Yes, the car is collected" : "No"}</span>{a.pickupAddress && <span className="text-sm text-ink-2">{a.pickupAddress}</span>}</div>
             </div>
             {a.customerNote && <div className="rounded-xl border border-[#efece5] bg-paper px-3.5 py-3 text-sm"><span className="font-[650]">Customer note.</span> {a.customerNote}</div>}
             <div className="flex flex-wrap items-center gap-2.5 text-sm text-ink-2">
@@ -99,13 +99,13 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
               <div className="flex gap-2.5"><Btn kind="danger" disabled={patch.isPending} onClick={() => patch.mutate({ status: "cancelled", cancelReason: why })}>{IC("M6 6l12 12M18 6L6 18")}Cancel appointment</Btn><Btn kind="secondary" onClick={() => setPanel("")}>Keep it</Btn></div>
             </Card>
           )}
-          <ErrorNote error={patch.error ?? arrive.error} />
+          <ErrorNote error={patch.error} />
         </div>
         <aside aria-labelledby="act-h" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
           <h2 id="act-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">What next</h2>
-          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm text-ink-2">Car is here. Starting the job copies the customer, vehicle and service, then opens the check-in.</p><Link href={`/app/jobs/${a.jobId}/check-in`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
+          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm text-ink-2">Car is here. Starting the job copies the customer, vehicle and service, then opens New job and check-in with them filled in.</p><Link href={`/app/jobs/${a.jobId}`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
           {a.status === "booked" && <button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "confirmed" })}>{IC("M5 12l5 5 9-10")}Mark confirmed</button>}
-          {open && can("jobs.create") && <><p className="m-0 text-sm text-ink-2">Car is here? Starting the job copies the customer, vehicle and service, then opens the check-in.</p><button type="button" className={btnClass("secondary")} disabled={arrive.isPending || !a.vehicleId} onClick={() => arrive.mutate()}>{IC("M5 12h14M13 6l6 6-6 6")}Mark as arrived</button>{!a.vehicleId && <span className="text-[13px] text-muted">Add the vehicle on the customer page first, or start the job from Appointments today.</span>}</>}
+          {open && can("jobs.create") && <><p className="m-0 text-sm text-ink-2">Car is here? Starting the job copies the customer, vehicle and service, then opens New job and check-in with them filled in.</p><Link href={startJob(a)} className={btnClass("secondary")}>{IC("M5 12h14M13 6l6 6-6 6")}Mark as arrived</Link>{!a.vehicleId && <span className="text-[13px] text-muted">Add the vehicle on the customer page first, or start the job from Appointments today.</span>}</>}
           {open && <><button type="button" className={btnClass("secondary")} onClick={() => setPanel("resched")}>{IC("M3 12a9 9 0 1 0 3-6.7M3 4v5h5")}Reschedule</button><button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "no_show" })}>Mark no-show</button><button type="button" className={btnClass("small", "!text-bad")} onClick={() => setPanel("cancel")}>Cancel appointment</button></>}
           {closed && <><p className="m-0 text-sm text-ink-2">{a.status === "cancelled" ? "This appointment is cancelled. The slot is free again." : "Marked as no-show. It is kept on the customer record."}</p><button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "booked" })}>Book it again</button></>}
           <div className="flex flex-col gap-1.5 border-t border-line pt-3.5"><span className="text-[13px] font-semibold text-ink-2">Customer history</span><span className="text-sm">{a.history?.jobs ?? 0} jobs · {a.history?.noShows ?? 0} no-shows{price !== undefined ? ` · udhaar ${formatPaise(price)}` : ""}</span></div>

@@ -9,7 +9,7 @@ import { ALink, Btn, Chip, FILTER_INPUT, FOOT_NOTE, FilterField, NoAccess, Page,
 import { formatPaise } from "@/lib/money";
 
 /** All jobs (JobsList board): every job card, any date, saved views, filters, bulk assign / export, paging. Data: GET /jobs-list. */
-type View = "all" | "open" | "ready" | "unpaid" | "comebacks";
+type View = "all" | "open" | "ready" | "unpaid";
 const PAY_LABEL = { paid: "Paid", unpaid: "Unpaid", part: "Part paid", udhaar: "Udhaar" } as const;
 const PAY_TONE = { paid: "done", unpaid: "estimate", part: "estimate", udhaar: "bad" } as const;
 const dateIn = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -57,7 +57,7 @@ export default function AllJobs() {
   const lastPage = Math.max(1, Math.ceil((d?.total ?? 0) / (d?.pageSize ?? 25)));
   const tabs: { value: View; label: string; n: number | null | undefined }[] = [
     { value: "all", label: "All", n: d?.counts.all }, { value: "open", label: "Open", n: d?.counts.open }, { value: "ready", label: "Ready not delivered", n: d?.counts.ready },
-    ...(canMoney ? [{ value: "unpaid" as View, label: "Unpaid", n: d?.counts.unpaid }] : []), { value: "comebacks", label: "Comebacks", n: d?.counts.comebacks },
+    ...(canMoney ? [{ value: "unpaid" as View, label: "Unpaid", n: d?.counts.unpaid }] : []),
   ];
   const cols = `${canManage ? "28px " : ""}minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.35fr) minmax(0,1.5fr) minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1fr)${canMoney ? " minmax(0,.8fr) minmax(0,.8fr)" : ""}`;
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
@@ -131,7 +131,7 @@ export default function AllJobs() {
               <span role="cell" className="tabular-nums text-ink-2">{dateIn(r.createdAt)}</span>
               <span role="cell"><Plate plate={r.plate} size="sm" /></span>
               <span role="cell" className="flex min-w-0 flex-col"><span className="font-semibold">{r.customerName ?? "—"}</span><span className="text-[13px] text-muted">{carName(r)}</span></span>
-              <span role="cell" className="min-w-0 text-ink-2">{r.complaint}{r.comeback && <> <Chip tone="bad">Comeback</Chip></>}</span>
+              <span role="cell" className="min-w-0 text-ink-2">{r.complaint}</span>
               <span role="cell">{r.assignedTo?.name ?? "Not given"}</span>
               <span role="cell"><Chip status={r.status} /></span>
               {canMoney && <><span role="cell" className="text-right font-[650] tabular-nums">{r.amountPaise ? formatPaise(r.amountPaise) : "—"}</span><span role="cell">{r.payment && <Chip tone={PAY_TONE[r.payment]}>{PAY_LABEL[r.payment]}</Chip>}</span></>}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { ApptFull } from "@/lib/groupE";
+import { startJob } from "@/lib/jobflow";
 import { useCan, useMe } from "@/hooks/useMe";
 import { fmtTime, todayIST } from "@/lib/dates";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
@@ -33,9 +34,7 @@ function laneOf(list: ApptFull[]) {
 function Pill({ s }: { s: [string, string, string] }) { return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: s[1], color: s[2] }}>{s[0]}</span>; }
 
 function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
-  const can = useCan(); const router = useRouter();
-  const [plate, setPlate] = useState("");
-  const arrive = useMutation({ mutationFn: () => api.arriveAppointment(a.id, a.vehicleId ? {} : { newVehicle: { plate } }), onSuccess: (r) => { onChange(); router.push(`/app/jobs/${r.job.id}/check-in`); } });
+  const can = useCan();
   const patch = useMutation({ mutationFn: (status: "booked" | "no_show") => api.updateAppointment(a.id, { status }), onSuccess: onChange });
   const open = a.status === "booked" || a.status === "confirmed";
   const manage = can("appointments.manage");
@@ -49,14 +48,13 @@ function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
         <span role="cell" className="text-ink-2">{a.serviceNote}</span>
         <span role="cell"><Pill s={st} /></span>
         <span role="cell" className="flex flex-wrap items-center gap-2">
-          {open && manage && can("jobs.create") && <button type="button" className={btnClass("small")} disabled={arrive.isPending || (!a.vehicleId && !plate)} onClick={() => arrive.mutate()}>Arrived: start job</button>}
+          {open && manage && can("jobs.create") && <Link href={startJob(a)} className={btnClass("small")}>Arrived: start job</Link>}
           {open && manage && <button type="button" className={btnClass("small")} onClick={() => patch.mutate("no_show")}>Mark no-show</button>}
           {a.status === "no_show" && manage && <button type="button" className={btnClass("small")} onClick={() => patch.mutate("booked")}>Undo no-show</button>}
           {a.jobId && <Link href={`/app/jobs/${a.jobId}`} className="text-sm font-semibold underline">Open job</Link>}
         </span>
       </div>
-      {open && manage && !a.vehicleId && <input aria-label="Plate number" placeholder="Plate (vehicle not set)" value={plate} onChange={(e) => setPlate(e.target.value)} className="h-10 max-w-52 rounded-[10px] border border-line-strong px-3 text-sm" />}
-      <ErrorNote error={arrive.error ?? patch.error} />
+      <ErrorNote error={patch.error} />
     </div>
   );
 }
@@ -77,6 +75,7 @@ export default function Appointments() {
   const list = (q.data ?? []) as ApptFull[];
   const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [anchor];
   const range = view === "week" ? `${fmtDay(from, { weekday: "short", day: "numeric" })} to ${fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}` : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const pickups = ((tq.data ?? []) as ApptFull[]).filter((a) => a.pickupNeeded && a.status !== "cancelled");
   const lanes = laneOf(list);
   const nBays = Math.max(3, ...[...lanes.values()].map((i) => i + 1));
   type Col = { key: string; title: string; sub: string; today: boolean; items: ApptFull[]; empty: string; showDay: boolean };
@@ -90,7 +89,7 @@ export default function Appointments() {
   return (
     <Page>
       <TitleBlock title="Appointments" subtitle={`Bookings for pick-up and drop, periodic services and walk-in slots. ${view === "week" ? "Week of " : ""}${range}.`}>
-        {can("appointments.manage") && <><ALink href="/app/pickup">Pickup & drop</ALink><ALink href="/app/settings/booking">Booking settings</ALink></>}
+        {can("appointments.manage") && <ALink href="/app/settings/booking">Booking settings</ALink>}
         <ALink kind="primary" href="/app/appointments/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New appointment</ALink>
       </TitleBlock>
       <div className="flex flex-wrap items-center gap-3.5">
@@ -140,6 +139,20 @@ export default function Appointments() {
           <div role="row" className={`${TABLE_HEAD} !bg-transparent !px-0 grid-cols-[70px_minmax(0,1.4fr)_150px_minmax(0,1.6fr)_110px_minmax(0,1.3fr)] max-md:hidden`}><span role="columnheader">Time</span><span role="columnheader">Customer</span><span role="columnheader">Vehicle</span><span role="columnheader">Service</span><span role="columnheader">Status</span><span role="columnheader">Action</span></div>
           {((tq.data ?? []) as ApptFull[]).map((a) => <TodayRow key={a.id} a={a} onChange={refresh} />)}
           {tq.data?.length === 0 && <p className="m-0 border-t border-[#f0ece4] py-4 text-sm text-ink-2">No appointments today.</p>}
+        </div>
+      </section>
+      <section aria-labelledby="pd-h" className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px]">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pd-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Pickup and drop today</h2><span className="text-[13px] text-muted">{pickups.length} {pickups.length === 1 ? "pickup" : "pickups"} today. Set pickup and drop on each appointment. Open an appointment to change it.</span></div>
+        <div role="table" aria-label="Pickup and drop today" className="flex flex-col">
+          <div role="row" className={`${TABLE_HEAD} !bg-transparent !px-0 grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] max-md:hidden`}><span role="columnheader">No</span><span role="columnheader">Type</span><span role="columnheader">Customer and address</span><span role="columnheader">Time</span><span role="columnheader">Status</span></div>
+          {pickups.map((a, i) => (
+            <div role="row" key={a.id} className="grid grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] items-center gap-3 border-t border-[#f0ece4] py-2.5 text-[15px] max-md:grid-cols-2">
+              <span role="cell" className="font-[650] tabular-nums">{i + 1}</span><span role="cell">Pickup</span>
+              <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/appointments/${a.id}`} className="font-semibold text-ink no-underline">{a.customer?.name ?? "—"}</Link><span className="text-[13px] text-muted">{a.pickupAddress ?? ""}</span></span>
+              <span role="cell" className="tabular-nums">{fmtTime(a.startsAt)}</span><span role="cell"><Pill s={ST[a.status] ?? ST.booked!} /></span>
+            </div>
+          ))}
+          {pickups.length === 0 && <p className="m-0 border-t border-[#f0ece4] py-4 text-sm text-ink-2">No pickups today.</p>}
         </div>
       </section>
       <p className="m-0 text-[13px] text-muted">Owner and Manager book and change slots. Mechanics see their own jobs on the jobs board, not this calendar.</p>

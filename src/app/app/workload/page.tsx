@@ -14,11 +14,12 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10);
 const WHY: Record<string, string> = { estimate_sent: "waiting for approval", ready: "ready" };
 const plus = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>;
 
-function JobTile({ k }: { k: WorkJob }) {
+function JobTile({ k, mech }: { k: WorkJob; mech: string }) {
   return (
     <Link href={`/app/jobs/${k.id}`} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex items-center justify-between gap-2"><Plate plate={k.plate} size="sm" /><span className="text-xs text-muted">{jobNo(k.number)}</span></div>
       <span className="text-sm font-[650]">{carName(k)} · {k.complaint}</span>
+      <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-2"><span aria-hidden className="inline-grid size-[22px] place-items-center rounded-full bg-[#efece5] text-[10px] font-bold">{initials(mech)}</span>Mechanic: {mech}</span>
       <div className="flex items-center justify-between gap-2 text-[13px] text-ink-2">
         <span className="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" /></svg>{fmt(k.hours)} h · {k.bay ?? (k.status === "ready" ? "Yard · ready" : "In the yard")}</span>
         <Chip status={k.status} />
@@ -98,7 +99,7 @@ export default function Workload() {
                 <div role="img" aria-label={`${fmt(m.bookedHours)} of ${dayH} h`} className="flex h-2.5 overflow-hidden rounded-full bg-[#efece5]"><span style={{ width: `${(m.doneHours / dayH) * 100}%`, background: "#15803d" }} /><span style={{ width: `${Math.min(100, (m.openHours / dayH) * 100)}%`, background: m.bookedHours >= 8 ? "#b45309" : "#1d4ed8" }} /></div>
                 <div className="flex gap-3.5 text-xs text-ink-2"><span>Done {fmt(m.doneHours)} h</span><span>Open {fmt(m.openHours)} h</span><span>Free {fmt(m.freeHours)} h</span></div>
               </div>
-              <div className="flex flex-col gap-2">{m.jobs.map((k) => <JobTile key={k.id} k={k} />)}</div>
+              <div className="flex flex-col gap-2">{m.jobs.map((k) => <JobTile key={k.id} k={k} mech={m.name} />)}</div>
               {canManage && (
                 pick === m.id ? (
                   <select autoFocus aria-label={`Assign a job to ${m.name}`} defaultValue="" onChange={(e) => e.target.value && assign.mutate({ jobId: e.target.value, mid: m.id })} onBlur={() => setPick(null)} className="min-h-11 rounded-xl border border-line-strong bg-white px-3 text-sm">

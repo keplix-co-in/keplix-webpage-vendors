@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { isBillable, approvalOf } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { Plate, carName, jobNo } from "@/components/work";
 import { Ico, ICON, PhotoPick } from "@/components/steps";
 import { PH_CHIP, PhChip, PhDenied } from "./index";
 
-/** Ph-JobWork: the mechanic's phone screen for one car. Tasks to tick, photos, voice note, ask for a part, mark work done. No prices. */
+/** Ph-JobWork: the mechanic's phone screen for one car. Tasks to tick, photos, ask for a part, work done · tell the counter. No prices. */
 const TONE: Record<string, [string, keyof typeof PH_CHIP]> = { received: ["Received", "grey"], inspecting: ["Received", "grey"], estimate_sent: ["Waiting", "amber"], approved: ["Approved", "blue"], in_progress: ["In work", "blue"], qc: ["Done", "green"], ready: ["Done", "green"], delivered: ["Done", "green"] };
 export function PhJobWork({ id }: { id: string }) {
   const qc = useQueryClient();
@@ -17,14 +18,14 @@ export function PhJobWork({ id }: { id: string }) {
   const [sheet, setSheet] = useState(false); const [part, setPart] = useState(""); const [sent, setSent] = useState(false);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["job", id] }); void qc.invalidateQueries({ queryKey: ["jobs"] }); void qc.invalidateQueries({ queryKey: ["job-steps", id] }); };
   const tick = useMutation({ mutationFn: (v: { l: string; d: boolean }) => steps.tick(id, v.l, v.d), onSuccess: refresh });
-  const done = useMutation({ mutationFn: () => api.updateJob(id, { status: "qc" }), onSuccess: refresh });
+  const done = useMutation({ mutationFn: () => api.updateJob(id, { status: "ready" }), onSuccess: refresh });
   const ask = useMutation({ mutationFn: () => steps.askPart(id, part), onSuccess: () => { setSheet(false); setPart(""); setSent(true); refresh(); } });
   const addPhoto = useMutation({ mutationFn: (d: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl: d }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
   const j = q.data;
   if (q.isError) return <PhDenied text="Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles." />;
   if (!j) return <p className="p-4 text-sm text-muted">Loading…</p>;
   const [label, tone] = TONE[j.status] ?? ["Received", "grey"];
-  const tasks = (j.lines ?? []).filter((l) => l.approved);
+  const tasks = (j.lines ?? []).filter((l) => isBillable(approvalOf(l)));
   const finished = ["qc", "ready", "delivered"].includes(j.status);
   const pics: { id: string; label?: string; dataUrl: string }[] = photos.data?.photos ?? [];
   return (
@@ -49,8 +50,6 @@ export function PhJobWork({ id }: { id: string }) {
             <img key={p.id} src={p.dataUrl} alt={p.label ?? "Job photo"} className="h-24 w-[104px] rounded-xl border border-line object-cover" />))}
           <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-24 w-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-[13px] font-semibold"><Ico d={ICON.plus} s={20} />Add photo</PhotoPick>
         </div></section>
-      <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">Voice note</h2>
-        <Link href="/app/voice" className="flex min-h-12 items-center gap-3 text-ink no-underline"><span aria-hidden className="grid size-12 flex-none place-items-center rounded-full bg-ink text-white"><Ico d={ICON.mic} s={22} /></span><span className="text-sm text-ink-2">Hold to record a new note</span></Link></section>
       {sheet && (
         <section role="dialog" aria-label="Ask for a part" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-lg"><span className="text-base font-[650]">Ask for a part</span>
           <div className="flex flex-col gap-1.5"><label htmlFor="ph-part" className="text-[13px] font-semibold text-ink-2">Which part?</label><input id="ph-part" value={part} onChange={(e) => setPart(e.target.value)} placeholder="Brake fluid DOT 4, 1 litre" className="h-12 rounded-xl border border-[#d4cec2] bg-white px-3 text-[15px]" /></div>
@@ -58,7 +57,7 @@ export function PhJobWork({ id }: { id: string }) {
       <div className="flex flex-col gap-2.5">
         {sent && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">Sent to the counter.</div>}
         {!finished && !sheet && <button type="button" onClick={() => setSheet(true)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">Ask for a part</button>}
-        {!finished && <button type="button" disabled={done.isPending} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white">Mark work done</button>}
+        {!finished && <button type="button" disabled={done.isPending} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white">Work done · tell the counter</button>}
         {finished && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold text-[#135c32]">Work done. The counter has been told.</div>}
       </div>
     </div>
