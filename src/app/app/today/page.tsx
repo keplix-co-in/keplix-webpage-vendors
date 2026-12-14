@@ -32,7 +32,7 @@ const PHONE_TONE: Record<string, keyof typeof TONE> = { received: "grey", inspec
 const greeting = (d = new Date()) => { const h = d.getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const hoursSince = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)) : 0);
 type Tr = ReturnType<typeof useT>;
-const hText = (h: number, tr: Tr) => (h < 1 ? tr("just now") : tr("{n} h", { n: h }));
+const hText = (h: number, tr: Tr) => (h < 1 ? tr("just now") : h < 48 ? tr("{n} h", { n: h }) : tr("{n} days", { n: Math.floor(h / 24) }));
 // phone numbers the server masked contain x and are never offered as a call
 const callable = (p?: string | null) => (p && !/x/i.test(p) && p.replace(/\D/g, "").length >= 10 ? p.replace(/\D/g, "").slice(-10) : "");
 const ago = (days: number | null, tr: Tr) => (days === null ? "—" : days === 0 ? tr("Today") : days === 1 ? tr("1 day") : tr("{n} days", { n: days }));
@@ -51,10 +51,10 @@ function Icon({ d, size = 20 }: { d: string; size?: number }) {
 
 function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
   const tr = useT();
-  const waited = j.status === "estimate_sent" ? hoursSince(j.createdAt) : 0;
+  const waited = j.status === "estimate_sent" ? hoursSince(j.estimateSentAt ?? j.createdAt) : 0;
   return (
     <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
-      <div className="flex items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
       <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
@@ -97,7 +97,7 @@ export default function Today() {
   const names = (l: TodayCard[]) => l.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ");
   if (counter) {
     tiles.push({ label: "Cars in the garage", phoneLabel: "Cars in garage", value: open.length, note: tr("{a} waiting, {b} in work", { a: received.length + waiting.length, b: inWork.length }), href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].createdAt), tr)}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
+    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].estimateSentAt ?? waiting[0].createdAt), tr)}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
     tiles.push({ label: "Ready for pickup", phoneLabel: "Ready for pickup", value: ready.length, note: names(ready) || tr("No car is ready"), href: "/app/jobs?status=ready", color: "#135c32" });
   } else if (isMech) {
     const asks = d?.partAsks ?? [];
@@ -116,7 +116,7 @@ export default function Today() {
   const needs: Need[] = [];
   if (counter) {
     for (const j of waiting.slice(0, 2)) {
-      const h = hoursSince(j.createdAt);
+      const h = hoursSince(j.estimateSentAt ?? j.createdAt);
       const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate for ${carName(j)} is ready at ${garage}. Please reply to approve.`);
       needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h, tr)} ago`, phoneCta: "Remind" });
     }

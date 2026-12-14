@@ -33,7 +33,7 @@ function BoardCard({ j }: { j: JobSummary }) {
   const who = j.assignedTo?.name;
   return (
     <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-[9px] rounded-xl border border-line bg-white p-3 text-ink no-underline">
-      <div className="flex items-center justify-between gap-1.5"><Plate plate={j.vehicle?.plate} size="sm" /><span className="font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.vehicle?.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-[15px] font-[650] leading-tight">{carName(j.vehicle)}</span>
       <span className="text-[13px] leading-[1.4] text-ink-2">{j.complaint}</span>
       <div className="flex items-center justify-between gap-2 text-[13px]">

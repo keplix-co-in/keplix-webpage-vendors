@@ -96,6 +96,7 @@ export interface Today {
 }
 /** GET /today/summary: each block is absent when the role may not see it. */
 export interface TodayCard {
+  estimateSentAt?: string | null;
   id: string; number: number; status: JobStatus; complaint: string; createdAt: string; promisedAt?: string | null;
   plate: string | null; make: string | null; model: string | null; customerName?: string | null; customerPhone?: string | null;
   assignedTo: { id: string; name: string } | null; deliveredToday: boolean; tasks: string[]; partAsk: string | null; estimatePaise?: number;
