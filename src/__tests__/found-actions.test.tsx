@@ -31,11 +31,11 @@ describe("found car: open job", () => {
     expect(screen.getByText(/Work in progress · with Ravi/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open that job" })).toHaveAttribute("href", "/app/jobs/j9");
     expect(screen.getByRole("link", { name: "Add work to that job" })).toHaveAttribute("href", "/app/jobs/j9#work-h");
-    expect(screen.queryByRole("button", { name: "Start job for this car" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start new job for this car" })).not.toBeInTheDocument();
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ blocked: true, separate: false })));
     fireEvent.click(screen.getByRole("button", { name: "Start a separate job" }));
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ blocked: false, separate: true })));
-    expect(screen.getByRole("button", { name: "Start job for this car" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start new job for this car" })).toBeInTheDocument();
   });
 });
 
@@ -65,7 +65,7 @@ describe("found car: no open job", () => {
     const onStart = vi.fn(); const onAddText = vi.fn();
     wrap(<Lookup onChange={() => undefined} actions={{ ...actions, onStart, onAddText }} />);
     type();
-    fireEvent.click(await screen.findByRole("button", { name: "Start job for this car" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Start new job for this car" }));
     expect(onStart).toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Quick job" })).toHaveAttribute("href", "/app/jobs/quick?q=HR26EB1092");
     expect(screen.getByText("Last km: 41,000")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("found car: unpaid balance", () => {
     type();
     expect(await screen.findByText("Unpaid balance: ₹4,500 on 2 bills")).toBeInTheDocument();
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ blocked: false })));
-    expect(screen.getByRole("button", { name: "Start job for this car" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Start new job for this car" })).toBeEnabled();
   });
   it("shows nothing when the server sends no balance (role without money access)", async () => {
     vi.mocked(steps.lookup).mockResolvedValue({ customer: owner, vehicles: [car] });

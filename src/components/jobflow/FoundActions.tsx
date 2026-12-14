@@ -20,6 +20,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: 
 const box = "flex flex-col gap-2.5 rounded-xl border px-4 py-3.5";
 
 export interface FoundActionsProps {
+  /** the start/quick buttons are already shown inside the green card (desktop Lookup) */ hideStart?: boolean;
   vehicle: (LookupExtras & { id: string; plate: string }) | null;
   ctx: LookupContext;
   separate: boolean; onSeparate: (v: boolean) => void;
@@ -33,7 +34,7 @@ export interface FoundActionsProps {
 }
 
 /** What the counter can do the moment a car is found: continue the open job, check in today's booking, start fast, see unpaid balance, handle a sold car. */
-export function FoundActions({ vehicle, ctx, separate, onSeparate, ownerSame, onOwnerSame, typedPhone, onMoved, onAddText, onStart, quickHref }: FoundActionsProps) {
+export function FoundActions({ vehicle, ctx, separate, onSeparate, ownerSame, onOwnerSame, typedPhone, onMoved, onAddText, onStart, quickHref, hideStart }: FoundActionsProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
   const [newOwner, setNewOwner] = useState(""); const [added, setAdded] = useState<string[]>([]);
@@ -95,11 +96,12 @@ export function FoundActions({ vehicle, ctx, separate, onSeparate, ownerSame, on
 
       {vehicle && (!open || separate) && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Btn onClick={onStart} className="min-h-[52px] px-6 text-base">Start job for this car</Btn>
+          {!hideStart && <div className="flex flex-wrap items-center gap-3">
+            <Btn onClick={onStart} className="min-h-[52px] px-6 text-base">Start new job for this car</Btn>
             {quickHref && <ALink href={quickHref}>Quick job</ALink>}
             {vehicle.lastKm ? <span className="text-sm text-ink-2">Last km: {vehicle.lastKm.toLocaleString("en-IN")}</span> : null}
-          </div>
+          </div>}
+          {hideStart && vehicle.lastKm ? <span className="text-sm text-ink-2">Last km: {vehicle.lastKm.toLocaleString("en-IN")}</span> : null}
           {!!vehicle.dueServices?.length && (
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold text-ink-2">Service due</span>

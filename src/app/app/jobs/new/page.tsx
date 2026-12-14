@@ -108,7 +108,7 @@ function NewJob() {
                 <div className="flex flex-wrap items-center gap-4 rounded-xl bg-[#d8f3e1] px-4 py-3.5">
                   <div className="flex flex-col gap-1"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">Found in your records</span><span className="font-heading text-xl font-bold">{presetVehicle ? carName(presetVehicle) : "Vehicle"} · {formatPlate(presetVehicle?.plate)}</span><span className="text-sm">{known.data?.name ?? "Customer"}</span></div>
                 </div>
-              ) : <Lookup onChange={setLk} initial={sp.get("q") ?? ""} />}
+              ) : <Lookup onChange={setLk} initial={sp.get("q") ?? ""} actions={{ onAddText: addText, onStart: () => { const n = document.getElementById("note"); n?.scrollIntoView({ behavior: "smooth", block: "center" }); n?.focus(); }, phoneCheck: can("customers.phone") }} />}
               {!preset && (lk.isNew || lk.addCar) && (
                 <div className={FIELD_GRID}>
                   {lk.isNew && <>

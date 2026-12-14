@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { steps } from "@/lib/steps";
 import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
 import { formatPlate } from "@/lib/plate";
-import { ALink, FIELD_INPUT, FIELD_LABEL, carName } from "@/components/work";
+import { ALink, Btn, FIELD_INPUT, FIELD_LABEL, carName } from "@/components/work";
 import { FoundActions, type LookupContext, type LookupExtras, type OpenJob } from "./FoundActions";
 
 export interface LCustomer { id: string; name: string; phone?: string | null; visits?: number; lastVisit?: string | null; lastKm?: number | null }
@@ -74,12 +74,20 @@ export function Lookup({ onChange, initial = "", actions }: { onChange: (s: Look
               <span className="font-heading text-xl font-bold">{vehicle ? [[carName(vehicle), vehicle.year].filter(Boolean).join(" "), vehicle.fuel && vehicle.fuel[0]!.toUpperCase() + vehicle.fuel.slice(1)].filter(Boolean).join(" · ") : customer.name}</span>
               <span className="text-sm text-ink">{[customer.name, customer.phone, customer.visits ? `${customer.visits} earlier visit${customer.visits > 1 ? "s" : ""}` : "first visit", customer.lastVisit ? `last: ${shortDate(customer.lastVisit)}${customer.lastKm ? `, ${customer.lastKm.toLocaleString("en-IN")} km` : ""}` : ""].filter(Boolean).join(" · ")}</span>
             </div>
-            <ALink href={`/app/customers/${customer.id}`}>View history</ALink>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {actions && vehicle && (!(vehicle as { openJob?: unknown }).openJob || separate) && (
+                <>
+                  <Btn onClick={actions.onStart} className="min-h-[52px] px-6 text-base">Start new job for this car</Btn>
+                  <ALink href={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`}>Quick job</ALink>
+                </>
+              )}
+              <ALink href={`/app/customers/${customer.id}`}>View history</ALink>
+            </div>
           </div>
           {actions && (
             <FoundActions vehicle={vehicle} ctx={ctx} separate={separate} onSeparate={setSeparate} ownerSame={ownerSame} onOwnerSame={() => setOwnerSame(true)}
               typedPhone={phoneKey} onMoved={() => { setOwnerSame(false); setTyped(""); void qc.invalidateQueries({ queryKey: ["lookup"] }); }}
-              onAddText={actions.onAddText} onStart={actions.onStart} quickHref={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`} />
+              onAddText={actions.onAddText} onStart={actions.onStart} quickHref={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`} hideStart />
           )}
           {(vehicles.length > 1 || pick === "new" || vehicles.length === 0) && (
             <div className="flex flex-col gap-2">
