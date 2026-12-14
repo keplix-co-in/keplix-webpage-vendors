@@ -67,7 +67,7 @@ export default function Payroll() {
               <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>Share payslip</button>
             </span>) },
         ]} />
-      <p className="text-[13px] text-muted">Pay = salary × days present ÷ {s.workingDays} for monthly staff, or days × daily rate. Half days count as 0.5. Net pay = pay + incentive − advance deducted. Marking paid is written to the audit log and, if paid in cash, to the expenses list as Salary.</p>
+      <p className="text-[13px] text-muted">Pay = salary × days present ÷ {s.workingDays} for monthly staff, or days × daily rate. Half days count as 0.5. Net pay = pay + incentive − advance deducted. Marking paid is written to the audit log and, if paid in cash, to the Daily hisab as cash out (Salary).</p>
     </div>
   );
 }
