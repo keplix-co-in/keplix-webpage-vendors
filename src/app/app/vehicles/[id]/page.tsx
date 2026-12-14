@@ -22,6 +22,11 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
   const [docs, setDocs] = useState<{ name: string; expiresOn: string | null }[] | null>(null);
   const ownerFull = useQuery({ queryKey: ["customers", "one", q.data?.owner?.id], queryFn: () => apiE.customerFull(q.data!.owner!.id), enabled: !!q.data?.owner }).data;
   const save = useMutation({ mutationFn: (d: { name: string; expiresOn: string | null }[]) => apiC.vehicleDocs(id, d), onSuccess: () => { setDocs(null); void qc.invalidateQueries({ queryKey: ["crm", "vehicle", id] }); } });
+  const [ve, setVe] = useState<{ variant: string; year: string; gearbox: string; vin: string; engineNo: string } | null>(null);
+  const saveVe = useMutation({
+    mutationFn: (e: NonNullable<typeof ve>) => apiC.patchVehicle(id, { variant: e.variant.trim() || null, year: e.year ? Number(e.year) : null, gearbox: e.gearbox || null, vin: e.vin.trim().toUpperCase() || null, engineNo: e.engineNo.trim() || null }),
+    onSuccess: () => { setVe(null); void qc.invalidateQueries({ queryKey: ["crm", "vehicle", id] }); },
+  });
   if (!allowed) return <Page><NoAccess need="View vehicles" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Page><Loading /></Page>;
   const d = q.data; if (!d) return <Page><ErrorNote error={q.error} /></Page>;
@@ -62,7 +67,19 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
           </Card>
         </div>
         <div className="flex min-w-[min(320px,100%)] flex-[1_1_320px] flex-col gap-5">
-          <Card title="Vehicle details"><dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm"><dt className="text-muted">Make and model</dt><dd className="m-0">{name}</dd><dt className="text-muted">Fuel</dt><dd className="m-0">{v.fuel ?? "-"}</dd><dt className="text-muted">Plate</dt><dd className="m-0">{v.plate}</dd></dl></Card>
+          <Card title="Vehicle details"><dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm"><dt className="text-muted">Make and model</dt><dd className="m-0">{name}</dd><dt className="text-muted">Fuel</dt><dd className="m-0">{v.fuel ?? "-"}</dd><dt className="text-muted">Variant</dt><dd className="m-0">{v.variant ?? "-"}</dd><dt className="text-muted">Year</dt><dd className="m-0">{v.year ?? "-"}</dd><dt className="text-muted">Gearbox</dt><dd className="m-0 capitalize">{v.gearbox ?? "-"}</dd><dt className="text-muted">VIN</dt><dd className="m-0 break-all font-mono text-[13px]">{v.vin ?? "-"}</dd><dt className="text-muted">Engine number</dt><dd className="m-0 font-mono text-[13px]">{v.engineNo ?? "-"}</dd><dt className="text-muted">Plate</dt><dd className="m-0">{v.plate}</dd></dl>
+            {d.canEdit && (ve ? (
+              <div className="flex flex-col gap-2">
+                <input aria-label="Variant" placeholder="Variant" value={ve.variant} onChange={(e) => setVe({ ...ve, variant: e.target.value })} className={FIELD_INPUT} />
+                <input aria-label="Year" placeholder="Year" inputMode="numeric" maxLength={4} value={ve.year} onChange={(e) => setVe({ ...ve, year: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} />
+                <select aria-label="Gearbox" value={ve.gearbox} onChange={(e) => setVe({ ...ve, gearbox: e.target.value })} className={FIELD_INPUT}><option value="">Gearbox</option><option value="manual">Manual</option><option value="automatic">Automatic</option></select>
+                <input aria-label="VIN" placeholder="VIN (17 characters)" maxLength={17} value={ve.vin} onChange={(e) => setVe({ ...ve, vin: e.target.value })} className={`${FIELD_INPUT} uppercase`} />
+                <input aria-label="Engine number" placeholder="Engine number" maxLength={30} value={ve.engineNo} onChange={(e) => setVe({ ...ve, engineNo: e.target.value })} className={`${FIELD_INPUT} uppercase`} />
+                <div className="flex gap-2"><Btn disabled={saveVe.isPending} onClick={() => saveVe.mutate(ve)}>Save</Btn><Btn kind="secondary" onClick={() => setVe(null)}>Cancel</Btn></div>
+                <ErrorNote error={saveVe.error} />
+              </div>
+            ) : <div><Btn kind="secondary" onClick={() => setVe({ variant: v.variant ?? "", year: v.year ? String(v.year) : "", gearbox: v.gearbox ?? "", vin: v.vin ?? "", engineNo: v.engineNo ?? "" })}>Edit details</Btn></div>)}
+          </Card>
           <Card title="Documents">
             {editing.map((x, i) => d.canEdit && docs ? (
               <div key={i} className="flex gap-2"><input aria-label="Document name" value={x.name} onChange={(e) => setDocs(editing.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} className={FIELD_INPUT} /><input aria-label="Expires on" type="date" value={x.expiresOn ?? ""} onChange={(e) => setDocs(editing.map((y, j) => (j === i ? { ...y, expiresOn: e.target.value || null } : y)))} className={FIELD_INPUT} /></div>

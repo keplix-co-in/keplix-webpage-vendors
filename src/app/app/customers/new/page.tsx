@@ -14,7 +14,7 @@ import { normalizePlate } from "@/lib/plate";
 /** Add customer: phone first (we look for a copy), then who, area, extras, consent, first vehicle. */
 export default function NewCustomer() {
   const can = useCan(); const { data: me } = useMe(); const r = useRouter();
-  const [f, setF] = useState({ type: "person" as "person" | "company", companyName: "", gstin: "", contactName: "", contactPhone: "", phone: "", name: "", language: "Hindi", area: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
+  const [f, setF] = useState({ type: "person" as "person" | "company", companyName: "", gstin: "", contactName: "", contactPhone: "", phone: "", name: "", language: "Hindi", area: "", street: "", city: "", state: "", pincode: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
   const digits = f.phone.replace(/\D/g, "").slice(-10);
   const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: digits.length === 10 && can("customers.phone") });
   const same = dup.data?.customers.find((c) => (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
@@ -23,7 +23,7 @@ export default function NewCustomer() {
     mutationFn: async () => {
       const notes = [f.src && `Found us: ${f.src}`, f.tags && `Tags: ${f.tags}`].filter(Boolean).join(". ") || undefined;
       const co = f.type === "company";
-      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes, ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) });
+      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes, ...(f.street.trim() ? { street: f.street.trim() } : {}), ...(f.city.trim() ? { city: f.city.trim() } : {}), ...(f.state.trim() ? { state: f.state.trim() } : {}), ...(f.pincode ? { pincode: f.pincode } : {}), ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) });
       await apiE.patchCustomer(c.id, { language: f.language, area: f.area || null, whatsappOk: f.consent });
       if (f.plate) await api.addVehicle(c.id, { plate: normalizePlate(f.plate), make: f.make || undefined, model: f.model || undefined });
       return c;
@@ -31,7 +31,7 @@ export default function NewCustomer() {
     onSuccess: (c) => r.push(next === "job" ? `/app/jobs/new?customerId=${c.id}` : `/app/customers/${c.id}`),
   });
   if (!can("customers.edit")) return <Page><NoAccess need="Add customers" role={me?.role.name} person={me?.user.name} /></Page>;
-  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim()));
+  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim()));
   return (
     <Page>
       <Back href="/app/customers">Customers</Back>
@@ -58,6 +58,12 @@ export default function NewCustomer() {
           </div>
         </FormSection>
         <FormSection title="Address" hint="Optional for walk-ins.">
+          <LField id="c-street" label="Street and area" hint="Needed for GST bills above ₹50,000."><input id="c-street" value={f.street} onChange={(e) => setF({ ...f, street: e.target.value })} className={FIELD_INPUT} /></LField>
+          <div className={FIELD_GRID}>
+            <LField id="c-city" label="City"><input id="c-city" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} className={FIELD_INPUT} /></LField>
+            <LField id="c-state" label="State" hint="Decides CGST+SGST or IGST on bills."><input id="c-state" value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} className={FIELD_INPUT} /></LField>
+            <LField id="c-pin" label="Pincode"><input id="c-pin" inputMode="numeric" maxLength={6} value={f.pincode} onChange={(e) => setF({ ...f, pincode: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} /></LField>
+          </div>
           <LField id="c-area" label="Area"><input id="c-area" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="Sector 14" className={FIELD_INPUT} /></LField>
         </FormSection>
         <FormSection title="Extra details">

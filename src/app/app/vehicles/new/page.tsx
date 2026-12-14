@@ -13,18 +13,21 @@ import { formatPlate, normalizePlate } from "@/lib/plate";
 
 const FUELS = [["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["ev", "Electric"]] as const;
 
+const GEARS = [["manual", "Manual"], ["automatic", "Automatic"]] as const;
+
 function Inner() {
   const can = useCan(); const { data: me } = useMe(); const r = useRouter();
   const [cid, setCid] = useState(useSearchParams().get("customer") ?? "");
   const [tab, setTab] = useState<"All" | "People" | "Companies">("All"); const [oq, setOq] = useState("");
   const owners = useQuery({ queryKey: ["customers", "owners", oq], queryFn: () => apiE.customerList({ q: oq || undefined }), enabled: can("customers.edit") });
   const owner = useQuery({ queryKey: ["customer", cid], queryFn: () => apiE.customerFull(cid), enabled: !!cid && can("customers.edit") });
-  const [f, setF] = useState({ plate: "", make: "", model: "", fuel: "", km: "", ins: "", insOn: "", pucOn: "" });
+  const [f, setF] = useState({ plate: "", make: "", model: "", fuel: "", gear: "", variant: "", year: "", vin: "", eng: "", km: "", ins: "", insOn: "", pucOn: "" });
   const [go, setGo] = useState<"vehicle" | "job">("vehicle");
-  const plate = normalizePlate(f.plate); const plateErr = f.plate && (plate.length < 6 || plate.length > 10) ? "A plate has 6 to 10 letters and numbers." : "";
+  const plate = normalizePlate(f.plate); const vinErr = f.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(f.vin.trim()) ? "A VIN has 17 letters and numbers (no I, O or Q)." : ""; const yearErr = f.year && !(Number(f.year) >= 1950 && Number(f.year) <= 2100) ? "Enter a 4-digit year." : "";
+  const plateErr = f.plate && (plate.length < 6 || plate.length > 10) ? "A plate has 6 to 10 letters and numbers." : "";
   const save = useMutation({
     mutationFn: async () => {
-      const v = await api.addVehicle(cid, { plate, make: f.make || undefined, model: f.model || undefined, fuel: f.fuel || undefined, odometerKm: f.km ? Number(f.km.replace(/,/g, "")) : undefined });
+      const v = await api.addVehicle(cid, { plate, make: f.make || undefined, model: f.model || undefined, fuel: f.fuel || undefined, odometerKm: f.km ? Number(f.km.replace(/,/g, "")) : undefined, variant: f.variant.trim() || undefined, year: f.year ? Number(f.year) : undefined, gearbox: f.gear || undefined, vin: f.vin.trim().toUpperCase() || undefined, engineNo: f.eng.trim() || undefined });
       const docs = [f.insOn && { name: f.ins.trim() ? `Insurance (${f.ins.trim()})` : "Insurance", expiresOn: f.insOn }, f.pucOn && { name: "PUC", expiresOn: f.pucOn }].filter(Boolean) as { name: string; expiresOn: string }[];
       if (docs.length) await apiC.vehicleDocs(v.id, docs);
       return v;
@@ -39,7 +42,7 @@ function Inner() {
       <Back href={cid ? `/app/customers/${cid}` : "/app/customers"}>{c?.name ?? "Customers"}</Back>
       <TitleBlock title="Add vehicle" subtitle="Plate first. The make, model and papers help us remind the owner on time." />
       <div className="flex flex-wrap items-start gap-6">
-      <form className="flex min-w-0 flex-[999_1_620px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (!plateErr && plate && cid) save.mutate(); }}>
+      <form className="flex min-w-0 flex-[999_1_620px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (!plateErr && !vinErr && !yearErr && plate && cid) save.mutate(); }}>
         <FormSection title="Number plate">
           <LField id="v-plate" label="Plate number" hint="Letters and numbers only. We format it for you."><input id="v-plate" required value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value })} placeholder="HR 26 EB 1092" aria-invalid={!!plateErr} className={`${FIELD_INPUT} ${plateErr ? "!border-bad" : ""}`} />{plateErr && <span className="text-[13px] text-bad">{plateErr}</span>}</LField>
           <div className="flex items-center gap-3 text-sm text-ink-2">How it will look <Plate plate={plate ? formatPlate(plate) : "HR 26 EB 1092"} /></div>
@@ -49,7 +52,18 @@ function Inner() {
             <LField id="v-make" label="Make"><input id="v-make" value={f.make} onChange={(e) => setF({ ...f, make: e.target.value })} placeholder="Maruti, Hyundai, Honda..." className={FIELD_INPUT} /></LField>
             <LField id="v-model" label="Model"><input id="v-model" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder="Swift, Creta..." className={FIELD_INPUT} /></LField>
           </div>
+          <div className={FIELD_GRID}>
+            <LField id="v-var" label="Variant"><input id="v-var" value={f.variant} onChange={(e) => setF({ ...f, variant: e.target.value })} placeholder="LXi, SX..." className={FIELD_INPUT} /></LField>
+            <LField id="v-year" label="Year"><input id="v-year" inputMode="numeric" maxLength={4} value={f.year} onChange={(e) => setF({ ...f, year: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} />{yearErr && <span className="text-[13px] text-bad">{yearErr}</span>}</LField>
+          </div>
+          <div role="group" aria-label="Gearbox" className="flex flex-wrap gap-2">{GEARS.map(([k, l]) => <button key={k} type="button" aria-pressed={f.gear === k} onClick={() => setF({ ...f, gear: f.gear === k ? "" : k })} className={`min-h-10 rounded-xl border-[1.5px] px-4 text-sm font-semibold ${f.gear === k ? "border-accent bg-[#fff0e6] text-[#9a3412]" : "border-line-strong bg-white"}`}>{l}</button>)}</div>
           <div role="group" aria-label="Fuel" className="flex flex-wrap gap-2">{FUELS.map(([k, l]) => <button key={k} type="button" aria-pressed={f.fuel === k} onClick={() => setF({ ...f, fuel: f.fuel === k ? "" : k })} className={`min-h-10 rounded-xl border-[1.5px] px-4 text-sm font-semibold ${f.fuel === k ? "border-accent bg-[#fff0e6] text-[#9a3412]" : "border-line-strong bg-white"}`}>{l}</button>)}</div>
+        </FormSection>
+        <FormSection title="Identity numbers">
+          <div className={FIELD_GRID}>
+            <LField id="v-vin" label="VIN or chassis number" hint="On the RC book and under the windscreen. Needed for insurance claims."><input id="v-vin" maxLength={17} value={f.vin} onChange={(e) => setF({ ...f, vin: e.target.value })} aria-invalid={!!vinErr} className={`${FIELD_INPUT} uppercase`} />{vinErr && <span className="text-[13px] text-bad">{vinErr}</span>}</LField>
+            <LField id="v-eng" label="Engine number"><input id="v-eng" maxLength={30} value={f.eng} onChange={(e) => setF({ ...f, eng: e.target.value })} className={`${FIELD_INPUT} uppercase`} /></LField>
+          </div>
         </FormSection>
         <FormSection title="Odometer">
           <LField id="v-odo" label="Odometer now (km)" hint="Next service due is worked out from this."><input id="v-odo" inputMode="numeric" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} className={FIELD_INPUT} /></LField>

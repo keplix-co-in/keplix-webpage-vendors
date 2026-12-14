@@ -10,7 +10,7 @@ const groups: { title: string; pages: string[] }[] = [
   { title: 'Finance', pages: ['/app/bills', '/app/bills/new', '/app/bills/[id]', '/app/udhaar', '/app/cash', '/app/export'] },
   { title: 'Customers', pages: ['/app/customers', '/app/customers/[id]'] },
   { title: 'Stock', pages: ['/app/parts', '/app/parts/new', '/app/parts/[id]', '/app/purchases/new', '/app/suppliers', '/app/catalogue'] },
-  { title: 'Reports', pages: ['/app/reports', '/app/reports/sales', '/app/reports/parts', '/app/reports/udhaar'] },
+  { title: 'Reports', pages: ['/app/reports', '/app/reports/sales', '/app/reports/udhaar', '/app/reports/jobs', '/app/reports/stock', '/app/reports/staff'] },
   { title: 'Team & settings', pages: ['/app/staff', '/app/attendance', '/app/settings/garage', '/app/settings/roles', '/app/audit'] },
 ];
 

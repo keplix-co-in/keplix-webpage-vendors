@@ -6,8 +6,8 @@ export interface Sheet { month: string; workingDays: number; rows: PayRow[]; tot
 export interface Rules { perJobPaise: number; sharePct: number; targetPaise: number }
 export interface IncRow { membershipId: string; name: string; jobs: number; labourPaise: number; above: number; r1: number; r2: number; total: number }
 export interface Advance { id: string; membershipId: string; name: string; amountPaise: number; takenOn: string; deductMonth: string; note: string | null }
-export interface MechRow { membershipId: string; name: string; jobs: number; presentHours: number; billedHours: number; efficiencyPct: number | null; comebacks: number; revenuePaise: number; avgRating: number | null }
-export interface TeamRow { membershipId: string; name: string; role: string; jobs: number; hours: number; comebacks: number; now: { number: number; title: string } | null; attendance: (string | null)[] }
+export interface MechRow { membershipId: string; name: string; jobs: number; presentHours: number; billedHours: number; efficiencyPct: number | null; quick: number; revenuePaise: number; avgRating: number | null }
+export interface TeamRow { membershipId: string; name: string; role: string; jobs: number; hours: number; quick: number; now: { number: number; title: string } | null; attendance: (string | null)[] }
 export interface Monthly {
   month: string; garageName: string; upiId: string | null;
   tiles: { billedPaise: number; billedChangePct: number | null; jobs: number; jobsChange: number; avgBillPaise: number; avgBillChangePct: number | null; expensesPaise: number; expensesChangePct: number | null; udhaarPaise: number; udhaarChangePaise: number };
@@ -33,7 +33,7 @@ export const team2 = {
   overrides: (id: string) => request<{ role: { id: string; name: string; permissions: string[] }; overrides: { permission: string; granted: boolean; setBy: string | null; setAt: string }[] }>(`/staff/${id}/overrides`),
   setOverride: (id: string, permission: string, granted: boolean | null) => request<{ ok: boolean }>(`/staff/${id}/overrides`, { method: "PUT", body: body({ permission, granted }) }),
   comebacks: (id: string, month?: string) => request<{ month: string; jobs: number; comebacks: number }>(`/staff/${id}/comebacks${qs({ month })}`),
-  mechanics: (month?: string) => request<{ month: string; rows: MechRow[]; totals: { jobs: number; comebacks: number; comebackPct: number; avgEfficiencyPct: number | null; revenuePaise: number } }>(`/reports/mechanics${qs({ month })}`),
+  mechanics: (month?: string) => request<{ month: string; rows: MechRow[]; totals: { jobs: number; quick: number; quickPct: number; avgEfficiencyPct: number | null; revenuePaise: number } }>(`/reports/mechanics${qs({ month })}`),
   team: (from?: string, to?: string) => request<{ from: string; to: string; days: string[]; rows: TeamRow[]; advances: Advance[] | null }>(`/team/overview${qs({ from, to })}`),
   monthly: (month?: string) => request<Monthly>(`/reports/monthly${qs({ month })}`),
   profit: () => request<{ rows: ProfitRow[]; totals: { billedPaise: number; profitPaise: number; marginPct: number; lowCount: number }; insights: { title: string; detail: string }[]; lowMarginPct: number }>("/reports/profit-per-job"),

@@ -33,6 +33,13 @@ describe("Add vehicle", () => {
     expect(screen.getByRole("button", { name: "Save vehicle" })).toBeEnabled();
     expect(screen.getByText("Who owns this vehicle")).toBeInTheDocument();
   });
+  it("has variant, year, gearbox, VIN and engine number; a short VIN shows an error", () => {
+    perms.list = manager; wrap(<NewVehicle />);
+    for (const l of [/Variant/, /Year/, /VIN or chassis/, /Engine number/]) expect(screen.getByLabelText(l)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Automatic" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/VIN or chassis/), { target: { value: "abc" } });
+    expect(screen.getByText(/17 letters and numbers/)).toBeInTheDocument();
+  });
   it("a mechanic cannot add a vehicle", () => {
     perms.list = ["customers.view"]; wrap(<NewVehicle />);
     expect(screen.queryByText("Who owns this vehicle")).not.toBeInTheDocument();
@@ -40,6 +47,15 @@ describe("Add vehicle", () => {
 });
 
 describe("Add customer", () => {
+  it("has street, city, state and pincode; a short pincode keeps Save off", () => {
+    perms.list = manager; wrap(<NewCustomer />);
+    for (const l of [/Street and area/, /City/, /State/, /Pincode/]) expect(screen.getByLabelText(l)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Mobile number/), { target: { value: "9876543210" } });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Asha Rao" } });
+    expect(screen.getByRole("button", { name: "Save customer" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(/Pincode/), { target: { value: "122" } });
+    expect(screen.getByRole("button", { name: "Save customer" })).toBeDisabled();
+  });
   it("offers Save and open a job card and the full vehicle form", () => {
     perms.list = manager; wrap(<NewCustomer />);
     expect(screen.getByRole("button", { name: "Save and open a job card" })).toBeInTheDocument();
@@ -127,5 +143,16 @@ describe("Customer page", () => {
     expect(screen.getByRole("table", { name: "Vehicles" })).toBeInTheDocument();
     for (const t of ["Jobs", "Bills & Udhaar", "Complaints", "Reminders"]) expect(screen.getByRole("tab", { name: t })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
+  });
+  it("shows the saved address, and hides the address fields without customers.phone", async () => {
+    m.customerFull.mockResolvedValue({ id: "c1", name: "Asha", phone: "98965 40031", since: "2024-03-01", street: "12 MG Road", city: "Gurugram", state: "Haryana", pincode: "122001", whatsappOk: true, vehicles: [], jobs: [], bills: [], complaints: [] });
+    m.reminders.mockResolvedValue({ rows: [], tiles: {}, results: {} });
+    perms.list = manager; const a = wrap(<Suspense fallback="wait"><CustomerPage params={ready} /></Suspense>);
+    expect(await screen.findByDisplayValue("12 MG Road")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("122001")).toBeInTheDocument();
+    a.unmount();
+    perms.list = ["customers.view"]; wrap(<Suspense fallback="wait"><CustomerPage params={ready} /></Suspense>);
+    await screen.findByRole("heading", { name: "Asha" });
+    expect(screen.queryByLabelText("Pincode")).not.toBeInTheDocument();
   });
 });

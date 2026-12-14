@@ -23,7 +23,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const rem = useQuery({ queryKey: ["crm", "reminders"], queryFn: apiC.reminders, enabled: allowed && can("appointments.manage") });
   const [tab, setTab] = useState<(typeof TABS)[number]>("Jobs"); const [panel, setPanel] = useState(false);
-  const [d, setD] = useState<{ type: "person" | "company"; name: string; phone: string; companyName: string; gstin: string; contactName: string } | null>(null);
+  const [d, setD] = useState<{ type: "person" | "company"; name: string; phone: string; companyName: string; gstin: string; contactName: string; street: string; city: string; state: string; pincode: string } | null>(null);
   const [v, setV] = useState({ plate: "", make: "", fuel: "", km: "" }); const [note, setNote] = useState<string | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
   const add = useMutation({ mutationFn: () => { const [make, ...rest] = v.make.trim().split(/\s+/); return api.addVehicle(id, { plate: v.plate, make: make || undefined, model: rest.join(" ") || undefined, fuel: v.fuel || undefined, odometerKm: v.km ? Number(v.km.replace(/,/g, "")) : undefined }); }, onSuccess: () => { setPanel(false); setV({ plate: "", make: "", fuel: "", km: "" }); refresh(); } });
@@ -34,13 +34,13 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   if (!c) return <ErrorNote error={q.error ?? new Error("Not found")} />;
   const jobs = c.jobs ?? []; const bills = c.bills ?? []; const cars = c.vehicles ?? [];
   const company = (d?.type ?? c.type) === "company"; const first = c.name.split(/\s+/)[0];
-  const cur = d ?? { type: c.type ?? "person", name: c.name, phone: c.phone ?? "", companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "" };
+  const cur = d ?? { type: c.type ?? "person", name: c.name, phone: c.phone ?? "", companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "", street: c.street ?? "", city: c.city ?? "", state: c.state ?? "", pincode: c.pincode ?? "" };
   const digits = (c.phone ?? "").replace(/\D/g, "").slice(-10); const wa = digits.length === 10 && !/x/i.test(c.phone ?? "");
   const lastJob = (vid: string) => jobs.find((j) => j.vehicleId === vid);
   const due = (vid: string) => (rem.data?.rows as { vehicleId: string; svc: string; dueText: string }[] | undefined)?.find((r) => r.vehicleId === vid);
   const consent = c.whatsappOk !== false;
   const setF = (p: Partial<NonNullable<typeof d>>) => setD({ ...cur, ...p });
-  const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (c.phone ?? "") ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}) });
+  const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (c.phone ?? "") ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
   const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, j.status.replace("_", " ")])
     : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? "Paid in full" : b.paidPaise > 0 ? `${formatPaise(b.totalPaise - b.paidPaise)} left` : "Not paid yet", formatPaise(b.totalPaise)])
     : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, x.status])
@@ -66,6 +66,12 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 <LField id="d-gst" label="GSTIN"><input id="d-gst" disabled={!edit} value={cur.gstin} onChange={(e) => setF({ gstin: e.target.value })} className={`${FIELD_INPUT} uppercase`} /></LField>
                 <LField id="d-cn" label="Contact person"><input id="d-cn" disabled={!edit} value={cur.contactName || cur.name} onChange={(e) => setF({ contactName: e.target.value, name: e.target.value })} className={FIELD_INPUT} /></LField>
               </> : <LField id="d-name" label="Name"><input id="d-name" disabled={!edit} value={cur.name} onChange={(e) => setF({ name: e.target.value })} className={FIELD_INPUT} /></LField>}
+              {can("customers.phone") && <>
+                <LField id="d-st" label="Street and area"><input id="d-st" disabled={!edit} value={cur.street} onChange={(e) => setF({ street: e.target.value })} className={FIELD_INPUT} /></LField>
+                <LField id="d-city" label="City"><input id="d-city" disabled={!edit} value={cur.city} onChange={(e) => setF({ city: e.target.value })} className={FIELD_INPUT} /></LField>
+                <LField id="d-state" label="State"><input id="d-state" disabled={!edit} value={cur.state} onChange={(e) => setF({ state: e.target.value })} className={FIELD_INPUT} /></LField>
+                <LField id="d-pin" label="Pincode"><input id="d-pin" inputMode="numeric" maxLength={6} disabled={!edit} value={cur.pincode} onChange={(e) => setF({ pincode: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} /></LField>
+              </>}
               <LField id="d-ph" label="Phone"><input id="d-ph" type="tel" disabled={!edit || !can("customers.phone")} value={cur.phone} onChange={(e) => setF({ phone: e.target.value })} className={FIELD_INPUT} /></LField>
             </div>
             {edit && <div className="flex flex-wrap items-center justify-between gap-3">{can("roles.manage") ? <Link href="/app/customers/duplicates" className="text-sm font-semibold">Saved twice? Merge duplicate customers</Link> : <span />}<Btn disabled={patch.isPending || !d} onClick={saveDetails}>Save details</Btn></div>}

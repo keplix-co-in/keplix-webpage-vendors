@@ -35,7 +35,7 @@ export interface Staff {
 }
 export interface Vehicle {
   id: string; customerId?: string; plate: string; make?: string | null; model?: string | null;
-  fuel?: string | null; odometerKm?: number | null; customer?: { id: string; name: string };
+  fuel?: string | null; odometerKm?: number | null; variant?: string | null; year?: number | null; gearbox?: string | null; vin?: string | null; engineNo?: string | null; customer?: { id: string; name: string };
 }
 export interface CustomerJob { id: string; number: number; status: JobStatus; complaint: string; vehicleId: string; createdAt: string }
 export interface Customer {
@@ -245,11 +245,24 @@ export interface AgeingReport {
   customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; oldestIssuedAt: string; ageDays: number; bucket: string; billCount: number; plate?: string | null }[];
   totalPaise: number; averageAgeDays?: number;
 }
-/** costPaise / marginPaise (rows and totals) are absent without stock.costs. */
-export interface PartsReport {
+export interface JobKindSplit { full: number; quick: number; avgFullDays: number; avgQuickMins: number; longestFullDays: number; longestQuickMins: number }
+export interface JobsReport extends JobKindSplit {
+  from: string; to: string; done: number; prevDone: number; open: number; openByStatus: { status: string; jobs: number }[];
+  weeks: { label: string; jobs: number }[]; bestWeek: { label: string; jobs: number } | null;
+  mechanics: (JobKindSplit & { membershipId: string; name: string; total: number })[];
+}
+/** No money anywhere: hours billed, revenue and pay stay in the owner-only Mechanic report. */
+export interface StaffReport {
   from: string; to: string;
-  parts: { partId: string; name: string; unit: string; qty: number; revenuePaise: number; costPaise?: number; marginPaise?: number }[];
-  revenuePaise: number; costPaise?: number; marginPaise?: number;
+  rows: (JobKindSplit & { membershipId: string; name: string; total: number; daysPresent: number; daysMarked: number })[];
+  totals: JobKindSplit & { done: number; mechanics: number; perMechanic: number; daysPresent: number; daysMarked: number; attendancePct: number | null };
+}
+/** valuePaise fields are absent without stock.costs. */
+export interface StockPart { id: string; name: string; onHand: number; min: number; group: string; supplier: string | null; valuePaise?: number; lastSold?: string | null }
+export interface StockReport {
+  from: string; to: string; asOf: string; partCount: number; lowCount: number; outCount: number;
+  valuePaise?: number; slowValuePaise?: number; groups: { group: string; valuePaise?: number }[];
+  low: StockPart[]; fast: { id: string; name: string; sold: number; lastsDays: number }[]; slow: StockPart[];
 }
 export type AttStatus = "present"|"absent"|"half"|"leave"|"weekoff";
 export interface AttendanceRegister {
@@ -306,8 +319,8 @@ export const api = {
   inviteStaff: (id: string) => request<InviteResult>(`/staff/${id}/invite`, { method: "POST" }),
   customers: (q?: string) => request<{ customers: Customer[] }>(`/customers${qs({ q })}`).then((r) => r.customers),
   customer: (id: string) => request<{ customer: Customer }>(`/customers/${id}`).then((r) => r.customer),
-  addCustomer: (b: { name: string; phone: string; notes?: string; type?: "person" | "company"; companyName?: string; gstin?: string; contactName?: string; contactPhone?: string }) => request<{ customer: Customer }>("/customers", { method: "POST", body: body(b) }).then((r) => r.customer),
-  addVehicle: (customerId: string, b: { plate: string; make?: string; model?: string; fuel?: string; odometerKm?: number }) => request<{ vehicle: Vehicle }>(`/customers/${customerId}/vehicles`, { method: "POST", body: body(b) }).then((r) => r.vehicle),
+  addCustomer: (b: { name: string; phone: string; notes?: string; type?: "person" | "company"; companyName?: string; gstin?: string; contactName?: string; contactPhone?: string; street?: string; city?: string; state?: string; pincode?: string }) => request<{ customer: Customer }>("/customers", { method: "POST", body: body(b) }).then((r) => r.customer),
+  addVehicle: (customerId: string, b: { plate: string; make?: string; model?: string; fuel?: string; odometerKm?: number; variant?: string; year?: number; gearbox?: string; vin?: string; engineNo?: string }) => request<{ vehicle: Vehicle }>(`/customers/${customerId}/vehicles`, { method: "POST", body: body(b) }).then((r) => r.vehicle),
   vehicles: (plate: string) => request<{ vehicles: Vehicle[] }>(`/vehicles${qs({ plate })}`).then((r) => r.vehicles),
   jobs: (p: { status?: string; assigned?: string } = {}) => request<{ jobs: JobSummary[] }>(`/jobs${qs(p)}`).then((r) => r.jobs),
   job: (id: string) => request<{ job: Job }>(`/jobs/${id}`).then((r) => r.job),
@@ -394,7 +407,9 @@ export const api = {
   updateAppointment: (id: string, b: Partial<{ vehicleId: string | null; serviceNote: string; startsAt: string; status: "booked"|"confirmed"|"arrived"|"no_show"|"cancelled"; cancelReason: string | null }>) => request<{ appointment: Appointment }>(`/appointments/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.appointment),
   salesReport: (p: { from?: string; to?: string } = {}) => request<SalesReport>(`/reports/sales${qs(p)}`),
   ageingReport: () => request<AgeingReport>("/reports/udhaar-ageing"),
-  partsReport: (p: { from?: string; to?: string } = {}) => request<PartsReport>(`/reports/parts${qs(p)}`),
+  jobsReport: (p: { from?: string; to?: string } = {}) => request<JobsReport>(`/reports/jobs${qs(p)}`),
+  staffReport: (p: { from?: string; to?: string } = {}) => request<StaffReport>(`/reports/staff${qs(p)}`),
+  stockReport: (p: { from?: string; to?: string } = {}) => request<StockReport>(`/reports/stock${qs(p)}`),
   attendance: (month?: string) => request<AttendanceRegister>(`/attendance${qs({ month })}`),
   setAttendance: (b: { membershipId: string; date: string; status: AttStatus }) => request<{ attendance: { membershipId: string; date: string; status: AttStatus } }>("/attendance", { method: "PUT", body: body(b) }).then((r) => r.attendance),
   audit: () => request<{ logs: AuditEntry[] }>("/audit").then((r) => r.logs),

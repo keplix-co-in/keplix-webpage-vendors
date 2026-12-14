@@ -19,7 +19,7 @@ export default function Team() {
   if (me.isLoading || q.isLoading) return <Loading />;
   if (q.error) return q.error instanceof Error && /FORBIDDEN|permission/i.test(q.error.message) ? <NoAccess need="View the team page" person={me.data?.user.name} role={me.data?.role.name} /> : <ErrorState what="the team page" error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data!;
-  const jobs = d.rows.reduce((s, r) => s + r.jobs, 0), hours = Math.round(d.rows.reduce((s, r) => s + r.hours, 0) * 10) / 10, cb = d.rows.reduce((s, r) => s + r.comebacks, 0);
+  const jobs = d.rows.reduce((s, r) => s + r.jobs, 0), hours = Math.round(d.rows.reduce((s, r) => s + r.hours, 0) * 10) / 10, quick = d.rows.reduce((s, r) => s + r.quick, 0);
   const present = d.rows.reduce((s, r) => s + r.attendance.filter((a) => a === "present").length, 0);
   return (
     <div className="flex flex-col gap-6">
@@ -29,7 +29,7 @@ export default function Team() {
       <TileGrid>
         <StatTile label="Jobs done" value={jobs} note="This week" />
         <StatTile label="Hours on jobs" value={`${hours} h`} note="Labour hours on delivered jobs" />
-        <StatTile label="Comebacks" value={cb} note="Back within 15 days" tone={cb ? "owed" : undefined} />
+        <StatTile label="Quick jobs" value={quick} note={`Of ${jobs} jobs, the rest were full jobs`} />
         <StatTile label="Days present" value={present} note="Across all mechanics" />
       </TileGrid>
       <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
@@ -39,10 +39,10 @@ export default function Team() {
             { header: "Mechanic", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
             { header: "Jobs done", right: true, w: "90px", cell: (r) => r.jobs },
             { header: "Hours on jobs", right: true, w: "110px", cell: (r) => `${r.hours} h` },
-            { header: "Comebacks", right: true, w: "100px", cell: (r) => r.comebacks },
+            { header: "Quick jobs", right: true, w: "100px", cell: (r) => `${r.quick} quick` },
             { header: "Now working on", w: "minmax(0,1.6fr)", cell: (r) => (r.now ? <Link href="/app/jobs" className="underline">J-{r.now.number} {r.now.title}</Link> : <span className="text-muted">Free</span>) },
           ]} />
-        <span className="text-[13px] text-muted">A comeback is a car that returned within 15 days for the same problem.</span>
+        <span className="text-[13px] text-muted">A quick job is one screen for small work (puncture, bulb). Full jobs go through New job, Estimate, Bill and Handover. A mechanic can be picked for either kind on New job.</span>
       </section>
       <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-sans text-[17px] font-[650]">Attendance this week</h2><span className="text-[13px] text-muted">P present · A absent · H half day</span></div>

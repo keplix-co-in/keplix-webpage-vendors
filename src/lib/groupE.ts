@@ -19,6 +19,7 @@ export interface CustomerFull extends Customer {
   jobs?: (NonNullable<Customer["jobs"]>[number] & { mechanic?: string | null; amountPaise?: number })[];
   bills?: { id: string; number: number; status: string; totalPaise: number; paidPaise: number; issuedAt: string }[];
   type?: "person" | "company"; companyName?: string | null; gstin?: string | null; contactName?: string | null; contactPhone?: string | null;
+  street?: string | null; city?: string | null; state?: string | null; pincode?: string | null;
   complaints?: { id: string; no: string; text: string; workType?: string; status: string; createdAt: string; jobLabel?: string }[];
 }
 export interface Slot { time: string; startsAt: string; capacity: number; booked: number; free: number }
@@ -37,7 +38,7 @@ export interface BookingView { settings: BookingSettings; garage: { name: string
 export const apiE = {
   customerList: (p: { q?: string; filter?: string }) => request<CustomerList>(`/customers${qs(p)}`),
   customerFull: (id: string) => request<{ customer: CustomerFull }>(`/customers/${id}`).then((r) => r.customer),
-  patchCustomer: (id: string, b: Partial<{ name: string; phone: string; notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
+  patchCustomer: (id: string, b: Partial<{ name: string; phone: string; notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null; street: string | null; city: string | null; state: string | null; pincode: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
   importCustomers: (rows: { name: string; phone: string; plate?: string; car?: string }[], dryRun: boolean, consentBasis?: ConsentBasis) => request<ImportResult>("/customers/import", { method: "POST", body: body({ rows, dryRun, ...(consentBasis ? { consentBasis } : {}) }) }),
   statement: (id: string, p: { from?: string; to?: string } = {}) => request<Statement>(`/customers/${id}/statement${qs(p)}`),
   slots: (date: string) => request<Slots>(`/appointments/slots${qs({ date })}`),
@@ -63,6 +64,7 @@ export interface WaItem { customerId: string; name: string; text: string; link: 
 export interface WaSend { items: WaItem[]; skipped: { name: string; reason: string }[] }
 export const apiC = {
   vehicle: (id: string) => request<J>(`/crm/vehicles/${id}`),
+  patchVehicle: (id: string, b: Partial<{ variant: string | null; year: number | null; gearbox: string | null; vin: string | null; engineNo: string | null }>) => request<J>(`/vehicles/${id}`, { method: "PATCH", body: body(b) }),
   vehicleDocs: (id: string, docs: { name: string; expiresOn: string | null }[]) => put<J>(`/crm/vehicles/${id}/docs`, { docs }),
   reminders: () => request<J>("/crm/reminders"),
   sendReminders: (vehicleIds: string[]) => post<WaSend>("/crm/reminders/send", { vehicleIds }),

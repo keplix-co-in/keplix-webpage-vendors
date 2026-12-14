@@ -7,13 +7,12 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNod
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 const perms = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useIsOwner: () => false, useMe: () => ({ data: { permissions: perms.list, user: { name: "Test" }, role: { name: "Mechanic", key: "mechanic" }, garage: { name: "Test garage" } } }) }));
-const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), supplierSummary: vi.fn(), partsReport: vi.fn(), salesReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
+const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), purchases: vi.fn(), purchase: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), supplierSummary: vi.fn(), salesReport: vi.fn(), daybook: vi.fn(), bill: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
 import Parts from "@/app/app/parts/page";
 import BuyParts from "@/app/app/purchases/new/page";
 import Suppliers from "@/app/app/suppliers/page";
-import PartsReport from "@/app/app/reports/parts/page";
 import { TaxRows } from "@/components/ui";
 import { groupedNav } from "@/lib/permissions";
 
@@ -51,15 +50,6 @@ describe("cost-stripped responses (manager: no stock.costs)", () => {
     expect((await screen.findAllByText("Auto Spares")).length).toBeGreaterThan(0);
     // No payable figure is invented for a cost-stripped supplier.
     expect(screen.queryByText("You owe")).not.toBeInTheDocument();
-  });
-  it("parts report hides cost and margin when absent", async () => {
-    perms.list = [...mechanic, "reports.view"];
-    mocks.salesReport.mockResolvedValue({ from: "a", to: "b", billedPaise: 0, collectedPaise: 0, jobs: 0, billCount: 0, avgBillPaise: 0, labourPaise: 0, partsPaise: 0, byMode: [], perDay: [] });
-    mocks.partsReport.mockResolvedValue({ from: "a", to: "b", parts: [{ partId: "p1", name: "Brake pad", unit: "set", qty: 2, revenuePaise: 240000 }], revenuePaise: 240000 });
-    wrap(<PartsReport />);
-    expect(await screen.findByText("Brake pad")).toBeInTheDocument();
-    expect(screen.queryByText("Margin")).not.toBeInTheDocument();
-    expect(screen.queryByText("Cost")).not.toBeInTheDocument();
   });
 });
 describe("bill tax rows", () => {

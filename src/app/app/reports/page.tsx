@@ -30,7 +30,7 @@ const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
     { key: "low", href: "/app/parts", name: "Low stock", desc: "Parts at or below the minimum you set, ready to reorder.", need: ["stock.view"], who: ["Owner", "Manager", "Accountant"] },
   ] },
   { name: "Team", blurb: "How your mechanics and staff are doing.", cards: [
-    { key: "mechanic", href: null, name: "Mechanic report", desc: "Jobs done, hours, efficiency and comebacks for each mechanic.", need: ["reports.view"], who: ["Owner"] },
+    { key: "mechanic", href: null, name: "Mechanic report", desc: "Jobs done, hours, efficiency and quick jobs for each mechanic.", need: ["reports.view"], who: ["Owner"] },
     { key: "incentives", href: null, name: "Incentives", desc: "What each mechanic has earned this month under your incentive rules.", need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
   { name: "Tax", blurb: "Files and numbers for your CA.", cards: [

@@ -7,7 +7,7 @@ import { monthIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { Avatar, DataTable, ErrorState, Loading, NoAccess, PageHeader, StatTile, TileGrid } from "@/components/ui";
 
-/** Mechanic report: owner only. Jobs, hours present vs billed, efficiency, comebacks, revenue. */
+/** Mechanic report: owner only. Jobs, hours present vs billed, efficiency, quick jobs, revenue. */
 export default function MechanicReport() {
   const me = useMe(); const month = monthIST();
   const owner = me.data?.role.key === "owner";
@@ -23,7 +23,7 @@ export default function MechanicReport() {
       <TileGrid>
         <StatTile label="Jobs done" value={t.jobs} note={`${q.data.rows.length} mechanics, ${monthName(month)}`} />
         <StatTile label="Average efficiency" value={t.avgEfficiencyPct == null ? "—" : `${t.avgEfficiencyPct}%`} note="Billed hours over hours present" />
-        <StatTile label="Comebacks" value={t.comebacks} note={`Of ${t.jobs} jobs, ${t.comebackPct}%`} />
+        <StatTile label="Quick jobs" value={t.quick} note={`Of ${t.jobs} jobs, ${t.quickPct}%. The rest were full jobs`} />
         <StatTile label="Labour + parts billed" value={formatPaise(t.revenuePaise)} note="Owner only" />
       </TileGrid>
       <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
@@ -35,13 +35,13 @@ export default function MechanicReport() {
             { header: "Hours present", right: true, w: "110px", cell: (r) => `${r.presentHours} h` },
             { header: "Hours billed", right: true, w: "100px", cell: (r) => `${r.billedHours} h` },
             { header: "Efficiency", w: "130px", cell: (r) => (r.efficiencyPct == null ? "—" : <span className="flex items-center gap-2"><span className="h-2 w-16 overflow-hidden rounded-full bg-chip"><span className="block h-full" style={{ width: `${Math.min(r.efficiencyPct, 100)}%`, background: r.efficiencyPct >= 70 ? "#15803d" : "#b45309" }} /></span>{r.efficiencyPct}%</span>) },
-            { header: "Comebacks", w: "100px", cell: (r) => <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${r.comebacks ? "bg-bad-soft text-bad-ink" : "bg-[#d8f3e1] text-[#135c32]"}`}>{r.comebacks ? `${r.comebacks} back` : "None"}</span> },
+            { header: "Quick jobs", w: "100px", cell: (r) => <span className="rounded-full bg-chip px-2.5 py-0.5 text-[13px] font-semibold text-ink-2">{r.quick} quick</span> },
             { header: "Avg rating", w: "110px", cell: () => <span className="text-[13px] text-muted">No reviews yet</span> },
             { header: "Revenue", right: true, w: "110px", cell: (r) => formatPaise(r.revenuePaise) },
           ]} />
-        <span className="text-[13px] text-muted">Hours billed are the labour hours quoted on that mechanic&apos;s finished jobs. Efficiency under 60% usually means waiting for parts or approvals, not slow work. <Link href="/app/workload" className="font-semibold underline">Open workload</Link> to see why. A comeback is a car that returned within 15 days for the same problem.</span>
+        <span className="text-[13px] text-muted">Hours billed are the labour hours quoted on that mechanic&apos;s finished jobs. Efficiency under 60% usually means waiting for parts or approvals, not slow work. <Link href="/app/workload" className="font-semibold underline">Open workload</Link> to see why. Quick jobs are small one-screen jobs; the rest are full jobs.</span>
       </section>
-      <p className="text-[13px] text-muted">Owner only. Revenue, hours billed and comebacks are money-linked, so Manager, Accountant and Mechanic never receive them from the server.</p>
+      <p className="text-[13px] text-muted">Owner only. Revenue and hours billed are money-linked, so Manager, Accountant and Mechanic never receive them from the server.</p>
     </div>
   );
 }
