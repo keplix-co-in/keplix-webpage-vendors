@@ -6,67 +6,55 @@ import { apiC, type WaSend } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, Tile, TILE_GRID, TitleBlock } from "@/components/work";
-import { Card, Note, Pill, SendList } from "@/components/work/crm";
+import { Card, SendList } from "@/components/work/crm";
 import { ReminderRules } from "@/components/work/ReminderRules";
 
-type Filter = "All" | "Overdue" | "Due this week";
-const GRID = "grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_130px_130px]";
+type Row = { vehicleId: string; customerId: string; name: string; phone: string; plate: string; car: string; svc: string; rule: string; over: boolean; week: boolean; dueText: string; optedOut: boolean; sentToday: boolean };
+const TABS = ["Due this week", "Overdue", "Sent"] as const;
+const GRID = "grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_130px_150px]";
 
-/** Service reminders: cars due for service, click-to-send WhatsApp (own phone), results of the last 30 days. */
+/** Service reminders: who is due, send each one from your own WhatsApp after checking the message. Owner and Manager. */
 export default function RemindersPage() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("appointments.manage");
   const q = useQuery({ queryKey: ["crm", "reminders"], queryFn: apiC.reminders, enabled: allowed });
-  const [f, setF] = useState<Filter>("All"); const [send, setSend] = useState<WaSend | null>(null);
-  const run = useMutation({ mutationFn: (ids: string[]) => apiC.sendReminders(ids), onSuccess: (r) => { setSend(r); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Due this week"); const [send, setSend] = useState<WaSend | null>(null);
+  const run = useMutation({ mutationFn: (id: string) => apiC.sendReminders([id]), onSuccess: (r) => { setSend(r); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
   if (!allowed) return <Page><NoAccess need="Manage service reminders" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Page><Loading /></Page>;
   const d = q.data; if (!d) return <Page><ErrorNote error={q.error} /></Page>;
-  const rows = (d.rows as any[]).filter((r) => f === "All" || (f === "Overdue" ? r.over : r.week));  
-  const t = d.tiles; const res = d.results;
-  const tiles = [{ k: "Overdue", v: t.overdue, n: "Past the service date", c: "#b42318" }, { k: "Due this week", v: t.week, n: "Next 7 days", c: "#7a4b05" }, { k: "Not reminded yet", v: t.notReminded, n: "Tap send to remind", c: "#17140f" }, { k: "Booked after reminder", v: t.booked, n: "Last 30 days", c: "#135c32" }];
+  const all = d.rows as Row[]; const t = d.tiles;
+  const pick: Record<(typeof TABS)[number], (r: Row) => boolean> = { "Due this week": (r) => r.week && !r.sentToday, Overdue: (r) => r.over && !r.sentToday, Sent: (r) => r.sentToday };
+  const rows = all.filter(pick[tab]);
   return (
     <Page>
-      <TitleBlock title="Service reminders" subtitle="Customers whose car is due for a service, by kilometres or months. Send each one a WhatsApp reminder.">
-        <Btn disabled={run.isPending || rows.length === 0} onClick={() => run.mutate(rows.filter((r) => !r.sentToday).map((r) => r.vehicleId))}>Send all due reminders</Btn>
-      </TitleBlock>
+      <TitleBlock title="Service reminders" subtitle="Customers whose vehicle is due for a service. Press Send on WhatsApp, check the message, then send it." />
       <ErrorNote error={run.error} />
-      {send && <SendList result={send} onClose={() => setSend(null)} />}
-      <div className={TILE_GRID}>{tiles.map((x) => <Tile key={x.k} label={x.k} value={x.v} note={x.n} color={x.c} />)}</div>
+      <div className={TILE_GRID}><Tile label="Overdue" value={t.overdue} color="#b42318" /><Tile label="Due this week" value={t.week} color="#7a4b05" /><Tile label="Sent, last 30 days" value={d.results.sent} /><Tile label="Came in after a reminder" value={d.results.booked} color="#135c32" /></div>
       <div className="flex flex-wrap items-start gap-5">
-        <Card title="Due list" className="flex-[999_1_600px]" aside={<div role="group" aria-label="Filter" className="flex gap-1 rounded-xl bg-[#efece5] p-1">{(["All", "Overdue", "Due this week"] as Filter[]).map((x) => <button key={x} type="button" aria-pressed={f === x} onClick={() => setF(x)} className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${f === x ? "bg-white text-ink" : "text-ink-2"}`}>{x}</button>)}</div>}>
-          <div role="table" aria-label="Service due" className="overflow-x-auto"><div className="min-w-[760px]">
-            <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">Customer</span><span role="columnheader">Vehicle</span><span role="columnheader">Service and rule</span><span role="columnheader">Due</span><span role="columnheader" className="text-right">Action</span></div>
-            {rows.map((r) => (
-              <div role="row" key={r.vehicleId} className={`${TABLE_ROW} ${GRID}`}>
-                <span role="cell" className="flex flex-col"><Link href={`/app/customers/${r.customerId}`} className="font-semibold text-ink no-underline">{r.name}</Link><span className="text-[13px] text-muted">{r.phone}{r.optedOut && " · said STOP"}</span></span>
-                <span role="cell" className="flex flex-col gap-1"><Plate plate={r.plate} size="sm" /><span className="text-[13px] text-muted">{r.car}</span></span>
-                <span role="cell" className="flex flex-col"><span>{r.svc}</span><span className="text-[13px] text-muted">{r.rule}</span></span>
-                <span role="cell"><Pill tone={r.over ? "red" : "amber"}>{r.dueText}</Pill></span>
-                <span role="cell" className="text-right"><Btn kind="secondary" disabled={r.optedOut || r.sentToday || run.isPending} onClick={() => run.mutate([r.vehicleId])}>{r.sentToday ? "Sent today" : "Send now"}</Btn></span>
-              </div>
-            ))}
-            {rows.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">No cars are due. Cars appear here 30 days before the service date.</div>}
-          </div></div>
-        </Card>
-        <div className="flex min-w-[min(320px,100%)] flex-[1_1_320px] flex-col gap-5">
-          <Card title="Automatic WhatsApp" aside={<Pill tone="grey">Off</Pill>}>
-            <p className="m-0 text-sm text-ink-2">Automatic sending needs the paid WhatsApp sending service, which is not switched on. For now you tap send and WhatsApp opens on your phone. This costs nothing.</p>
-            <div className="flex flex-col gap-1.5 text-sm"><span><b>{d.rules.daysBefore} days before</b> · first reminder with BOOK reply</span><span><b>On the due day</b> · short nudge</span><span><b>7 days after</b> · overdue message, then stop</span></div>
-            <p className="m-0 text-[13px] text-muted">Customers who said STOP are always skipped.</p>
+        <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
+          <Card>
+            <div role="tablist" aria-label="Reminder lists" className="flex flex-wrap gap-1 border-b border-line">{TABS.map((x) => <button key={x} type="button" role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={`min-h-10 border-b-2 px-3.5 text-sm font-semibold ${tab === x ? "border-accent text-ink" : "border-transparent text-ink-2"}`}>{x} <span className="text-muted">{all.filter(pick[x]).length}</span></button>)}</div>
+            <div role="table" aria-label={tab} className="overflow-x-auto"><div className="min-w-[760px]">
+              <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">Customer</span><span role="columnheader">Vehicle</span><span role="columnheader">Service</span><span role="columnheader">{tab === "Sent" ? "Sent" : "Due"}</span><span role="columnheader" className="text-right">Action</span></div>
+              {rows.map((r) => (
+                <div role="row" key={r.vehicleId} className={`${TABLE_ROW} ${GRID}`}>
+                  <span role="cell" className="flex flex-col"><Link href={`/app/customers/${r.customerId}`} className="font-semibold text-ink no-underline">{r.name}</Link><span className="text-[13px] text-muted">{r.phone}{r.optedOut && " · said STOP"}</span></span>
+                  <span role="cell" className="flex flex-col gap-1"><Plate plate={r.plate} size="sm" /><span className="text-[13px] text-muted">{r.car}</span></span>
+                  <span role="cell" className="flex flex-col"><span>{r.svc}</span><span className="text-[13px] text-muted">{r.rule}</span></span>
+                  <span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${r.sentToday ? "bg-[#d9f2e1] text-[#135c32]" : r.over ? "bg-[#fde0dc] text-[#9b1c1c]" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{r.sentToday ? "Sent today" : r.dueText}</span></span>
+                  <span role="cell" className="text-right"><Btn kind="secondary" disabled={r.optedOut || run.isPending} onClick={() => run.mutate(r.vehicleId)}>{r.sentToday ? "Send again" : "Send on WhatsApp"}</Btn></span>
+                </div>
+              ))}
+              {rows.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">{tab === "Sent" ? "Nothing sent today." : "No cars are due. Cars appear here 30 days before the service date."}</div>}
+            </div></div>
           </Card>
-          <Card title="What the customer sees"><div className="rounded-xl bg-[#e7f3df] p-3 text-sm leading-relaxed">Namaste, your car is due for its service. Reply BOOK and {me?.garage.name ?? "your garage"} will give you a slot.</div><span className="text-[13px] text-muted">Name, car and date fill in on their own. Hindi goes to customers marked Hindi. You can change the words in <Link href="/app/messages">WhatsApp messages</Link>.</span></Card>
+          <ReminderRules />
+        </div>
+        <div className="flex min-w-[min(320px,100%)] flex-[1_1_320px] flex-col gap-5">
+          {send ? <SendList result={send} onClose={() => setSend(null)} /> : <Card title="Message preview"><p className="m-0 text-sm text-ink-2">Press Send on WhatsApp next to a customer. The message shows here first so you can read and change it.</p></Card>}
         </div>
       </div>
-      <Card title="Results, last 30 days" aside={<span className="text-[13px] text-muted">From this garage</span>}>
-        <div className={TILE_GRID}>
-          <Tile label="Reminders opened in WhatsApp" value={res.sent} note={`${res.people} customers`} />
-          <Tile label="Booked a slot" value={res.booked} note="Booked after a reminder" color="#135c32" />
-          <Tile label="Customers replied" value="Not tracked" note="Needs the WhatsApp sending service" />
-        </div>
-      </Card>
-      <ReminderRules />
-      {!d.canEdit && <Note tone="warn">Only the Owner can change reminder rules. You can send reminders.</Note>}
     </Page>
   );
 }

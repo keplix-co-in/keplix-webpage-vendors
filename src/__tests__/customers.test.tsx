@@ -24,7 +24,7 @@ const row = { id: "c1", name: "Raj Kumar", phone: "9811022457", visitCount: 2, l
 
 describe("Customers page", () => {
   it("has Import customers and Add vehicle buttons, a Companies chip, and no Fleet", async () => {
-    perms.list = manager; mocks.customerList.mockResolvedValue({ customers: [row], total: 1, counts: { all: 1, recent: 1, company: 1 } });
+    perms.list = [...manager, "roles.manage"]; mocks.customerList.mockResolvedValue({ customers: [row], total: 1, counts: { all: 1, recent: 1, company: 1 } });
     wrap(<Customers />);
     expect((await screen.findAllByText("Raj Kumar")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Import customers").length).toBeGreaterThan(0);
@@ -32,6 +32,12 @@ describe("Customers page", () => {
     expect(screen.getAllByText(/Raj Travels · 2 vehicles/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Companies").length).toBeGreaterThan(0);
     expect(screen.queryByText("Fleet")).not.toBeInTheDocument();
+  });
+  it("only the Owner is offered Import customers", async () => {
+    perms.list = manager; mocks.customerList.mockResolvedValue({ customers: [row], total: 1, counts: { all: 1, recent: 1, company: 1 } });
+    wrap(<Customers />);
+    await screen.findAllByText("Raj Kumar");
+    expect(screen.queryByText("Import customers")).not.toBeInTheDocument();
   });
   it("a role without customer access sees the no-access note", () => {
     perms.list = [];
