@@ -306,7 +306,7 @@ export const api = {
   inviteStaff: (id: string) => request<InviteResult>(`/staff/${id}/invite`, { method: "POST" }),
   customers: (q?: string) => request<{ customers: Customer[] }>(`/customers${qs({ q })}`).then((r) => r.customers),
   customer: (id: string) => request<{ customer: Customer }>(`/customers/${id}`).then((r) => r.customer),
-  addCustomer: (b: { name: string; phone: string; notes?: string }) => request<{ customer: Customer }>("/customers", { method: "POST", body: body(b) }).then((r) => r.customer),
+  addCustomer: (b: { name: string; phone: string; notes?: string; type?: "person" | "company"; companyName?: string; gstin?: string; contactName?: string; contactPhone?: string }) => request<{ customer: Customer }>("/customers", { method: "POST", body: body(b) }).then((r) => r.customer),
   addVehicle: (customerId: string, b: { plate: string; make?: string; model?: string; fuel?: string; odometerKm?: number }) => request<{ vehicle: Vehicle }>(`/customers/${customerId}/vehicles`, { method: "POST", body: body(b) }).then((r) => r.vehicle),
   vehicles: (plate: string) => request<{ vehicles: Vehicle[] }>(`/vehicles${qs({ plate })}`).then((r) => r.vehicles),
   jobs: (p: { status?: string; assigned?: string } = {}) => request<{ jobs: JobSummary[] }>(`/jobs${qs(p)}`).then((r) => r.jobs),

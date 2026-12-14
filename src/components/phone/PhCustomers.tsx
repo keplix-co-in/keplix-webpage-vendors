@@ -9,7 +9,7 @@ import { formatPaise } from "@/lib/money";
 import { PhDenied, PhEmpty, PhFilters, PhSearch } from "./index";
 
 /** Ph-Customers: search, four filters, one card per customer, Add customer. Phone numbers only for roles that may see them. */
-const FILTERS: Record<string, string> = { All: "", Owes: "udhaar", Recent: "recent", Fleet: "fleet" };
+const FILTERS: Record<string, string> = { All: "", Owes: "udhaar", Recent: "recent", Companies: "company" };
 export function PhCustomers() {
   const can = useCan(); const allowed = can("customers.view");
   const [q, setQ] = useState(""); const [f, setF] = useState("All");
@@ -29,7 +29,7 @@ export function PhCustomers() {
           <Link key={c.id} href={`/app/customers/${c.id}`} className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
             <div className="flex items-baseline justify-between gap-2"><span className="text-base font-[650]">{c.name}</span>{!!c.udhaarPaise && <span className="text-[13px] font-[650] text-[#b42318]">Owes {formatPaise(c.udhaarPaise)}</span>}</div>
             {v && <div className="flex items-center gap-2.5"><Plate plate={v.plate} size="sm" /><span className="text-sm text-ink-2">{carName(v)}</span></div>}
-            <span className="text-[13px] text-muted">{c.phone ? `${c.phone} ` : ""}{c.fleet ? "Fleet" : `${c.visitCount} visit${c.visitCount === 1 ? "" : "s"}`}</span>
+            <span className="text-[13px] text-muted">{c.phone ? `${c.phone} ` : ""}{c.type === "company" ? "Company" : `${c.visitCount} visit${c.visitCount === 1 ? "" : "s"}`}</span>
           </Link>); })}
         {list.isSuccess && rows.length === 0 && <PhEmpty>No customers match.</PhEmpty>}
       </div>

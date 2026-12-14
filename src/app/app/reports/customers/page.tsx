@@ -48,7 +48,7 @@ export default function CustomerReport() {
       <RSection id="tc-h" title="Top 10 customers by spend, last 12 months">
         <DataTable<CustRow & { n: number }> label="Top customers" min={720} rows={d.top.map((c, i) => ({ ...c, n: i + 1 }))} rowKey={(c) => c.customer.id} empty="No bills in the last 12 months."
           cols={[{ header: "#", w: "36px", cell: (c) => c.n }, { header: "Customer", w: "minmax(0,1.6fr)", cell: (c) => <Link href={`/app/customers/${c.customer.id}`} className="underline">{name(c)}</Link> }, { header: "Main vehicle", w: "140px", cell: (c) => <PlateChip plate={c.plate} /> }, { header: "Visits", right: true, w: "70px", cell: (c) => c.visits }, { header: "Spent", right: true, w: "110px", cell: (c) => formatPaise(c.spentPaise) }, { header: "Last visit", right: true, w: "120px", cell: (c) => fd(c.last) }]} />
-        <span className="text-[13px] text-muted">Spend includes GST. Fleet customers are listed as one customer; open them on the Fleet page.</span>
+        <span className="text-[13px] text-muted">Spend includes GST.</span>
       </RSection>
       <RSection id="lq-h" title="Not seen in 6 months">
         <DataTable<CustRow> label="Customers not seen in 6 months" min={760} rows={d.lapsed} rowKey={(c) => c.customer.id} empty="Nobody has gone quiet. Good."
@@ -56,7 +56,7 @@ export default function CustomerReport() {
             { header: "", w: "110px", cell: (c) => (d.canSend && c.customer.phone && !c.customer.phone.includes("X") ? <a className="text-sm font-semibold underline" target="_blank" rel="noopener noreferrer" href={waLink(c.customer.phone, `Namaste ${c.customer.name.split(" ")[0]}, we have not seen you in a while. Your car is welcome back for a check-up.`)}>Send a hello</a> : null) }]} />
         <span className="text-[13px] text-muted">Showing {d.lapsed.length} of {d.lapsedTotal} customers. Last-visit dates are the date of their last bill.</span>
       </RSection>
-      <p className="text-[13px] text-muted">Only the Owner sends messages. Accountant can see this list. Service reminders and campaigns are set up in <Link href="/app/reminders" className="font-semibold underline">Reminders</Link>.</p>
+      <p className="text-[13px] text-muted">Only the Owner sends messages. Accountant can see this list. Service reminders are set up in <Link href="/app/reminders" className="font-semibold underline">Reminders</Link>.</p>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export default function ReviewsPage() {
       </TitleBlock>
       <ErrorNote error={ask.error ?? fu.error} />
       {send && <SendList result={send} onClose={() => setSend(null)} />}
-      <div className={TILE_GRID}><Tile label="Requests sent" value={t.sent} note="After delivery" /><Tile label="Ratings received" value={t.received} note={t.answeredPct === null ? "No requests yet" : `${t.answeredPct}% answered`} /><Tile label="Average rating" value={t.avg ?? "-"} note="Out of 5" color="#135c32" /><Tile label="Google link clicks" value={t.google} note="Shared to Google" /></div>
+      <div className={TILE_GRID}><Tile label="Needs a call back" value={t.needsFollowUp ?? 0} note={t.needsFollowUp ? "Low ratings, not followed up" : "All followed up"} color={t.needsFollowUp ? "#b42318" : "#17140f"} /><Tile label="Requests sent" value={t.sent} note="After delivery" /><Tile label="Ratings received" value={t.received} note={t.answeredPct === null ? "No requests yet" : `${t.answeredPct}% answered`} /><Tile label="Average rating" value={t.avg ?? "-"} note="Out of 5" color="#135c32" /><Tile label="Google link clicks" value={t.google} note="Shared to Google" /></div>
       <div className="flex flex-wrap items-start gap-5">
         <Card title="Ratings received" className="flex-[1_1_300px]">
           {(d.dist as { n: number; c: number }[]).map((x) => <div key={x.n} className="flex items-center gap-3 text-sm"><span className="w-4">{x.n}</span><Bar pct={x.c ? (x.c / maxC) * 100 : 0} color={x.n >= 4 ? "#15803d" : x.n === 3 ? "#c2810a" : "#b42318"} /><span className="w-6 text-right tabular-nums">{x.c}</span></div>)}

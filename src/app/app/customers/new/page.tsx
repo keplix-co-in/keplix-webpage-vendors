@@ -14,14 +14,15 @@ import { normalizePlate } from "@/lib/plate";
 /** Add customer: phone first (we look for a copy), then who, area, extras, consent, first vehicle. */
 export default function NewCustomer() {
   const can = useCan(); const { data: me } = useMe(); const r = useRouter();
-  const [f, setF] = useState({ phone: "", name: "", language: "Hindi", area: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
+  const [f, setF] = useState({ type: "person" as "person" | "company", companyName: "", gstin: "", contactName: "", contactPhone: "", phone: "", name: "", language: "Hindi", area: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
   const digits = f.phone.replace(/\D/g, "").slice(-10);
   const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: digits.length === 10 && can("customers.phone") });
   const same = dup.data?.customers.find((c) => (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
   const save = useMutation({
     mutationFn: async () => {
       const notes = [f.src && `Found us: ${f.src}`, f.tags && `Tags: ${f.tags}`].filter(Boolean).join(". ") || undefined;
-      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes });
+      const co = f.type === "company";
+      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes, ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) });
       await apiE.patchCustomer(c.id, { language: f.language, area: f.area || null, whatsappOk: f.consent });
       if (f.plate) await api.addVehicle(c.id, { plate: normalizePlate(f.plate), make: f.make || undefined, model: f.model || undefined });
       return c;
@@ -29,7 +30,7 @@ export default function NewCustomer() {
     onSuccess: (c) => r.push(`/app/customers/${c.id}`),
   });
   if (!can("customers.edit")) return <Page><NoAccess need="Add customers" role={me?.role.name} person={me?.user.name} /></Page>;
-  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same;
+  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim()));
   return (
     <Page>
       <Back href="/app/customers">Customers</Back>
@@ -40,8 +41,17 @@ export default function NewCustomer() {
           {same && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>This number is already saved as {same.name}.</b> Open the record instead of adding a copy. <Link href={`/app/customers/${same.id}`} className="font-semibold">Open {same.name}</Link></div>}
         </FormSection>
         <FormSection title="Who is this">
+          <div role="group" aria-label="Customer type" className="flex gap-2">{(["person", "company"] as const).map((t) => <button key={t} type="button" aria-pressed={f.type === t} onClick={() => setF({ ...f, type: t })} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${f.type === t ? "border-ink bg-ink text-paper" : "border-line-strong bg-white text-ink"}`}>{t === "person" ? "Person" : "Company"}</button>)}</div>
+          {f.type === "company" && (
+            <div className={FIELD_GRID}>
+              <LField id="c-co" label="Company name"><input id="c-co" value={f.companyName} onChange={(e) => setF({ ...f, companyName: e.target.value })} className={FIELD_INPUT} /></LField>
+              <LField id="c-gst" label="GSTIN" hint="Optional. 15 characters, for GST bills."><input id="c-gst" value={f.gstin} onChange={(e) => setF({ ...f, gstin: e.target.value })} className={`${FIELD_INPUT} uppercase`} /></LField>
+              <LField id="c-cn" label="Contact person" hint="Optional. Who brings the vehicles."><input id="c-cn" value={f.contactName} onChange={(e) => setF({ ...f, contactName: e.target.value })} className={FIELD_INPUT} /></LField>
+              <LField id="c-cp" label="Contact person's number" hint="Optional."><input id="c-cp" type="tel" inputMode="numeric" value={f.contactPhone} onChange={(e) => setF({ ...f, contactPhone: e.target.value })} className={FIELD_INPUT} /></LField>
+            </div>
+          )}
           <div className={FIELD_GRID}>
-            <LField id="c-name" label="Name"><input id="c-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Full name or company" className={FIELD_INPUT} /></LField>
+            <LField id="c-name" label={f.type === "company" ? "Owner or main contact name" : "Name"}><input id="c-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Full name" className={FIELD_INPUT} /></LField>
             <LField id="c-lang" label="Language for messages" hint="Hindi or English. Messages go in this language."><select id="c-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} className={FIELD_INPUT}><option>Hindi</option><option>English</option></select></LField>
           </div>
         </FormSection>
@@ -53,9 +63,9 @@ export default function NewCustomer() {
             <LField id="c-src" label="How did they find us"><input id="c-src" value={f.src} onChange={(e) => setF({ ...f, src: e.target.value })} placeholder="Walk-in, Google, friend..." className={FIELD_INPUT} /></LField>
             <LField id="c-tags" label="Tags" hint="For example: Taxi, SUV owner, Regular."><input id="c-tags" value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} className={FIELD_INPUT} /></LField>
           </div>
-          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /><span><b>Customer agreed to get WhatsApp messages from us.</b><br />Job updates are always sent. Offers and reminders go only if this is ticked.</span></label>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /><span><b>Customer agreed to get WhatsApp messages from us.</b><br />We keep this name and number only for the job, the bill and service reminders. Reminders go only if this is ticked.</span></label>
         </FormSection>
-        <FormSection title="Vehicle" hint="Add the first vehicle now, or do it later from the job card.">
+        <FormSection title="Vehicle" hint="Add the first vehicle now. A customer can have any number of vehicles; add more later from the customer page.">
           <div className={FIELD_GRID}>
             <LField id="c-plate" label="Number plate"><input id="c-plate" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value })} placeholder="HR 26 EB 1092" className={FIELD_INPUT} /></LField>
             <LField id="c-make" label="Make"><input id="c-make" value={f.make} onChange={(e) => setF({ ...f, make: e.target.value })} className={FIELD_INPUT} /></LField>

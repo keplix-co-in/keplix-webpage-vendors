@@ -27,20 +27,27 @@ export const Pill = ({ tone, children }: { tone: keyof typeof TONE; children: Re
 export const Stars = ({ n }: { n: number }) => <span aria-label={`${n} of 5`} className="text-[#c2810a]">{"★".repeat(n)}<span className="text-[#d4cec2]">{"★".repeat(5 - n)}</span></span>;
 
 /**
- * Click-to-send list. Nothing is sent by Keplix: each person opens in the garage's own WhatsApp with the message ready.
- * (The paid automatic sending service is off.)
+ * Preview and edit before sending. Nothing is sent by KEPLIX: each person opens in the garage's own WhatsApp with the message ready.
+ * The text box is editable, and the link is rebuilt from what is in the box when you press the button.
  */
 export function SendList({ result, onOpen, onClose }: { result: WaSend; onOpen?: (customerId: string) => void; onClose: () => void }) {
   const [done, setDone] = useState<Record<string, boolean>>({});
+  const [text, setText] = useState<Record<string, string>>({});
   return (
-    <Card title="Send on WhatsApp" aside={<Btn kind="secondary" onClick={onClose}>Close</Btn>}>
-      <p className="m-0 text-sm text-ink-2">Tap each name. WhatsApp opens on your phone with the message ready. You press send.</p>
-      {result.items.map((i) => (
-        <div key={i.customerId + (i.vehicleId ?? "")} className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece4] pt-2.5 text-sm">
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5"><span className="font-semibold">{i.name}</span><span className="text-[13px] text-muted">{i.text}</span></span>
-          {i.link ? <a href={i.link} target="_blank" rel="noreferrer" onClick={() => { setDone({ ...done, [i.customerId]: true }); onOpen?.(i.customerId); }} className="inline-flex min-h-10 items-center rounded-xl bg-[#15803d] px-4 font-semibold text-white no-underline">{done[i.customerId] ? "Opened" : "Open WhatsApp"}</a> : <span className="text-[13px] text-muted">You cannot see phone numbers</span>}
-        </div>
-      ))}
+    <Card title="Check each message, then send on WhatsApp" aside={<Btn kind="secondary" onClick={onClose}>Close</Btn>}>
+      <p className="m-0 text-sm text-ink-2">Read the message and change anything you like. WhatsApp opens on your phone with your words ready. You press send.</p>
+      {result.items.map((i) => {
+        const k = i.customerId + (i.vehicleId ?? "");
+        const body = text[k] ?? i.text;
+        const href = i.link ? `${i.link.split("?")[0]}?text=${encodeURIComponent(body)}` : null;
+        return (
+          <div key={k} className="flex flex-col gap-2 border-t border-[#f0ece4] pt-2.5 text-sm">
+            <span className="font-semibold">{i.name}</span>
+            <textarea aria-label={`Message to ${i.name}`} rows={3} maxLength={1024} value={body} onChange={(e) => setText({ ...text, [k]: e.target.value })} className="w-full rounded-xl border border-line-strong bg-white p-2.5 text-sm" />
+            <div>{href ? <a href={href} target="_blank" rel="noreferrer" onClick={() => { setDone({ ...done, [k]: true }); onOpen?.(i.customerId); }} className="inline-flex min-h-10 items-center rounded-xl bg-[#15803d] px-4 font-semibold text-white no-underline">{done[k] ? "Opened" : "Open WhatsApp"}</a> : <span className="text-[13px] text-muted">You cannot see phone numbers</span>}</div>
+          </div>
+        );
+      })}
       {result.items.length === 0 && <p className="m-0 text-sm">Nobody to message.</p>}
       {result.skipped.map((s) => <p key={s.name} className="m-0 text-[13px] text-[#7a4b05]">{s.name}: {s.reason}</p>)}
     </Card>

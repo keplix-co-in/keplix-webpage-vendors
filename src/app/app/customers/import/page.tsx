@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiE, type ImportResult } from "@/lib/groupE";
+import { apiE, type ConsentBasis, type ImportResult } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote } from "@/components/ui";
 import { Btn, NoAccess, Page, TABLE_HEAD, TABLE_ROW, Tile, TILE_GRID, TitleBlock } from "@/components/work";
@@ -21,9 +21,9 @@ function csv(text: string) {
 /** Import customers in four steps: file, match columns, check, done. CSV only; save an Excel sheet as CSV first. Nothing is saved before the check. */
 export default function ImportPage() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
-  const [step, setStep] = useState(1); const [file, setFile] = useState(""); const [table, setTable] = useState<string[][]>([]); const [map, setMap] = useState<string[]>([]); const [res, setRes] = useState<ImportResult | null>(null);
+  const [step, setStep] = useState(1); const [file, setFile] = useState(""); const [table, setTable] = useState<string[][]>([]); const [map, setMap] = useState<string[]>([]); const [res, setRes] = useState<ImportResult | null>(null); const [basis, setBasis] = useState<ConsentBasis | "">("");
   const rows = () => table.slice(1).map((r) => { const o: Record<string, string> = {}; map.forEach((k, i) => { if (k) o[k] = r[i] ?? ""; }); return { name: o.name ?? "", phone: o.phone ?? "", plate: o.plate, car: o.car }; });
-  const run = useMutation({ mutationFn: (dry: boolean) => apiE.importCustomers(rows(), dry), onSuccess: (r) => { setRes(r); setStep(r.dryRun ? 3 : 4); if (!r.dryRun) void qc.invalidateQueries({ queryKey: ["customers"] }); } });
+  const run = useMutation({ mutationFn: (dry: boolean) => apiE.importCustomers(rows(), dry, dry ? undefined : (basis || undefined)), onSuccess: (r) => { setRes(r); setStep(r.dryRun ? 3 : 4); if (!r.dryRun) void qc.invalidateQueries({ queryKey: ["customers"] }); } });
   if (!can("customers.edit")) return <Page><NoAccess need="Import customers" role={me?.role.name} person={me?.user.name} /></Page>;
   const labels = ["Choose file", "Match columns", "Check", "Done"];
   return (
@@ -53,7 +53,13 @@ export default function ImportPage() {
           <div className={TILE_GRID}><Tile label="Rows in file" value={res.summary.total} /><Tile label="Ready to add" value={res.summary.ok} color="#135c32" /><Tile label="Already here (duplicates)" value={res.summary.duplicate} color="#7a4b05" /><Tile label="Need a fix" value={res.summary.invalid} color="#b42318" /></div>
           <div role="table" aria-label="Preview" className="max-h-80 overflow-auto"><div className="min-w-[640px]"><div role="row" className={`${TABLE_HEAD} grid-cols-[1.2fr_130px_130px_1fr_110px]`}>{["Name", "Phone", "Plate", "Car", "Status"].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
             {res.preview.slice(0, 100).map((p) => <div role="row" key={p.row} className={`${TABLE_ROW} grid-cols-[1.2fr_130px_130px_1fr_110px]`}><span role="cell">{p.name || "-"}</span><span role="cell">{p.phone}</span><span role="cell">{p.plate}</span><span role="cell">{p.car}</span><span role="cell" className="flex flex-col gap-0.5"><span><Pill tone={p.status === "ok" ? "green" : p.status === "duplicate" ? "amber" : "red"}>{p.status === "ok" ? "Ready" : p.status === "duplicate" ? "Duplicate" : "Fix"}</Pill></span>{p.reason && <span className="text-xs text-muted">{p.reason}</span>}</span></div>)}</div></div>
-          <div className="flex gap-3"><Btn kind="secondary" onClick={() => setStep(2)}>Back</Btn><Btn disabled={run.isPending || res.summary.ok === 0} onClick={() => run.mutate(false)}>Add {res.summary.ok} customers</Btn></div>
+          <label className="flex flex-col gap-1 text-sm font-semibold">Why may you keep these customers&apos; details?
+            <select value={basis} onChange={(e) => setBasis(e.target.value as ConsentBasis | "")} className="min-h-11 rounded-xl border border-line-strong bg-white px-3 font-normal">
+              <option value="">Choose one</option><option value="own_customers">They are my own customers (they brought a vehicle to my garage)</option><option value="customer_agreed">They agreed to give me their details</option><option value="legal_duty">I must keep them by law (tax or warranty records)</option>
+            </select>
+            <span className="text-[13px] font-normal text-muted">Needed before saving. It is written to the audit log with who imported and when. Details are used only for jobs, bills and service reminders.</span>
+          </label>
+          <div className="flex gap-3"><Btn kind="secondary" onClick={() => setStep(2)}>Back</Btn><Btn disabled={run.isPending || res.summary.ok === 0 || !basis} onClick={() => run.mutate(false)}>Add {res.summary.ok} customers</Btn></div>
         </Card>
       )}
       {step === 4 && res && <Card title="Done"><Note>Added {res.created} customers. {res.summary.duplicate} duplicates and {res.summary.invalid} rows were left out.</Note><div className="flex gap-3"><Link href="/app/customers" className="font-semibold">See customers</Link><Btn kind="secondary" onClick={() => { setStep(1); setRes(null); }}>Import another file</Btn></div></Card>}

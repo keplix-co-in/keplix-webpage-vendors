@@ -8,12 +8,12 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, LField, NoAccess, Page, TitleBlock } from "@/components/work";
 import { Card, Note, Pill } from "@/components/work/crm";
 
-/** Customer groups: saved lists used for campaigns. Owner makes groups, Manager views. */
+/** Customer groups: saved lists of customers. Owner makes groups, Manager views. */
 export default function GroupsPage() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("appointments.manage");
   const q = useQuery({ queryKey: ["crm", "segments"], queryFn: apiC.segments, enabled: allowed });
-  const [name, setName] = useState(""); const [rules, setRules] = useState([{ field: "last_visit_days", value: "90" }]); const [count, setCount] = useState<number | null>(null); const [msg, setMsg] = useState("");
+  const [open, setOpen] = useState(""); const [name, setName] = useState(""); const [rules, setRules] = useState([{ field: "last_visit_days", value: "90" }]); const [count, setCount] = useState<number | null>(null); const [msg, setMsg] = useState("");
   const prev = useMutation({ mutationFn: () => apiC.previewSegment(rules), onSuccess: (r) => setCount(r.count) });
   const save = useMutation({ mutationFn: () => apiC.saveSegment({ name, rules }), onSuccess: (r) => { setMsg(`Group saved: ${name}. ${r.count} customers.`); setName(""); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
   const del = useMutation({ mutationFn: (k: string) => apiC.deleteSegment(k), onSuccess: () => qc.invalidateQueries({ queryKey: ["crm"] }) });
@@ -23,17 +23,18 @@ export default function GroupsPage() {
   const setRule = (i: number, p: object) => { setCount(null); setRules(rules.map((r, j) => (j === i ? { ...r, ...p } : r))); };
   return (
     <Page>
-      <TitleBlock title="Customer groups" subtitle="Saved lists of customers. Use them to send the right message to the right people." />
+      <TitleBlock title="Customer groups" subtitle="Saved lists of customers. Open a group to see who is in it." />
       {msg && <Note>{msg}</Note>}<ErrorNote error={save.error ?? prev.error ?? del.error} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
           {(d.groups as any[]).map((g) => (  
             <Card key={g.key} title={g.name} aside={<Pill tone="grey">{g.count}</Pill>}>
               <div className="flex flex-col gap-1 text-sm"><span><b>Rule</b> {g.rule}</span><span><b>Good for</b> {g.good}</span></div>
-              <div className="flex flex-wrap gap-4 text-sm font-semibold"><Link href={g.key === "fleet" ? "/app/customers?filter=fleet" : "/app/customers"}>View list</Link>{d.canEdit && g.offers && <Link href="/app/campaigns">Use in campaign</Link>}{d.canEdit && !g.builtin && <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-bad" onClick={() => del.mutate(g.key)}>Delete</button>}</div>
+              <div className="flex flex-wrap gap-4 text-sm font-semibold"><button type="button" className="font-semibold text-accent" aria-expanded={open === g.key} onClick={() => setOpen(open === g.key ? "" : g.key)}>{open === g.key ? "Hide list" : "View list"}</button>{d.canEdit && !g.builtin && <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-bad" onClick={() => del.mutate(g.key)}>Delete</button>}</div>
+              {open === g.key && <GroupMembers gkey={g.key} />}
             </Card>
           ))}
-          <p className="m-0 text-[13px] text-muted">Udhaar groups are for reminders only. Offers are not sent to people who owe money. Customers who did not agree to WhatsApp messages are left out of every campaign.</p>
+          <p className="m-0 text-[13px] text-muted">Customers who said STOP to WhatsApp are never messaged, whatever group they are in.</p>
         </div>
         {d.canEdit && (
           <Card title="Make a new group" className="flex-[1_1_340px]">
@@ -47,5 +48,17 @@ export default function GroupsPage() {
         )}
       </div>
     </Page>
+  );
+}
+
+function GroupMembers({ gkey }: { gkey: string }) {
+  const m = useQuery({ queryKey: ["crm", "segments", gkey, "members"], queryFn: () => apiC.segmentMembers(gkey) });
+  if (m.isLoading) return <Loading />;
+  if (!m.data) return <ErrorNote error={m.error} />;
+  return (
+    <ul className="m-0 flex max-h-64 list-none flex-col gap-1.5 overflow-auto p-0 text-sm">
+      {m.data.members.map((c) => <li key={c.id} className="flex justify-between gap-3 border-t border-[#f0ece4] pt-1.5"><Link href={`/app/customers/${c.id}`} className="font-semibold">{c.name}</Link><span className="text-muted">{c.phone} · {c.vehicles} car{c.vehicles === 1 ? "" : "s"}</span></li>)}
+      {m.data.members.length === 0 && <li className="text-ink-2">Nobody yet.</li>}
+    </ul>
   );
 }

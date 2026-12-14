@@ -9,6 +9,8 @@ import { ErrorNote, Loading, Phone } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
+import { SendList } from "@/components/work/crm";
+import type { WaSend } from "@/lib/groupE";
 
 const bGrid = "grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
 const longDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -20,6 +22,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const [v, setV] = useState({ plate: "", make: "", model: "" }); const [open, setOpen] = useState(false);
   const [editInfo, setEditInfo] = useState(false); const [info, setInfo] = useState({ area: "", language: "" });
+  const [wa2, setWa2] = useState<WaSend | null>(null);
   const [editNote, setEditNote] = useState(false); const [note, setNote] = useState("");
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
   const add = useMutation({ mutationFn: () => api.addVehicle(id, { plate: v.plate, make: v.make || undefined, model: v.model || undefined }), onSuccess: () => { setOpen(false); setV({ plate: "", make: "", model: "" }); refresh(); } });
@@ -42,6 +45,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
         {can("jobs.create") && firstVeh && edit && <ALink kind="primary" href={`/app/jobs/new?customerId=${c.id}&vehicleId=${firstVeh.id}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job for {first}</ALink>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
+      {wa2 && <SendList result={wa2} onClose={() => setWa2(null)} />}
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Section id="veh-h" title="Vehicles" aside={edit ? <button type="button" className="font-semibold text-accent" onClick={() => setOpen(!open)} aria-expanded={open}>Add vehicle</button> : undefined}>
@@ -94,10 +98,24 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               </TableShell>
             </Section>
           )}
+          {c.complaints && (
+            <Section id="cmp-h" title="Complaints" aside={<Link href="/app/complaints" className="font-semibold text-accent">All complaints</Link>}>
+              {[...new Set(c.complaints.map((x) => x.workType ?? "Other"))].sort().map((wt) => (
+                <div key={wt} className="flex flex-col gap-1.5 border-t border-[#f0ece4] pt-2.5 first:border-t-0 first:pt-0">
+                  <span className="text-[13px] font-bold uppercase tracking-wide text-ink-2">{wt}</span>
+                  {c.complaints!.filter((x) => (x.workType ?? "Other") === wt).map((x) => <span key={x.id} className="text-sm"><b>{x.no}</b> {x.text} <span className="text-muted">· {x.status}</span></span>)}
+                </div>
+              ))}
+              {c.complaints.length === 0 && <p className="m-0 text-sm text-ink-2">No complaints.</p>}
+            </Section>
+          )}
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
             <div className="flex items-center gap-3"><span aria-hidden className="grid size-11 place-items-center rounded-full bg-[#efece5] text-sm font-bold text-ink-2">{initials}</span><div className="flex flex-col"><span className="text-lg font-[650]">{c.name}</span><span className="text-[13px] text-muted">Customer since {since}</span></div></div>
+            {c.type === "company" && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Company</span><span className="text-right font-semibold">{c.companyName}</span></div>}
+            {c.type === "company" && c.gstin && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">GSTIN</span><span className="font-mono text-sm">{c.gstin}</span></div>}
+            {c.type === "company" && c.contactName && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Contact person</span><span className="text-right">{c.contactName}{c.contactPhone ? ` · ${c.contactPhone}` : ""}</span></div>}
             <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Phone</span><Phone value={c.phone} /></div>
             {c.area && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Area</span><span>{c.area}</span></div>}
             {c.language && <div className="flex justify-between gap-3 text-[15px]"><span className="text-muted">Language</span><span>{c.language}</span></div>}
@@ -109,7 +127,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 <div className="flex gap-2"><Btn type="submit" disabled={patch.isPending}>Save</Btn><Btn kind="secondary" onClick={() => setEditInfo(false)}>Cancel</Btn></div>
               </form>
             )}
-            {wa && edit && <a href={`https://wa.me/${wa.length === 10 ? "91" + wa : wa}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline">WhatsApp {first}</a>}
+            {wa && edit && c.whatsappOk !== false && <button type="button" onClick={() => setWa2({ items: [{ customerId: c.id, name: c.name, text: `Hello ${first}, `, link: `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` }], skipped: [] })} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink">Message {first} on WhatsApp</button>}
           </section>
           {c.udhaarPaise !== undefined && can("money.view") && (
             <section className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px]">
@@ -118,6 +136,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               <span className="text-[13px] text-muted">{c.udhaarPaise > 0 ? <Link href="/app/udhaar">See the ledger</Link> : "Nothing owed."}</span>
             </section>
           )}
+          {can("money.view") && <ALink href={`/app/customers/${c.id}/statement`}>Customer statement</ALink>}
           <Section id="msg-h" title="Messages">
             <div className="flex items-start gap-2.5">
               <input id="consent" type="checkbox" checked={consent} disabled={!edit || patch.isPending} onChange={(e) => patch.mutate({ whatsappOk: e.target.checked })} className="mt-1 size-[18px]" />

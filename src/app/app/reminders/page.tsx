@@ -7,6 +7,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, Tile, TILE_GRID, TitleBlock } from "@/components/work";
 import { Card, Note, Pill, SendList } from "@/components/work/crm";
+import { ReminderRules } from "@/components/work/ReminderRules";
 
 type Filter = "All" | "Overdue" | "Due this week";
 const GRID = "grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_130px_130px]";
@@ -27,7 +28,6 @@ export default function RemindersPage() {
   return (
     <Page>
       <TitleBlock title="Service reminders" subtitle="Customers whose car is due for a service, by kilometres or months. Send each one a WhatsApp reminder.">
-        <Link href="/app/reminders/rules" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Reminder rules</Link>
         <Btn disabled={run.isPending || rows.length === 0} onClick={() => run.mutate(rows.filter((r) => !r.sentToday).map((r) => r.vehicleId))}>Send all due reminders</Btn>
       </TitleBlock>
       <ErrorNote error={run.error} />
@@ -65,6 +65,7 @@ export default function RemindersPage() {
           <Tile label="Customers replied" value="Not tracked" note="Needs the WhatsApp sending service" />
         </div>
       </Card>
+      <ReminderRules />
       {!d.canEdit && <Note tone="warn">Only the Owner can change reminder rules. You can send reminders.</Note>}
     </Page>
   );
