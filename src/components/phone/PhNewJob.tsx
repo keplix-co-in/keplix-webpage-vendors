@@ -21,6 +21,8 @@ export function PhNewJob() {
   const qc = useQueryClient();
   const [phoneTyped, setPhoneTyped] = useState(""); const [separate, setSeparate] = useState(false); const [ownerSame, setOwnerSame] = useState(false);
   const [mech, setMech] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
+  const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: can("jobs.create") });
+  const options = names.data?.fromCatalogue ? names.data.services.map((s) => s.name) : COMPLAINTS;
   const norm = normalizePlate(plate);
   const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: norm.length >= 6 });
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
@@ -68,7 +70,7 @@ export function PhNewJob() {
           <input aria-label="Customer name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className={FIELD_INPUT} />
           <input aria-label="Phone (WhatsApp)" required type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (WhatsApp)" className={FIELD_INPUT} /></div>)}
         <div className="flex flex-col gap-2"><span id="ph-cmp" className="text-[13px] font-semibold text-ink-2">What is the problem?</span>
-          <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{COMPLAINTS.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{c}</button>)}</div>
+          <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{options.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{c}</button>)}</div>
           <label htmlFor="ph-more" className="text-[13px] font-semibold text-ink-2">More about the problem</label>
           <textarea id="ph-more" rows={3} value={more} onChange={(e) => setMore(e.target.value)} placeholder="Anything else the customer said" className={FIELD_TEXTAREA} /></div>
         {(staff.data ?? []).length > 0 && <div className="flex flex-col gap-2"><span id="ph-mech" className="text-[13px] font-semibold text-ink-2">Give to mechanic</span>

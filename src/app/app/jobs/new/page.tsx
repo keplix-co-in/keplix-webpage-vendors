@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PhoneSplit } from "@/components/phone";
 import { PhNewJob } from "@/components/phone/PhNewJob";
 import { api } from "@/lib/api";
@@ -23,7 +23,7 @@ const firstOf = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] ?? "";
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 function NewJob() {
-  const router = useRouter();
+  const router = useRouter(); const qc = useQueryClient();
   const sp = useSearchParams();
   const can = useCan();
   const { data: me } = useMe();
@@ -32,11 +32,15 @@ function NewJob() {
   const apptId = sp.get("appointmentId") ?? undefined;
   const [presetSeparate, setPresetSeparate] = useState(false);
   const known = useQuery({ queryKey: ["customer", presetCust], queryFn: () => api.customer(presetCust!), enabled: !!presetCust });
-  const presetVehicle = known.data?.vehicles?.find((v) => v.id === presetVeh);
-  const preset = !!(presetCust && presetVeh);
+  // a booking can arrive without a car: the customer is known, the car is picked or added here
+  const preset = !!presetCust && (!!presetVeh || !!apptId);
+  const [pickedVeh, setPickedVeh] = useState(""); const [newPlate, setNewPlate] = useState("");
+  const onlyCar = known.data?.vehicles?.length === 1 && !newPlate ? known.data.vehicles[0]!.id : "";
+  const presetCar = presetVeh ?? (preset ? pickedVeh || onlyCar : "");
+  const presetVehicle = known.data?.vehicles?.find((v) => v.id === presetCar);
   // The same "what is going on with this car" answer as the lookup box gives, for a car that arrives already picked.
   const presetLookup = useQuery({ queryKey: ["lookup", presetVehicle?.plate, ""], queryFn: () => steps.lookup(presetVehicle!.plate), enabled: preset && !!presetVehicle?.plate });
-  const presetExtras = (presetLookup.data?.vehicles ?? []).find((v: { id: string }) => v.id === presetVeh) as (LookupExtras & { id: string; plate: string }) | undefined;
+  const presetExtras = (presetLookup.data?.vehicles ?? []).find((v: { id: string }) => v.id === presetCar) as (LookupExtras & { id: string; plate: string }) | undefined;
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [type, setType] = useState<"person" | "company">("person");
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [company, setCompany] = useState(""); const [gstin, setGstin] = useState("");
@@ -45,6 +49,14 @@ function NewJob() {
   const [marks, setMarks] = useState<Mark[]>([]); const [photos, setPhotos] = useState<Record<string, string>>({}); const [belong, setBelong] = useState<string[]>([]);
   const [mechanic, setMechanic] = useState(""); const [promise, setPromise] = useState(""); const [sign, setSign] = useState<Signature | null>(null);
   const [err, setErr] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: can("jobs.create") });
+  // the garage's own services; the common problems only until the catalogue has something
+  const chips = names.data?.fromCatalogue ? names.data.services.map((s) => s.name) : CHIPS;
+  const addToOpen = async (jobId: string) => {
+    setErr(null); setBusy(true);
+    try { await api.arriveAppointment(apptId!, { existingJobId: jobId, ...(vehicleId ? { vehicleId } : {}) }); void qc.invalidateQueries({ queryKey: ["appointments"] }); router.push(`/app/jobs/${jobId}`); }
+    catch (x) { setErr(x); } finally { setBusy(false); }
+  };
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can(["jobs.assign"]) && can("staff.view") });
   const jobsQ = useQuery({ queryKey: ["jobs", "load"], queryFn: () => api.jobs(), enabled: can("jobs.view_all") });
   const load = (id: string) => (jobsQ.data ?? []).filter((j) => j.assignedTo?.id === id && !["delivered", "cancelled"].includes(j.status)).length;
@@ -54,19 +66,19 @@ function NewJob() {
   // A customer opened from a customer page or an appointment arrives with the car already picked.
   const presetCtx: LookupContext = presetLookup.data ?? {};
   const customerId = preset ? presetCust : lk.customer?.id;
-  const vehicleId = preset ? presetVeh : lk.vehicle?.id;
+  const vehicleId = preset ? presetCar || undefined : lk.vehicle?.id;
   const blocked = preset ? !!presetExtras?.openJob && !presetSeparate : !!lk.blocked;
   const separate = preset ? !!presetExtras?.openJob && presetSeparate : !!lk.separate;
   const addText = (t: string) => setComplaint((c) => (c.includes(t) ? c : c ? `${c}. ${t}` : t));
   const startJob = () => { const el = document.getElementById("note"); el?.scrollIntoView?.({ behavior: "smooth", block: "center" }); el?.focus(); };
-  const needsCar = !preset && !vehicleId && (lk.isNew || lk.addCar);
-  const plateTyped = normalizePlate(lk.q);
+  const needsCar = !vehicleId && (preset || lk.isNew || lk.addCar);
+  const plateTyped = normalizePlate(preset ? newPlate : lk.q);
   const custName = preset ? known.data?.name : lk.customer?.name ?? name;
   const custPhone = preset ? known.data?.phone : lk.customer?.phone ?? phone;
   const carLabel = preset ? carName(presetVehicle) : lk.vehicle ? carName(lk.vehicle) : makeModel || "car";
   const plateShown = formatPlate(preset ? presetVehicle?.plate : lk.vehicle?.plate ?? plateTyped);
   const waText = `Namaste ${firstOf(custName)} ji, your ${carLabel}${plateShown !== "—" ? ` (${plateShown})` : ""} is received at ${me?.garage.name ?? "our garage"}. We will send the estimate shortly.`;
-  const carOk = preset || !!vehicleId || (needsCar && plateTyped.length >= 6 && makeModel.trim() !== "");
+  const carOk = !!vehicleId || (needsCar && plateTyped.length >= 6 && (preset || makeModel.trim() !== ""));
   const custOk = preset || !!customerId || (lk.isNew && name.trim() !== "" && phone.replace(/\D/g, "").length >= 10 && (type === "person" || company.trim() !== ""));
   const mechs = (staffQ.data ?? []).filter((s) => s.active && jobsQ.data);
   const light = mechs.length > 1 ? [...mechs].sort((a, b) => load(a.id) - load(b.id))[0] : undefined;
@@ -78,7 +90,7 @@ function NewJob() {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
       const fuel = FUELS.find((f) => yearFuel.toLowerCase().includes(f));
       const body = {
-        complaint, ...(separate ? { allowSeparate: true } : {}), ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
+        complaint, ...(apptId && can("appointments.manage") ? { appointmentId: apptId } : {}), ...(separate ? { allowSeparate: true } : {}), ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
         ...(customerId ? { customerId } : { customer: { name, phone, type, ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
         ...(vehicleId ? { vehicleId } : { vehicle: { plate: plateTyped, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}), ...(fuel ? { fuel } : {}) } }),
       };
@@ -87,7 +99,7 @@ function NewJob() {
       await steps.saveCheckin(job.id, { marks, belongings: belong, complaintText: complaint || null });
       for (const [slot, dataUrl] of Object.entries(photos)) await steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl });
       if (sign) await steps.sign(job.id, sign);
-      if (apptId) await api.updateAppointment(apptId, { status: "arrived" }).catch(() => undefined);
+      if (apptId) void qc.invalidateQueries({ queryKey: ["appointments"] });
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
@@ -105,13 +117,28 @@ function NewJob() {
           <div className={FORM_MAIN}>
             <FormSection title="1. Find the car and customer" hint="Use one box: number plate or phone number. If we know it, the customer and car fill in. If not, add them below. No separate add-customer step.">
               {preset ? (
-                <div className="flex flex-wrap items-center gap-4 rounded-xl bg-[#d8f3e1] px-4 py-3.5">
-                  <div className="flex flex-col gap-1"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">Found in your records</span><span className="font-heading text-xl font-bold">{presetVehicle ? carName(presetVehicle) : "Vehicle"} · {formatPlate(presetVehicle?.plate)}</span><span className="text-sm">{known.data?.name ?? "Customer"}</span></div>
-                </div>
+                <>
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl bg-[#d8f3e1] px-4 py-3.5">
+                    <div className="flex flex-col gap-1"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">Found in your records</span><span className="font-heading text-xl font-bold">{presetVehicle ? `${carName(presetVehicle)} · ${formatPlate(presetVehicle.plate)}` : "Pick or add the car"}</span><span className="text-sm">{known.data?.name ?? "Customer"}</span></div>
+                  </div>
+                  <ErrorNote error={known.error} />
+                  {!presetVeh && known.data && (
+                    <div className="flex flex-col gap-2">
+                      {!!known.data.vehicles?.length && <div role="group" aria-label="Pick a car" className="flex flex-wrap gap-2">{known.data.vehicles.map((v) => <button key={v.id} type="button" aria-pressed={presetCar === v.id} onClick={() => { setPickedVeh(v.id); setNewPlate(""); setPresetSeparate(false); }} className={`min-h-11 cursor-pointer rounded-xl border-[1.5px] px-3.5 text-sm font-semibold ${presetCar === v.id ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}>{carName(v)} · {formatPlate(v.plate)}</button>)}</div>}
+                      <LField id="pplate" label={known.data.vehicles?.length ? "Or a new car: number plate" : "Number plate"}><input id="pplate" value={newPlate} onChange={(e) => { setNewPlate(e.target.value); setPickedVeh(""); }} className={`${FIELD_INPUT} uppercase`} /></LField>
+                    </div>
+                  )}
+                  {presetExtras && (
+                    <>
+                      <FoundActions vehicle={presetExtras} ctx={{ udhaar: presetCtx.udhaar }} separate={presetSeparate} onSeparate={setPresetSeparate} ownerSame onOwnerSame={() => undefined} typedPhone="" onMoved={() => undefined} onAddText={addText} onStart={startJob} hideStart />
+                      {apptId && presetExtras.openJob && !presetSeparate && can("appointments.manage") && <Btn kind="secondary" disabled={busy} onClick={() => void addToOpen(presetExtras.openJob!.id)}>Put this booking on job #{presetExtras.openJob.number}</Btn>}
+                    </>
+                  )}
+                </>
               ) : <Lookup onChange={setLk} initial={sp.get("q") ?? ""} actions={{ onAddText: addText, onStart: () => { const n = document.getElementById("note"); n?.scrollIntoView({ behavior: "smooth", block: "center" }); n?.focus(); }, phoneCheck: can("customers.phone") }} />}
-              {!preset && (lk.isNew || lk.addCar) && (
+              {(preset ? needsCar && !!newPlate.trim() : lk.isNew || lk.addCar) && (
                 <div className={FIELD_GRID}>
-                  {lk.isNew && <>
+                  {!preset && lk.isNew && <>
                     <div role="radiogroup" aria-label="Customer type" className="col-span-full flex gap-2">
                       {([["person", "Person"], ["company", "Company"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)} className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-semibold ${type === v ? "border-accent bg-[#fff0e6] text-accent-dark" : "border-line-strong bg-white text-ink"}`}>{l}</button>)}
                     </div>
@@ -124,14 +151,14 @@ function NewJob() {
                   </>}
                   <LField id="cmake" label="Make and model"><input id="cmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder="e.g. Maruti Baleno" className={FIELD_INPUT} /></LField>
                   <LField id="cyear" label="Year and fuel"><input id="cyear" value={yearFuel} onChange={(e) => setYearFuel(e.target.value)} placeholder="e.g. 2020 petrol" className={FIELD_INPUT} /></LField>
-                  {lk.addCar && <LField id="cplate" label="Number plate"><input id="cplate" readOnly value={formatPlate(plateTyped)} className={FIELD_INPUT} /></LField>}
+                  {!preset && lk.addCar && <LField id="cplate" label="Number plate"><input id="cplate" readOnly value={formatPlate(plateTyped)} className={FIELD_INPUT} /></LField>}
                 </div>
               )}
             </FormSection>
 
             <FormSection title="2. What is the problem?">
               <div className="flex flex-wrap gap-2">
-                {CHIPS.map((c) => { const on = complaint.includes(c); return <button key={c} type="button" aria-pressed={on} onClick={() => toggle(c)} className={`min-h-10 cursor-pointer rounded-full border px-3.5 text-sm font-semibold ${on ? "border-accent bg-[#fff0e6] text-accent-dark" : "border-line-strong bg-white text-ink"}`}>{c}</button>; })}
+                {chips.map((c) => { const on = complaint.includes(c); return <button key={c} type="button" aria-pressed={on} onClick={() => toggle(c)} className={`min-h-10 cursor-pointer rounded-full border px-3.5 text-sm font-semibold ${on ? "border-accent bg-[#fff0e6] text-accent-dark" : "border-line-strong bg-white text-ink"}`}>{c}</button>; })}
               </div>
               <LField id="note" label="In the customer’s words" hint="Write it the way the customer said it. Hindi is fine."><textarea id="note" required rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)} className={FIELD_TEXTAREA} /></LField>
               <VoiceNote value={voice} onChange={setVoice} />
@@ -193,4 +220,8 @@ function NewJob() {
     </>
   );
 }
-export default function NewJobPage() { return <PhoneSplit phone={<PhNewJob />}><Suspense fallback={<Loading />}><NewJob /></Suspense></PhoneSplit>; }
+function Screens() {
+  // a booking carries the customer, car and service: phones use the same filled-in form, so nothing is retyped
+  return useSearchParams().get("appointmentId") ? <NewJob /> : <PhoneSplit phone={<PhNewJob />}><NewJob /></PhoneSplit>;
+}
+export default function NewJobPage() { return <Suspense fallback={<Loading />}><Screens /></Suspense>; }

@@ -113,11 +113,11 @@ export interface TodaySummary {
 }
 export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
 export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
-export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; bay: string | null; done: boolean }
+export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; done: boolean }
 export interface WorkloadResult {
   date: string; dayHours: number;
   mechanics: { id: string; name: string; bookedHours: number; doneHours: number; openHours: number; freeHours: number; jobs: WorkJob[] }[];
-  unassigned?: WorkJob[]; bays?: { name: string; note: string; job: WorkJob | null }[]; yard?: { id: string; number: number; plate: string | null; car: string; status: JobStatus }[];
+  unassigned?: WorkJob[];
 }
 export interface AuditEntry {
   id: string; actorMembershipId?: string | null; actor?: { id: string; name: string } | null; action: string; entity: string; entityId: string;
@@ -333,7 +333,7 @@ export const api = {
   job: (id: string) => request<{ job: Job }>(`/jobs/${id}`).then((r) => r.job),
   /** Contract: docs/garage-os/JOB_FLOW_V2.md. Either an existing customerId/vehicleId or an inline customer and vehicle. */
   createJob: (b: {
-    customerId?: string; vehicleId?: string;
+    customerId?: string; vehicleId?: string; appointmentId?: string;
     customer?: { name: string; phone: string; type: "person" | "company"; companyName?: string; gstin?: string };
     vehicle?: { plate: string; make?: string; model?: string; fuel?: "petrol"|"diesel"|"cng"|"ev"|"lpg"|"hybrid" };
     mechanicId?: string; complaint: string; voiceNoteText?: string; promisedAt?: string;
@@ -341,7 +341,7 @@ export const api = {
     allowSeparate?: boolean;
   }) => request<{ job: Job }>("/jobs", { method: "POST", body: body(b) }).then((r) => r.job),
   /** Check in a booking: the server creates the job from it and marks the booking arrived. */
-  arriveAppointment: (id: string, b: { vehicleId?: string; allowSeparate?: boolean } = {}) => request<{ job: Job }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }).then((r) => r.job),
+  arriveAppointment: (id: string, b: { vehicleId?: string; allowSeparate?: boolean; existingJobId?: string } = {}) => request<{ job: Job }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }).then((r) => r.job),
   /** Car sold: move it to another customer (owner and manager only). Old jobs stay with the car. */
   moveVehicle: (id: string, b: { customerId: string } | { customer: { name: string; phone: string; type: "person" } }) => request<{ to: { id: string; name: string } }>(`/vehicles/${id}/move`, { method: "POST", body: body(b) }),
   updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
@@ -374,7 +374,6 @@ export const api = {
   todaySummary: () => request<TodaySummary>("/today/summary"),
   jobsList: (p: Record<string, string | undefined> = {}) => request<JobsListResult>(`/jobs-list${qs(p)}`),
   workload: () => request<WorkloadResult>("/workload"),
-  setBay: (jobId: string, bay: string | null) => request<{ jobId: string; bay: string | null }>("/workload/bay", { method: "POST", body: body({ jobId, bay }) }),
   search: (q: string) => request<SearchResult>(`/search${qs({ q })}`),
   notificationsFeed: () => request<{ items: FeedItem[] }>("/notifications/feed").then((r) => r.items),
   notifications: () => request<{ notifications: Notice[]; unread: number }>("/notifications"),
@@ -386,6 +385,8 @@ export const api = {
   adjustPart: (id: string, b: { qty: number; note: string }) => request<{ part: Part; movement: StockMovement }>(`/parts/${id}/adjust`, { method: "POST", body: body(b) }),
   makeBarcode: (id: string) => request<{ part: Part }>(`/parts/${id}/barcode`, { method: "POST" }).then((r) => r.part),
   catalogue: () => request<Catalogue>("/catalogue"),
+  /** Names and time of the garage's services (no prices). */
+  serviceNames: () => request<{ fromCatalogue: boolean; services: { id: string | null; name: string; time: string; online: boolean }[] }>("/service-names"),
   service: (id: string) => request<{ service: ServiceDoc }>(`/catalogue/services/${id}`).then((r) => r.service),
   saveService: (id: string | null, b: Partial<Omit<ServiceDoc, "id" | "kit" | "kitTotalPaise" | "usedThisYear" | "lastJob">> & { kit?: { partId: string; qty: number }[] }) =>
     request<{ service: ServiceDoc }>(id ? `/catalogue/services/${id}` : "/catalogue/services", { method: id ? "PATCH" : "POST", body: body(b) }).then((r) => r.service),

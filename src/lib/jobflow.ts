@@ -65,6 +65,15 @@ export function billTotals(lines: TotalLine[], discountPaise: number, regular: b
   return { labour: sum("labour"), parts: sum("part"), discount: disc, taxable, cgst: Math.floor(tax / 2), sgst: tax - Math.floor(tax / 2), roundOff: 0, total };
 }
 
-/** An appointment turns into a job on New job and check-in, with the car (or the phone number) already typed in. */
-export const startJob = (a: { id: string; serviceNote?: string | null; vehicle?: { plate: string } | null; customer?: { phone?: string | null } | null }) =>
-  `/app/jobs/new?q=${encodeURIComponent(a.vehicle?.plate ?? a.customer?.phone ?? "")}&complaint=${encodeURIComponent(a.serviceNote ?? "")}&appointmentId=${a.id}`;
+/**
+ * An appointment turns into a job on New job and check-in with customer, car and service already filled in.
+ * The appointmentId makes the server mark the booking arrived and link it to the job.
+ */
+export function startJob(a: { id: string; serviceNote?: string | null; customerId?: string; customer?: { id?: string } | null; vehicleId?: string | null; vehicle?: { id?: string } | null }) {
+  const p = new URLSearchParams({ appointmentId: a.id, complaint: a.serviceNote ?? "" });
+  const customerId = a.customerId ?? a.customer?.id;
+  const vehicleId = a.vehicleId ?? a.vehicle?.id;
+  if (customerId) p.set("customerId", customerId);
+  if (vehicleId) p.set("vehicleId", vehicleId);
+  return `/app/jobs/new?${p.toString()}`;
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type CatRow, type SizePrice } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -21,11 +21,15 @@ export default function Catalogue() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can(["jobs.prices", "bills.view"]); const edit = can("stock.edit");
   const d = useQuery({ queryKey: ["catalogue"], queryFn: api.catalogue, enabled: allowed });
-  const [cat, setCat] = useState("All"); const [sel, setSel] = useState<string | "new" | null>(null);
+  const [cat, setCat] = useState("All"); // "Add service" links from elsewhere open the box straight away (?add=1). Nothing that depends on it shows until "me" has loaded.
+  const [sel, setSel] = useState<string | "new" | null>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("add") ? "new" : null));
+  const nameRef = useRef<HTMLInputElement>(null);
   const [f, setF] = useState({ name: "", price: "", time: "", type: "Service" }); const [msg, setMsg] = useState("");
   const rows = d.data?.services ?? [];
   const types = [...new Set([...TYPES, ...rows.map((r) => r.groupName).filter((x): x is string => !!x)])];
   const open = (r: CatRow | null) => { setSel(r ? r.id : "new"); setMsg(""); setF(r ? { name: r.name, price: String(r.pricePaise / 100), time: fmtTime(r.hours), type: r.groupName ?? "Service" } : { name: "", price: "", time: "", type: "Service" }); };
+  // on a phone the edit box sits under the list: bring it into view when a new service is started
+  useEffect(() => { if (sel === "new") { nameRef.current?.scrollIntoView?.({ block: "center" }); nameRef.current?.focus(); } }, [sel, edit]);
   const save = useMutation({
     mutationFn: async () => {
       const pricePaise = rupeesToPaise(f.price) ?? 0; const hours = parseTime(f.time);
@@ -35,7 +39,7 @@ export default function Catalogue() {
       const prices: SizePrice[] = doc.prices.length ? doc.prices.map((p, i) => (i === 0 ? { ...p, pricePaise, hours } : p)) : [{ size: "All cars", cars: "", pricePaise, hours }];
       return api.saveService(sel, { name: f.name.trim(), groupName: f.type, prices });
     },
-    onSuccess: async (s) => { setSel(s.id); setMsg(sel === "new" ? "Saved. It shows in the list." : "Saved. New jobs use this price. Old bills stay as they were."); await qc.invalidateQueries({ queryKey: ["catalogue"] }); },
+    onSuccess: async (s) => { setSel(s.id); setMsg(sel === "new" ? "Saved. It shows in the list." : "Saved. New jobs use this price. Old bills stay as they were."); await qc.invalidateQueries({ queryKey: ["catalogue"] }); void qc.invalidateQueries({ queryKey: ["service-names"] }); },
   });
   if (!allowed) return <Page><NoAccess need="View services" person={me?.user.name} role={me?.role.name} /></Page>;
   const shown = rows.filter((r) => cat === "All" || r.groupName === cat || (cat === "Service" && !r.groupName));
@@ -43,9 +47,9 @@ export default function Catalogue() {
   const lock = !edit;
   return (
     <Page>
-      <TitleBlock title="Services & prices" subtitle="What you charge for each job, and how long it takes.">
+      <TitleBlock title="Services & prices" subtitle="Your one list of services. Bookings, new jobs and estimates pick from it.">
         {lock && <ViewOnlyPill />}
-        {edit && <button type="button" onClick={() => open(null)} className={btnClass("primary")}>Add service</button>}
+        {edit && <button type="button" onClick={() => open(null)} className={btnClass("primary", "min-h-12 px-6 text-base")}>Add service</button>}
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
         <section aria-labelledby="sv-h" className={`${CARD} flex-[999_1_560px]`}>
@@ -61,11 +65,11 @@ export default function Catalogue() {
                 <span role="cell" className="text-right"><button type="button" onClick={() => open(r)} className="min-h-10 cursor-pointer rounded-[10px] border border-line-strong bg-white px-3 text-sm font-semibold text-ink">{edit ? "Edit" : "Open"}</button></span>
               </div>))}
           </div></div>
-          {d.isSuccess && shown.length === 0 && <span className="text-[15px] text-ink-2">No service here yet.</span>}
+          {d.isSuccess && shown.length === 0 && <span className="flex flex-wrap items-center gap-3 text-[15px] text-ink-2">No service here yet.{edit && <button type="button" onClick={() => open(null)} className={btnClass("secondary")}>Add your first service</button>}</span>}
         </section>
         <aside aria-labelledby="ed-h" className={`${CARD} flex-[1_1_320px]`}>
           <h2 id="ed-h" className="m-0 font-sans text-[17px] font-[650]">{sel === "new" ? "New service" : "Edit service"}</h2>
-          <div className="flex flex-col gap-1.5"><label htmlFor="ed-n" className={FIELD_LABEL}>Service name</label><input id="ed-n" type="text" value={f.name} disabled={lock || !editing} onChange={(e) => setF({ ...f, name: e.target.value })} className={FIELD_INPUT} /></div>
+          <div className="flex flex-col gap-1.5"><label htmlFor="ed-n" className={FIELD_LABEL}>Service name</label><input id="ed-n" ref={nameRef} type="text" value={f.name} disabled={lock || !editing} onChange={(e) => setF({ ...f, name: e.target.value })} className={FIELD_INPUT} /></div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5"><label htmlFor="ed-p" className={FIELD_LABEL}>Price (₹)</label><input id="ed-p" type="text" inputMode="decimal" value={f.price} disabled={lock || !editing} onChange={(e) => setF({ ...f, price: e.target.value })} className={FIELD_INPUT} /></div>
             <div className="flex flex-col gap-1.5"><label htmlFor="ed-t" className={FIELD_LABEL}>Time it takes</label><input id="ed-t" type="text" value={f.time} disabled={lock || !editing} onChange={(e) => setF({ ...f, time: e.target.value })} className={FIELD_INPUT} /></div>

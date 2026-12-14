@@ -10,7 +10,6 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { fmtTime, todayIST } from "@/lib/dates";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
 import { ALink, Chip, NoAccess, Page, Plate, Segmented, TABLE_HEAD, TitleBlock, btnClass } from "@/components/work";
-import { ApptForm } from "@/components/work/ApptForm";
 
 const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const weekStart = (d: string) => { const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); return addDays(d, -((dow + 6) % 7)); };
@@ -84,7 +83,7 @@ export default function Appointments() {
       </div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       <div className="flex flex-wrap items-start gap-5">
-        <section aria-label="Calendar" className="min-w-0 flex-[999_1_560px] rounded-2xl border border-line bg-white p-4">
+        <section aria-label="Calendar" className="min-w-0 flex-1 rounded-2xl border border-line bg-white p-4">
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {days.map((d) => { const items = byDay(d); return (
               <li key={d} className="flex flex-col gap-1">
@@ -105,10 +104,6 @@ export default function Appointments() {
             ); })}
           </ul>
         </section>
-        <aside aria-labelledby="new-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
-          <h2 id="new-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">New appointment</h2>
-          <ApptForm date={anchor} onDone={refresh} />
-        </aside>
       </div>
       <section aria-labelledby="td-h" className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px]">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="td-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Today, {fmtDay(today, { weekday: "long", day: "numeric", month: "long" })}</h2><span className="text-[13px] text-muted">A no-show is kept on the customer record. No message is sent.</span></div>

@@ -9,7 +9,7 @@ import { startJob } from "@/lib/jobflow";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
 import { Btn, FIELD_INPUT, NoAccess, Page, Plate, TitleBlock, btnClass, carName } from "@/components/work";
-import { waLink } from "@/components/work/ApptForm";
+import { waLink } from "@/lib/wa";
 import { istLocalToIso, todayIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 
@@ -87,7 +87,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
               <div className="grid gap-3.5 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-day" className="text-[13px] font-semibold text-ink-2">New day</label><input id="ad-day" type="date" min={todayIST()} value={rDay} onChange={(e) => { setRDay(e.target.value); setRSlot(""); }} className={FIELD_INPUT} /></div>
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-slot" className="text-[13px] font-semibold text-ink-2">New slot</label>
-                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? "Closed" : "Choose…"}</option>{slots.data?.slots.map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} of {s.capacity} bays free</option>)}</select>
+                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? "Closed" : "Choose…"}</option>{slots.data?.slots.map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} free</option>)}</select>
                   <span className="text-[13px] text-muted">The customer is told on WhatsApp.</span></div>
               </div>
               <div className="flex gap-2.5"><Btn disabled={!rSlot || patch.isPending} onClick={() => patch.mutate({ startsAt: istLocalToIso(`${rDay}T${rSlot}`), status: "booked" })}>{IC("M5 12l5 5 9-10")}Move appointment</Btn><Btn kind="secondary" onClick={() => setPanel("")}>Keep as it is</Btn></div>
@@ -103,9 +103,9 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
         </div>
         <aside aria-labelledby="act-h" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
           <h2 id="act-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">What next</h2>
-          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm text-ink-2">Car is here. Starting the job copies the customer, vehicle and service, then opens New job and check-in with them filled in.</p><Link href={`/app/jobs/${a.jobId}`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
+          {a.status === "arrived" && a.jobId && <><p className="m-0 text-sm text-ink-2">Car is here and the job is open.</p><Link href={`/app/jobs/${a.jobId}`} className={btnClass("primary")}>{IC("M5 12h14M13 6l6 6-6 6")}Open job</Link></>}
           {a.status === "booked" && <button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "confirmed" })}>{IC("M5 12l5 5 9-10")}Mark confirmed</button>}
-          {open && can("jobs.create") && <><p className="m-0 text-sm text-ink-2">Car is here? Starting the job copies the customer, vehicle and service, then opens New job and check-in with them filled in.</p><Link href={startJob(a)} className={btnClass("secondary")}>{IC("M5 12h14M13 6l6 6-6 6")}Mark as arrived</Link>{!a.vehicleId && <span className="text-[13px] text-muted">Add the vehicle on the customer page first, or start the job from Appointments today.</span>}</>}
+          {open && can("jobs.create") && <><p className="m-0 text-sm text-ink-2">Car is here? The job opens with the customer, car and service already filled in.</p><Link href={startJob(a)} className={btnClass("secondary")}>{IC("M5 12h14M13 6l6 6-6 6")}Customer arrived: start job</Link></>}
           {open && <><button type="button" className={btnClass("secondary")} onClick={() => setPanel("resched")}>{IC("M3 12a9 9 0 1 0 3-6.7M3 4v5h5")}Reschedule</button><button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "no_show" })}>Mark no-show</button><button type="button" className={btnClass("small", "!text-bad")} onClick={() => setPanel("cancel")}>Cancel appointment</button></>}
           {closed && <><p className="m-0 text-sm text-ink-2">{a.status === "cancelled" ? "This appointment is cancelled. The slot is free again." : "Marked as no-show. It is kept on the customer record."}</p><button type="button" className={btnClass("secondary")} disabled={patch.isPending} onClick={() => patch.mutate({ status: "booked" })}>Book it again</button></>}
           <div className="flex flex-col gap-1.5 border-t border-line pt-3.5"><span className="text-[13px] font-semibold text-ink-2">Customer history</span><span className="text-sm">{a.history?.jobs ?? 0} jobs · {a.history?.noShows ?? 0} no-shows{price !== undefined ? ` · udhaar ${formatPaise(price)}` : ""}</span></div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import qrcode from "qrcode-generator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiE, type BookingSettings } from "@/lib/groupE";
+import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, NoAccess, Page, TitleBlock } from "@/components/work";
@@ -33,6 +34,9 @@ export default function BookingSettingsPage() {
   const allowed = can("appointments.manage");
   const q = useQuery({ queryKey: ["booking"], queryFn: apiE.booking, enabled: allowed });
   const save = useMutation({ mutationFn: (b: Partial<BookingSettings>) => apiE.saveBooking(b), onSuccess: () => qc.invalidateQueries({ queryKey: ["booking"] }) });
+  // the services come from Services & prices; without any there, the built-in starter names are switched here
+  const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: allowed });
+  const online = useMutation({ mutationFn: ({ id, on }: { id: string; on: boolean }) => api.saveService(id, { showOnBooking: on }), onSuccess: () => qc.invalidateQueries({ queryKey: ["service-names"] }) });
   const [hol, setHol] = useState({ date: "", label: "" });
   const link = q.data ? `${typeof window === "undefined" ? "" : window.location.host}/book/${q.data.garage.slug}` : "";
   const qrSvg = useMemo(() => { if (!link) return ""; const qr = qrcode(0, "M"); qr.addData(`https://${link}`); qr.make(); return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }, [link]);
@@ -42,6 +46,12 @@ export default function BookingSettingsPage() {
   const { settings: s, garage, canEdit } = q.data;
   const dis = !canEdit || !s.enabled;
   const set = (b: Partial<BookingSettings>) => save.mutate(b);
+  const fromCatalogue = !!names.data?.fromCatalogue;
+  const services = names.data?.services ?? [];
+  const toggle = (i: number, id: string | null, on: boolean) => {
+    if (fromCatalogue) online.mutate({ id: id!, on });
+    else save.mutate({ services: s.services.map((y, j) => (j === i ? { ...y, online: on } : y)) }, { onSuccess: () => void qc.invalidateQueries({ queryKey: ["service-names"] }) });
+  };
   const download = () => { const url = URL.createObjectURL(new Blob([qrSvg], { type: "image/svg+xml" })); const a = document.createElement("a"); a.href = url; a.download = `${garage.slug}-booking-qr.svg`; a.click(); URL.revokeObjectURL(url); };
   return (
     <Page>
@@ -50,7 +60,7 @@ export default function BookingSettingsPage() {
         <span className="text-[13px] text-muted" aria-live="polite">{save.isPending ? "Saving…" : "Changes save as you make them."}</span>
       </TitleBlock>
       {!canEdit && <div className="rounded-xl bg-[#f2efe8] px-4 py-3 text-sm font-semibold text-ink-2">View only. Only the Owner can change online booking.</div>}
-      <ErrorNote error={save.error} />
+      <ErrorNote error={save.error ?? online.error ?? names.error} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Card id="b1" title="Booking link">
@@ -65,17 +75,18 @@ export default function BookingSettingsPage() {
             <Card id="b2" title="What customers can book">
               <div role="table" aria-label="Bookable services" className="flex flex-col">
                 <div role="row" className="grid grid-cols-[minmax(0,1.6fr)_90px_90px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">Service</span><span role="columnheader">Time</span><span role="columnheader">Online</span></div>
-                {s.services.map((x, i) => (
-                  <div key={x.name} role="row" className="grid grid-cols-[minmax(0,1.6fr)_90px_90px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]"><span role="cell" className="font-semibold">{x.name}</span><span role="cell" className="text-ink-2">{x.time}</span><span role="cell"><Toggle on={x.online} disabled={dis} onChange={(v) => set({ services: s.services.map((y, j) => (j === i ? { ...y, online: v } : y)) })} label={`Allow online booking for ${x.name}`} /></span></div>
+                {services.map((x, i) => (
+                  <div key={x.name} role="row" className="grid grid-cols-[minmax(0,1.6fr)_90px_90px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]"><span role="cell" className="font-semibold">{x.name}</span><span role="cell" className="text-ink-2">{x.time}</span><span role="cell"><Toggle on={x.online} disabled={dis || online.isPending || (fromCatalogue && !can("stock.edit"))} onChange={(v) => toggle(i, x.id, v)} label={`Allow online booking for ${x.name}`} /></span></div>
                 ))}
               </div>
-              <p className="m-0 text-[13px] text-muted">Services come from the Catalogue. Repairs that need a diagnosis stay walk-in only.</p>
+              <p className="m-0 text-[13px] text-muted">{fromCatalogue ? "These come from Services & prices. Customers see the names, never the prices." : "These are starter names. Add your own services and they replace this list."}</p>
+              {can("stock.edit") && <Link href="/app/catalogue?add=1" className="self-start text-sm font-semibold">Add service</Link>}
             </Card>
             <Card id="b3" title="Slots and capacity">
               <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]">
                 <div className="flex flex-col gap-1.5"><label htmlFor="b-len" className="text-[13px] font-semibold text-ink-2">Slot length</label>
-                  <select id="b-len" disabled={dis} value={s.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })} className={FIELD_INPUT}>{[[30, "30 minutes"], [60, "1 hour"], [90, "90 minutes"], [120, "2 hours"]].map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select><span className={hint}>Time a car is expected to take the bay.</span></div>
-                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note={`Matches your ${s.carsPerSlot} working bays.`} value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
+                  <select id="b-len" disabled={dis} value={s.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })} className={FIELD_INPUT}>{[[30, "30 minutes"], [60, "1 hour"], [90, "90 minutes"], [120, "2 hours"]].map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select><span className={hint}>Time one car is expected to take.</span></div>
+                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note="How many cars you can take at the same time." value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-adv" label="Book up to" note="Days ahead a customer can pick a slot." value={s.advanceDays} min={1} disabled={dis} onSave={(n) => set({ advanceDays: n })} />
                 <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-min" label="Shortest notice" note="Hours before the slot. Stops last-minute bookings." value={s.noticeHours} min={0} disabled={dis} onSave={(n) => set({ noticeHours: n })} />
               </div>
@@ -98,7 +109,7 @@ export default function BookingSettingsPage() {
                   </div>
                 ); })}
               </div>
-              <p className="m-0 text-[13px] text-muted">Lunch break and bay hours can be set in Job settings.</p>
+              <p className="m-0 text-[13px] text-muted">No slots are offered on a closed day.</p>
             </Card>
             <Card id="b5" title="Holidays">
               <ul className="m-0 flex list-none flex-col p-0">
@@ -122,7 +133,7 @@ export default function BookingSettingsPage() {
             <div className="flex flex-col gap-2.5 px-4 py-3.5">
               {s.enabled ? (<>
                 <span className="text-base font-[650]">Book a service</span><span className="text-[13px] text-ink-2">1. Pick a service</span>
-                <div className="flex flex-wrap gap-1.5">{s.services.filter((x) => x.online).slice(0, 3).map((x, i) => <span key={x.name} className={`rounded-full px-2.5 py-1.5 text-[13px] ${i === 0 ? "border border-accent bg-[#fff0e6] font-semibold text-[#9a3412]" : "border border-line-strong bg-white"}`}>{x.name}</span>)}</div>
+                <div className="flex flex-wrap gap-1.5">{services.filter((x) => x.online).slice(0, 3).map((x, i) => <span key={x.name} className={`rounded-full px-2.5 py-1.5 text-[13px] ${i === 0 ? "border border-accent bg-[#fff0e6] font-semibold text-[#9a3412]" : "border border-line-strong bg-white"}`}>{x.name}</span>)}</div>
                 <span className="text-[13px] text-ink-2">2. Pick a day and time</span>
                 <div className="grid grid-cols-3 gap-1.5">{["09:00", "10:30", "12:00"].map((t, i) => <span key={t} className={`rounded-[10px] px-1 py-2 text-center text-[13px] ${i === 1 ? "border-2 border-accent bg-[#fff0e6] font-semibold" : "border border-line-strong bg-white"}`}>{t}</span>)}</div>
                 <span className="flex min-h-11 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white">Continue</span>

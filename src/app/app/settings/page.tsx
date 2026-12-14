@@ -22,7 +22,8 @@ export default function SettingsHome() {
     { href: "/app/settings/garage", title: "Garage profile", note: "Name, address, hours, logo.", line: gg ? `${gg.name}${gg.city ? ` · ${gg.city}` : ""}` : undefined, owner: true },
     { href: "/app/settings/invoice", title: "Invoice settings", note: "How bills look and are numbered.", line: gg ? `Series ${gg.invoicePrefix ?? "none"} · next ${String(gg.nextBillNumber ?? 1).padStart(4, "0")}` : undefined, owner: true },
     { href: "/app/settings/payment", title: "Payment settings", note: "Where customer money goes.", line: pay.data ? ((pay.data.values.upiIds?.length ?? 0) > 0 || gg?.upiId ? "UPI ID set" : "UPI ID not set") : undefined, owner: true },
-    { href: "/app/settings/jobs", title: "Job settings", note: "Job numbers, statuses, bays, check-in." },
+    { href: "/app/settings/jobs", title: "Job settings", note: "Job numbers, statuses, check-in." },
+    { href: "/app/catalogue", title: "Services & prices", note: "What you do and what you charge." },
     { href: "/app/staff", title: "Staff", note: "Who works here and what they can do." },
     { href: "/app/settings/roles", title: "Roles", note: "Who can do what.", owner: true },
     { href: "/app/settings/branches", title: "Branches", note: "More than one workshop.", owner: true },
@@ -35,7 +36,7 @@ export default function SettingsHome() {
     { href: "/app/audit", title: "Audit log", note: "Every change, who and when." },
     { href: "/app/settings/account", title: "My account", note: "Your login, language and alerts." },
   ];
-  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/settings/modules" && can("garage.view")) || (t.href === "/app/staff" && can("staff.view")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
+  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/settings/modules" && can("garage.view")) || (t.href === "/app/catalogue" && (can("jobs.prices") || can("bills.view"))) || (t.href === "/app/staff" && can("staff.view")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" subtitle="Everything about how your garage runs, in one place."><Link href="/app/audit" className="text-sm font-semibold underline">See what changed lately</Link></PageHeader>
