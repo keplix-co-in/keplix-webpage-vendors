@@ -1,45 +1,94 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { apiE } from "@/lib/groupE";
+import { apiC, apiE } from "@/lib/groupE";
+import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
+import { steps } from "@/lib/steps";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote } from "@/components/ui";
-import { ALink, Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, TitleBlock } from "@/components/work";
+import { ALink, Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, Plate, TitleBlock } from "@/components/work";
 import { Back } from "@/components/work/crm";
 import { normalizePlate } from "@/lib/plate";
 
-/** Add customer: phone first (we look for a copy), then who, area, extras, consent, first vehicle. */
-export default function NewCustomer() {
+const FUELS = [["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["ev", "Electric"]] as const;
+const GEARS = [["manual", "Manual"], ["automatic", "Automatic"]] as const;
+const toggle = (on: boolean) => `min-h-10 rounded-xl border-[1.5px] px-4 text-sm font-semibold ${on ? "border-accent bg-[#fff0e6] text-[#9a3412]" : "border-line-strong bg-white text-ink"}`;
+const NO_CAR = { plate: "", make: "", model: "", fuel: "", gear: "", variant: "", year: "", vin: "", eng: "", km: "", ins: "", insOn: "", pucOn: "" };
+
+/** One page for a new customer and for a new car: type a phone or plate first, like New job. */
+function Inner() {
   const can = useCan(); const { data: me } = useMe(); const r = useRouter();
-  const [f, setF] = useState({ type: "person" as "person" | "company", companyName: "", gstin: "", contactName: "", contactPhone: "", phone: "", name: "", language: "Hindi", area: "", street: "", city: "", state: "", pincode: "", src: "", tags: "", consent: false, plate: "", make: "", model: "" });
-  const digits = f.phone.replace(/\D/g, "").slice(-10);
-  const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: digits.length === 10 && can("customers.phone") });
+  const [f, setF] = useState({ type: "person" as "person" | "company", companyName: "", gstin: "", contactName: "", contactPhone: "", phone: "", name: "", language: "Hindi", area: "", street: "", city: "", state: "", pincode: "", src: "", tags: "", consent: false });
+  const [car, setCar] = useState(NO_CAR);
+  const param = useSearchParams().get("customer") ?? "";
+  const [find, setFind] = useState(""); const [q, setQ] = useState("");
+  useEffect(() => { const t = setTimeout(() => setQ(find.trim()), 300); return () => clearTimeout(t); }, [find]);
+  const phoneVal = f.phone || (lookupKind(q) === "phone" ? lookupQuery(q) : "");
+  const plateVal = car.plate || (lookupKind(q) === "plate" && /\d/.test(q) ? lookupQuery(q) : "");
+  const digits = phoneVal.replace(/\D/g, "").slice(-10);
+  const found = useQuery({ queryKey: ["lookup", lookupQuery(q), ""], queryFn: () => steps.lookup(lookupQuery(q)), enabled: !param && lookupReady(q) && can("customers.edit") });
+  const match = !param && lookupReady(q) ? found.data?.customer ?? null : null;
+  const fixed = useQuery({ queryKey: ["customer", param], queryFn: () => apiE.customerFull(param), enabled: !!param && can("customers.edit") });
+  const owner = param ? fixed.data ?? null : match;
+  const ownerCars: { id: string; plate: string; make?: string | null; model?: string | null }[] = (param ? fixed.data?.vehicles : found.data?.vehicles) ?? [];
+  const carOnly = !!param || !!match;
+  const plate = normalizePlate(plateVal);
+  const plateErr = plateVal && (plate.length < 6 || plate.length > 10) ? "A plate has 6 to 10 letters and numbers." : "";
+  const vinErr = car.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(car.vin.trim()) ? "A VIN has 17 letters and numbers (no I, O or Q)." : "";
+  const yearErr = car.year && !(Number(car.year) >= 1950 && Number(car.year) <= 2100) ? "Enter a 4-digit year." : "";
+  const carBad = !!(plateErr || vinErr || yearErr);
+  async function addCar(customerId: string) {
+    const v = await api.addVehicle(customerId, { plate, make: car.make || undefined, model: car.model || undefined, fuel: car.fuel || undefined, odometerKm: car.km ? Number(car.km.replace(/,/g, "")) : undefined, variant: car.variant.trim() || undefined, year: car.year ? Number(car.year) : undefined, gearbox: car.gear || undefined, vin: car.vin.trim().toUpperCase() || undefined, engineNo: car.eng.trim() || undefined });
+    const docs = [car.insOn && { name: car.ins.trim() ? `Insurance (${car.ins.trim()})` : "Insurance", expiresOn: car.insOn }, car.pucOn && { name: "PUC", expiresOn: car.pucOn }].filter(Boolean) as { name: string; expiresOn: string }[];
+    if (docs.length) await apiC.vehicleDocs(v.id, docs);
+    return v;
+  }
+  const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: !carOnly && digits.length === 10 && can("customers.phone") });
   const same = dup.data?.customers.find((c) => (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
   const [next, setNext] = useState<"customer" | "job">("customer");
   const save = useMutation({
     mutationFn: async () => {
+      if (carOnly) { const v = await addCar(owner!.id); return { id: owner!.id, vehicleId: v.id }; }
       const notes = [f.src && `Found us: ${f.src}`, f.tags && `Tags: ${f.tags}`].filter(Boolean).join(". ") || undefined;
       const co = f.type === "company";
       const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes, ...(f.street.trim() ? { street: f.street.trim() } : {}), ...(f.city.trim() ? { city: f.city.trim() } : {}), ...(f.state.trim() ? { state: f.state.trim() } : {}), ...(f.pincode ? { pincode: f.pincode } : {}), ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) });
       await apiE.patchCustomer(c.id, { language: f.language, area: f.area || null, whatsappOk: f.consent });
-      if (f.plate) await api.addVehicle(c.id, { plate: normalizePlate(f.plate), make: f.make || undefined, model: f.model || undefined });
-      return c;
+      const v = plate ? await addCar(c.id) : null;
+      return { id: c.id, vehicleId: v?.id };
     },
-    onSuccess: (c) => r.push(next === "job" ? `/app/jobs/new?customerId=${c.id}` : `/app/customers/${c.id}`),
+    onSuccess: (c) => r.push(next === "job" ? `/app/jobs/new?customerId=${c.id}${c.vehicleId ? `&vehicleId=${c.vehicleId}` : ""}` : `/app/customers/${c.id}`),
   });
   if (!can("customers.edit")) return <Page><NoAccess need="Add customers" role={me?.role.name} person={me?.user.name} /></Page>;
-  const bad = digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim()));
+  const bad = carBad || (carOnly ? !owner || !plate : digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim())));
   return (
     <Page>
-      <Back href="/app/customers">Customers</Back>
-      <TitleBlock title="Add customer" subtitle="Phone number first. We look for a copy before you type the rest." />
+      <Back href={param ? `/app/customers/${param}` : "/app/customers"}>{param ? owner?.name ?? "Customer" : "Customers"}</Back>
+      <TitleBlock title={carOnly ? "Add a car" : "Add customer"} subtitle={carOnly ? "For a customer you already have." : "Type a phone or number plate first. We look for them before you type the rest."} />
       <div className="flex flex-wrap items-start gap-6">
       <form className="flex min-w-0 flex-[999_1_620px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (!bad) save.mutate(); }}>
+        {!param && (
+          <FormSection title="Find first">
+            <LField id="c-find" label="Phone number or number plate"><input id="c-find" autoComplete="off" value={find} onChange={(e) => { setFind(e.target.value); setF((x) => ({ ...x, phone: "" })); setCar((x) => ({ ...x, plate: "" })); }} placeholder="98730 55120 or HR 26 EB 1092" className={FIELD_INPUT} /></LField>
+            {found.isFetching && <p role="status" className="m-0 text-sm text-ink-2">Looking…</p>}
+            <ErrorNote error={found.error} />
+          </FormSection>
+        )}
+        {carOnly && owner && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#d8f3e1] px-4 py-3.5">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">{param ? "Adding a car for" : "Found in your records"}</span>
+              <span className="font-heading text-xl font-bold">{owner.name}</span>
+              <span className="flex flex-wrap gap-2">{ownerCars.map((v) => <Link key={v.id} href={`/app/vehicles/${v.id}`} aria-label={`Open ${v.plate}`}><Plate plate={v.plate} size="sm" /></Link>)}</span>
+            </div>
+            <span className="flex flex-wrap gap-2.5">{can("jobs.create") && <ALink kind="primary" href={`/app/jobs/new?q=${encodeURIComponent(lookupKind(q) === "plate" ? lookupQuery(q) : ownerCars[0]?.plate ?? "")}`}>Start new job</ALink>}<ALink href={`/app/customers/${owner.id}`}>Open customer</ALink></span>
+          </div>
+        )}
+        {!carOnly && (<>
         <FormSection title="Phone number">
-          <LField id="c-phone" label="Mobile number" hint="Reminders, estimates and bills go to this number. Type 10 digits."><input id="c-phone" type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98XXX XXXXX" className={FIELD_INPUT} /></LField>
+          <LField id="c-phone" label="Mobile number" hint="Reminders, estimates and bills go to this number. Type 10 digits."><input id="c-phone" type="tel" inputMode="numeric" value={phoneVal} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98XXX XXXXX" className={FIELD_INPUT} /></LField>
           {same && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>This number is already saved as {same.name}.</b> Open the record instead of adding a copy. <Link href={`/app/customers/${same.id}`} className="font-semibold">Open {same.name}</Link></div>}
         </FormSection>
         <FormSection title="Person or company?">
@@ -73,16 +122,37 @@ export default function NewCustomer() {
           </div>
           <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /><span><b>Customer agreed to get messages from us.</b><br />Job updates are always sent. Offers and reminders go only if this is ticked.</span></label>
         </FormSection>
-        <FormSection title="Vehicle" hint="Add the first vehicle now, or do it later from the job card. Full details such as VIN and insurance are on the vehicle form.">
+        </>)}
+        <FormSection title={carOnly ? "New car" : "Car"} hint={carOnly ? undefined : "Optional. You can also add it later from a job."}>
           <div className={FIELD_GRID}>
-            <LField id="c-plate" label="Number plate"><input id="c-plate" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value })} placeholder="HR 26 EB 1092" className={FIELD_INPUT} /></LField>
-            <LField id="c-make" label="Make"><input id="c-make" value={f.make} onChange={(e) => setF({ ...f, make: e.target.value })} className={FIELD_INPUT} /></LField>
-            <LField id="c-model" label="Model"><input id="c-model" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} className={FIELD_INPUT} /></LField>
+            <LField id="c-plate" label="Number plate"><input id="c-plate" value={plateVal} onChange={(e) => setCar({ ...car, plate: e.target.value })} placeholder="HR 26 EB 1092" aria-invalid={!!plateErr} className={`${FIELD_INPUT} uppercase`} />{plateErr && <span className="text-[13px] text-bad">{plateErr}</span>}</LField>
+            <LField id="c-make" label="Make"><input id="c-make" value={car.make} onChange={(e) => setCar({ ...car, make: e.target.value })} placeholder="Maruti" className={FIELD_INPUT} /></LField>
+            <LField id="c-model" label="Model"><input id="c-model" value={car.model} onChange={(e) => setCar({ ...car, model: e.target.value })} placeholder="Swift" className={FIELD_INPUT} /></LField>
           </div>
-          <div><ALink href="/app/vehicles/new">Open full vehicle form</ALink></div>
+          <div role="group" aria-label="Fuel" className="flex flex-wrap gap-2">{FUELS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.fuel === k} onClick={() => setCar({ ...car, fuel: car.fuel === k ? "" : k })} className={toggle(car.fuel === k)}>{l}</button>)}</div>
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">More car details (VIN, year, insurance, PUC)</summary>
+            <div className="flex flex-col gap-3 pt-3">
+              <div className={FIELD_GRID}>
+                <LField id="v-var" label="Variant"><input id="v-var" value={car.variant} onChange={(e) => setCar({ ...car, variant: e.target.value })} placeholder="LXi, SX..." className={FIELD_INPUT} /></LField>
+                <LField id="v-year" label="Year"><input id="v-year" inputMode="numeric" maxLength={4} value={car.year} onChange={(e) => setCar({ ...car, year: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} />{yearErr && <span className="text-[13px] text-bad">{yearErr}</span>}</LField>
+                <LField id="v-odo" label="Odometer now (km)"><input id="v-odo" inputMode="numeric" value={car.km} onChange={(e) => setCar({ ...car, km: e.target.value })} className={FIELD_INPUT} /></LField>
+              </div>
+              <div role="group" aria-label="Gearbox" className="flex flex-wrap gap-2">{GEARS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.gear === k} onClick={() => setCar({ ...car, gear: car.gear === k ? "" : k })} className={toggle(car.gear === k)}>{l}</button>)}</div>
+              <div className={FIELD_GRID}>
+                <LField id="v-vin" label="VIN or chassis number"><input id="v-vin" maxLength={17} value={car.vin} onChange={(e) => setCar({ ...car, vin: e.target.value })} aria-invalid={!!vinErr} className={`${FIELD_INPUT} uppercase`} />{vinErr && <span className="text-[13px] text-bad">{vinErr}</span>}</LField>
+                <LField id="v-eng" label="Engine number"><input id="v-eng" maxLength={30} value={car.eng} onChange={(e) => setCar({ ...car, eng: e.target.value })} className={`${FIELD_INPUT} uppercase`} /></LField>
+              </div>
+              <div className={FIELD_GRID}>
+                <LField id="v-ins" label="Insurance company"><input id="v-ins" value={car.ins} onChange={(e) => setCar({ ...car, ins: e.target.value })} className={FIELD_INPUT} /></LField>
+                <LField id="v-insd" label="Insurance expires on"><input id="v-insd" type="date" value={car.insOn} onChange={(e) => setCar({ ...car, insOn: e.target.value })} className={FIELD_INPUT} /></LField>
+                <LField id="v-puc" label="PUC expires on"><input id="v-puc" type="date" value={car.pucOn} onChange={(e) => setCar({ ...car, pucOn: e.target.value })} className={FIELD_INPUT} /></LField>
+              </div>
+            </div>
+          </details>
         </FormSection>
         <ErrorNote error={save.error} />
-        <div className="flex flex-wrap gap-3"><Btn type="submit" disabled={save.isPending || bad} onClick={() => setNext("customer")}>Save customer</Btn>{can("jobs.create") && <Btn type="submit" kind="secondary" disabled={save.isPending || bad} onClick={() => setNext("job")}>Save and open a job card</Btn>}<Link href="/app/customers" className="inline-flex min-h-11 items-center px-3 font-semibold">Cancel</Link></div>
+        <div className="flex flex-wrap gap-3"><Btn type="submit" disabled={save.isPending || bad} onClick={() => setNext("customer")}>{carOnly ? "Save car" : "Save customer"}</Btn>{can("jobs.create") && <Btn type="submit" kind="secondary" disabled={save.isPending || bad} onClick={() => setNext("job")}>Save and open a job card</Btn>}<Link href="/app/customers" className="inline-flex min-h-11 items-center px-3 font-semibold">Cancel</Link></div>
       </form>
       <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
         <FormSection title="What happens next"><ul className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm leading-normal text-ink-2"><li>The customer gets one welcome message on WhatsApp only if consent is ticked.</li><li>The vehicle shows on the job card search by plate.</li><li>Udhaar, bills and visits collect on this customer automatically.</li></ul></FormSection>
@@ -93,3 +163,4 @@ export default function NewCustomer() {
     </Page>
   );
 }
+export default function NewCustomer() { return <Suspense fallback={null}><Inner /></Suspense>; }

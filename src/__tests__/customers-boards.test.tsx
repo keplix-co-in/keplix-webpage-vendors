@@ -7,10 +7,10 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNod
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 const perms = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useIsOwner: () => false, useMe: () => ({ data: { permissions: perms.list, user: { name: "Test" }, role: { name: "Role" }, garage: { name: "Test Motors" } } }) }));
-const m = vi.hoisted(() => ({ customerList: vi.fn(), customerFull: vi.fn(), segments: vi.fn(), previewSegment: vi.fn(), reminders: vi.fn(), complaints: vi.fn(), duplicates: vi.fn(), compare: vi.fn(), rules: vi.fn() }));
+const m = vi.hoisted(() => ({ customerList: vi.fn(), lookup: vi.fn(), customerFull: vi.fn(), segments: vi.fn(), previewSegment: vi.fn(), reminders: vi.fn(), complaints: vi.fn(), duplicates: vi.fn(), compare: vi.fn(), rules: vi.fn() }));
+vi.mock("@/lib/steps", async (orig) => { const o = await orig<typeof import("@/lib/steps")>(); return { ...o, steps: { ...o.steps, lookup: m.lookup } }; });
 vi.mock("@/lib/groupE", async (orig) => { const o = await orig<typeof import("@/lib/groupE")>(); return { ...o, apiE: { ...o.apiE, customerList: m.customerList, customerFull: m.customerFull }, apiC: { ...o.apiC, segments: m.segments, previewSegment: m.previewSegment, reminders: m.reminders, complaints: m.complaints, duplicates: m.duplicates, compare: m.compare, rules: m.rules } }; });
 
-import NewVehicle from "@/app/app/vehicles/new/page";
 import NewCustomer from "@/app/app/customers/new/page";
 import Groups from "@/app/app/customers/groups/page";
 import Reminders from "@/app/app/reminders/page";
@@ -23,26 +23,23 @@ import { Suspense } from "react";
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const manager = ["customers.view", "customers.edit", "customers.phone", "appointments.manage", "jobs.create"];
 
-describe("Add vehicle", () => {
-  it("asks who owns the vehicle and keeps Save off until an owner is picked", async () => {
-    perms.list = manager; m.customerList.mockResolvedValue({ customers: [{ id: "c1", name: "Yadav Travels", phone: "9896540031", type: "company", vehicles: [{ id: "v1" }] }], total: 1, counts: { all: 1, recent: 0, company: 1 } });
-    wrap(<NewVehicle />);
-    fireEvent.change(screen.getByLabelText(/Plate number/), { target: { value: "HR 26 EB 1092" } });
-    expect(screen.getByRole("button", { name: "Save vehicle" })).toBeDisabled();
-    fireEvent.click(await screen.findByRole("button", { name: /Yadav Travels/ }));
-    expect(screen.getByRole("button", { name: "Save vehicle" })).toBeEnabled();
-    expect(screen.getByText("Who owns this vehicle")).toBeInTheDocument();
-  });
+describe("Add a car (same page as Add customer)", () => {
   it("has variant, year, gearbox, VIN and engine number; a short VIN shows an error", () => {
-    perms.list = manager; wrap(<NewVehicle />);
+    perms.list = manager; wrap(<NewCustomer />);
     for (const l of [/Variant/, /Year/, /VIN or chassis/, /Engine number/]) expect(screen.getByLabelText(l)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Automatic" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/VIN or chassis/), { target: { value: "abc" } });
     expect(screen.getByText(/17 letters and numbers/)).toBeInTheDocument();
   });
-  it("a mechanic cannot add a vehicle", () => {
-    perms.list = ["customers.view"]; wrap(<NewVehicle />);
-    expect(screen.queryByText("Who owns this vehicle")).not.toBeInTheDocument();
+  it("a known phone number shows the customer and saves only a car", async () => {
+    perms.list = manager; m.lookup.mockResolvedValue({ customer: { id: "c1", name: "Yadav Travels", phone: "9896540031" }, vehicles: [] });
+    wrap(<NewCustomer />);
+    fireEvent.change(screen.getByLabelText(/Phone number or number plate/), { target: { value: "9896540031" } });
+    expect(await screen.findByText("Found in your records")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Mobile number/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save car" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/^Number plate/), { target: { value: "HR 26 EB 1092" } });
+    expect(screen.getByRole("button", { name: "Save car" })).toBeEnabled();
   });
 });
 
@@ -56,10 +53,10 @@ describe("Add customer", () => {
     fireEvent.change(screen.getByLabelText(/Pincode/), { target: { value: "122" } });
     expect(screen.getByRole("button", { name: "Save customer" })).toBeDisabled();
   });
-  it("offers Save and open a job card and the full vehicle form", () => {
+  it("offers Save and open a job card, with all car details on the same page", () => {
     perms.list = manager; wrap(<NewCustomer />);
     expect(screen.getByRole("button", { name: "Save and open a job card" })).toBeInTheDocument();
-    expect(screen.getByText("Open full vehicle form")).toBeInTheDocument();
+    expect(screen.getByText(/More car details/)).toBeInTheDocument();
     expect(screen.getByText("Who can do this")).toBeInTheDocument();
   });
 });

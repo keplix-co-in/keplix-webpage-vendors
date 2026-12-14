@@ -22,11 +22,10 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const allowed = can("customers.view"); const edit = can("customers.edit");
   const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const rem = useQuery({ queryKey: ["crm", "reminders"], queryFn: apiC.reminders, enabled: allowed && can("appointments.manage") });
-  const [tab, setTab] = useState<(typeof TABS)[number]>("Jobs"); const [panel, setPanel] = useState(false);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Jobs");
   const [d, setD] = useState<{ type: "person" | "company"; name: string; phone: string; companyName: string; gstin: string; contactName: string; street: string; city: string; state: string; pincode: string } | null>(null);
-  const [v, setV] = useState({ plate: "", make: "", fuel: "", km: "" }); const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
-  const add = useMutation({ mutationFn: () => { const [make, ...rest] = v.make.trim().split(/\s+/); return api.addVehicle(id, { plate: v.plate, make: make || undefined, model: rest.join(" ") || undefined, fuel: v.fuel || undefined, odometerKm: v.km ? Number(v.km.replace(/,/g, "")) : undefined }); }, onSuccess: () => { setPanel(false); setV({ plate: "", make: "", fuel: "", km: "" }); refresh(); } });
   const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setNote(null); setD(null); refresh(); } });
   if (!allowed) return <Page><NoAccess need="View customers" phone="Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
@@ -77,7 +76,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
             {edit && <div className="flex flex-wrap items-center justify-between gap-3">{can("roles.manage") ? <Link href="/app/customers/duplicates" className="text-sm font-semibold">Saved twice? Merge duplicate customers</Link> : <span />}<Btn disabled={patch.isPending || !d} onClick={saveDetails}>Save details</Btn></div>}
             <ErrorNote error={patch.error} />
           </Section>
-          <Section id="veh-h" title={<>Vehicles <span className="text-sm font-normal text-muted">{cars.length}</span></>} aside={edit ? <button type="button" className="font-semibold text-accent" onClick={() => setPanel(!panel)} aria-expanded={panel}>Add vehicle</button> : undefined}>
+          <Section id="veh-h" title={<>Vehicles <span className="text-sm font-normal text-muted">{cars.length}</span></>} aside={edit ? <Link href={`/app/customers/new?customer=${id}`} className="font-semibold text-accent">Add another car</Link> : undefined}>
             <TableShell label="Vehicles" minW={560}>
               <div role="row" className={`${TABLE_HEAD} ${VG}`}><span role="columnheader">Plate</span><span role="columnheader">Model</span><span role="columnheader">Last service</span><span role="columnheader">Next due</span></div>
               {cars.map((x) => { const lj = lastJob(x.id); const nd = due(x.id); return (
@@ -109,19 +108,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
             </Section>
           </div>
         </div>
-        {panel && (
-          <aside aria-label="Add vehicle" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
-            <div className="flex items-center justify-between"><h2 className="m-0 text-[17px] font-[650]">Add vehicle</h2><Btn kind="secondary" onClick={() => setPanel(false)}>Close</Btn></div>
-            <LField id="av-plate" label="Number plate"><input id="av-plate" value={v.plate} onChange={(e) => setV({ ...v, plate: e.target.value })} placeholder="HR 55 AL 0000" className={`${FIELD_INPUT} font-mono uppercase`} /></LField>
-            <LField id="av-make" label="Make and model"><input id="av-make" value={v.make} onChange={(e) => setV({ ...v, make: e.target.value })} placeholder="Maruti Ertiga" className={FIELD_INPUT} /></LField>
-            <LField id="av-fuel" label="Fuel"><select id="av-fuel" value={v.fuel} onChange={(e) => setV({ ...v, fuel: e.target.value })} className={FIELD_INPUT}><option value="">Not set</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="cng">CNG</option><option value="ev">Electric</option></select></LField>
-            <LField id="av-km" label="Kilometres now (optional)"><input id="av-km" inputMode="numeric" value={v.km} onChange={(e) => setV({ ...v, km: e.target.value })} placeholder="42,000" className={FIELD_INPUT} /></LField>
-            <span className="text-[13px] text-muted">A vehicle can have only one owner (a person or a company). You can add as many as this customer has.</span>
-            <Link href={`/app/vehicles/new?customer=${id}`} className="text-sm font-semibold">Open the full vehicle form (VIN, papers, owner)</Link>
-            <ErrorNote error={add.error} />
-            <Btn disabled={add.isPending || !v.plate.trim()} onClick={() => add.mutate()}>Save vehicle</Btn>
-          </aside>
-        )}
       </div>
     </Page>
   );

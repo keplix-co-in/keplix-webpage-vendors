@@ -31,7 +31,7 @@ function CustomersInner() {
   return (
     <Page>
       <TitleBlock title="Customers" subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? "your garage"}.`}>
-        {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">Customer groups</ALink>}{can("roles.manage") && <ALink href="/app/customers/import">{UP}Import customers</ALink>}<ALink href="/app/vehicles/new">Add vehicle</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
+        {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">Customer groups</ALink>}{can("roles.manage") && <ALink href="/app/customers/import">{UP}Import customers</ALink>}<ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
       {edit && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#fdf0c8] px-4 py-3 text-sm text-[#5c3a04]"><span className="font-[650]">Tip</span><span>New customers usually get added from New job. Use Add customer only when there is no job yet.</span><Link href="/app/jobs/new" className="font-[650] text-[#5c3a04]">Go to New job</Link></div>}

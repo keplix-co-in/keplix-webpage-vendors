@@ -23,12 +23,12 @@ const manager = ["customers.view", "customers.edit", "customers.phone", "appoint
 const row = { id: "c1", name: "Raj Kumar", phone: "9811022457", visitCount: 2, lastVisitAt: null, since: "2026-01-01", type: "company", companyName: "Raj Travels", vehicles: [{ id: "v1", plate: "HR26EB1092" }, { id: "v2", plate: "HR26EB1093" }] };
 
 describe("Customers page", () => {
-  it("has Import customers and Add vehicle buttons, a Companies chip, and no Fleet", async () => {
+  it("has Import customers, one Add button,, a Companies chip, and no Fleet", async () => {
     perms.list = [...manager, "roles.manage"]; mocks.customerList.mockResolvedValue({ customers: [row], total: 1, counts: { all: 1, recent: 1, company: 1 } });
     wrap(<Customers />);
     expect((await screen.findAllByText("Raj Kumar")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Import customers").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Add vehicle").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Add vehicle")).not.toBeInTheDocument();
     expect(screen.getAllByText(/Raj Travels · 2 vehicles/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Companies").length).toBeGreaterThan(0);
     expect(screen.queryByText("Fleet")).not.toBeInTheDocument();
