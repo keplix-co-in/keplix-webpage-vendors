@@ -170,7 +170,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           )}
           {showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
             <section aria-labelledby="extra-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
-              <div className="flex flex-col gap-0.5"><h2 id="extra-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{isExtra ? "Extra work" : "Add work"}</h2><span className="text-[13px] text-muted">{isExtra ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job and its price, then get the customer's yes."}</span></div>
+              <div className="flex flex-col gap-0.5"><h2 id="extra-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">Extra work</h2><span className="text-[13px] text-muted">{isExtra ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job and its price, then get the customer's yes."}</span></div>
               {isExtra && waiting.length > 0 && (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {waiting.map((l) => (
