@@ -57,8 +57,18 @@ export function StepHeader({ job, title, chip, active, sub, actions }: { job: J;
           {job.complaint && <p className="m-0 text-[15px] font-semibold">{job.complaint}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          {job.customer && <div className="flex flex-col"><span className="text-[15px] font-[650]">{job.customer.name}</span>{phone && <span className="text-sm tabular-nums text-ink-2">{phone}</span>}</div>}
-          {tel.length === 10 && <a href={`tel:+91${tel}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call customer</a>}
+          {job.customer && (
+            <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-[#f2efe8] p-3.5">
+              <span aria-hidden className="grid size-12 flex-none place-items-center rounded-full bg-ink text-xl font-bold text-white">{(job.customer.name ?? "?").trim()[0]?.toUpperCase()}</span>
+              <div className="flex flex-col"><span className="font-heading text-xl font-bold tracking-[-0.02em]">{job.customer.name}</span>{phone && <span className="text-[17px] font-bold tabular-nums">{phone}</span>}</div>
+              {tel.length === 10 && (
+                <div className="flex gap-2">
+                  <a href={`tel:+91${tel}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-bold text-white no-underline">Call customer</a>
+                  <a href={`https://wa.me/91${tel}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#135c32] px-5 text-[15px] font-bold text-white no-underline">WhatsApp</a>
+                </div>
+              )}
+            </div>
+          )}
           {actions}
         </div>
       </header>
