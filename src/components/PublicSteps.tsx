@@ -3,53 +3,83 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { request, body } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
+import { Plate } from "@/components/work";
+import { btnAccent, btnLine, callHref, card, LinkFrame, LinkState } from "@/components/customer/LinkFrame";
 
-/* Customer pages opened from a WhatsApp link. No login. 390px phone layout like C-Bill. */
-const card = "flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4";
-const btn = "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-ink px-4 text-[15px] font-semibold text-white disabled:opacity-50";
-const btn2 = "inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink";
-type D = any;
-const pub = (path: string) => request<D>(path, { auth: false });
-
-function Shell({ q, children }: { q: { isLoading: boolean; error: unknown; data?: D }; children: (d: D) => React.ReactNode }) {
-  if (q.isLoading) return <p className="p-4 text-sm text-muted" aria-live="polite">Loading…</p>;
-  if (q.error || !q.data) return <p role="alert" className="m-4 rounded-lg bg-[#fde4e1] p-3 text-sm font-semibold text-bad">This link is not valid any more. Please ask the garage to send it again.</p>;
-  return <main className="mx-auto flex w-full max-w-[390px] flex-col gap-3 p-4">{children(q.data)}</main>;
+/* C-Estimate (390px): the customer says Approve or No to each line, then sends it. No login. */
+interface EstLine { id: string; name: string; kind: string; qty: number; unitPaise: number; gstRate: number; optional: boolean; rejected: boolean }
+interface PubEstimate {
+  garage: string; garageInfo: { city: string | null; address: string | null; phone: string | null }; jobNumber: number;
+  vehicle: { plate: string; make?: string | null; model?: string | null }; customer: string; status: string; customerNote: string | null;
+  lines: EstLine[]; totals: { discountPaise: number; regular: boolean };
 }
-const Head = ({ d, sub }: { d: D; sub: string }) => (
-  <header className="flex flex-col gap-0.5"><span className="text-sm font-semibold text-ink-2">{d.garage}</span><h1 className="m-0 text-xl font-bold">{sub} {[d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ")}</h1>{d.vehicle?.plate && <span className="font-mono text-sm text-ink-2">{d.vehicle.plate}</span>}</header>
-);
-const Row = ({ l, right }: { l: D; right?: React.ReactNode }) => (
-  <div className="flex items-center justify-between gap-3 py-1.5 text-[15px]"><span>{l.name}{l.qty > 1 ? ` x${l.qty}` : ""}</span><span className="flex items-center gap-2 tabular-nums">{right}{formatPaise(Math.round(l.qty * l.unitPaise))}</span></div>
-);
+
+/** Totals of the lines still ticked: same maths as the garage's estimate (discount shared across lines, GST per line). */
+export function selectedTotals(lines: EstLine[], off: Set<string>, discountPaise: number, regular: boolean) {
+  const live = lines.filter((l) => !off.has(l.id));
+  const nets = live.map((l) => Math.round(l.qty * l.unitPaise));
+  const gross = nets.reduce((a, b) => a + b, 0);
+  const disc = Math.min(Math.max(0, discountPaise), gross);
+  let left = disc; let tax = 0;
+  live.forEach((l, i) => { const share = i === live.length - 1 ? left : Math.round((disc * nets[i]!) / (gross || 1)); left -= share; if (regular) tax += Math.round(((nets[i]! - share) * l.gstRate) / 100); });
+  return { gross, disc, tax, total: gross - disc + tax };
+}
 
 export function PublicEstimate({ token }: { token: string }) {
-  const q = useQuery({ queryKey: ["pub-est", token], queryFn: () => pub(`/public/estimate/${token}`), retry: false });
-  const [skip, setSkip] = useState<Set<string>>(new Set());
-  const send = useMutation({ mutationFn: (a: { approvedLineIds: string[]; rejectedLineIds: string[] }) => request(`/public/estimate/${token}/respond`, { method: "POST", auth: false, body: body(a) }), onSuccess: () => q.refetch() });
+  const q = useQuery({ queryKey: ["pub-est", token], queryFn: () => request<PubEstimate>(`/public/estimate/${token}`, { auth: false }), retry: false });
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const send = useMutation({
+    mutationFn: (a: { approvedLineIds: string[]; rejectedLineIds: string[] }) => request<{ ok: boolean }>(`/public/estimate/${token}/respond`, { method: "POST", auth: false, body: body(a) }),
+    onSuccess: () => q.refetch(),
+  });
+  if (q.isLoading) return <LinkState loading />;
+  const d = q.data;
+  if (!d) return <LinkState error={q.error} />;
+  const open = d.status === "sent";
+  const t = selectedTotals(d.lines, off, d.totals.discountPaise, d.totals.regular);
+  const toggle = (id: string, no: boolean) => setOff((s) => { const n = new Set(s); if (no) n.add(id); else n.delete(id); return n; });
+  const car = [d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ");
+  const phone = callHref(d.garageInfo.phone);
+  const g = { name: d.garage, city: d.garageInfo.city, phone: d.garageInfo.phone };
+  const all = d.lines.map((l) => l.id);
   return (
-    <Shell q={q}>{(d) => {
-      const open = d.status === "sent";
-      const lines: D[] = d.lines.filter((l: D) => !l.rejected || !open);
-      const ids = (xs: D[]) => xs.map((l) => l.id as string);
-      const t = d.totals;
-      return (<>
-        <Head d={d} sub="Estimate for your" />
-        {d.customerNote && <section className={card}><span className="text-xs font-bold uppercase text-ink-2">Note from the garage</span><p className="m-0 text-[15px]">{d.customerNote}</p></section>}
-        <section className={card}>
-          {lines.map((l) => <Row key={l.id} l={l} right={l.optional && open ? <button type="button" className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-semibold" onClick={() => setSkip((s) => { const n = new Set(s); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })}>{skip.has(l.id) ? "Add back" : "Skip"}</button> : null} />)}
-          <hr className="border-line" />
-          {t.discountPaise > 0 && <div className="flex justify-between text-[15px]"><span>Discount</span><span>-{formatPaise(t.discountPaise)}</span></div>}
-          {t.regular && <div className="flex justify-between text-[15px]"><span>GST</span><span>{formatPaise(t.taxPaise)}</span></div>}
-          <div className="flex justify-between text-lg font-bold"><span>Total</span><span>{formatPaise(t.totalPaise)}</span></div>
-        </section>
-        {open ? <>
-          <button className={btn} disabled={send.isPending} onClick={() => send.mutate({ approvedLineIds: ids(lines.filter((l) => !skip.has(l.id))), rejectedLineIds: [...skip] })}>Approve estimate</button>
-          <a className={btn2} href="tel:" onClick={(e) => { e.preventDefault(); window.alert("Please call the garage to ask a question."); }}>Ask a question</a>
-          {send.error && <p role="alert" className="text-sm font-semibold text-bad">Could not send. Try again.</p>}
-        </> : <p className="rounded-xl bg-[#e4f4ea] p-3 text-[15px] font-semibold text-[#135c32]">{d.status === "approved" ? "You approved this estimate. Thank you." : "You answered this estimate."}</p>}
-      </>);
-    }}</Shell>
+    <LinkFrame garage={g}>
+      <header className="flex flex-col gap-1.5"><h1 className="m-0 font-heading text-[22px] font-bold">Estimate for your {car || "car"}</h1><div className="flex flex-wrap items-center gap-2"><Plate plate={d.vehicle?.plate} size="sm" /><span className="text-sm text-ink-2">J-{d.jobNumber} · {d.customer}</span></div></header>
+      {d.customerNote && <section className={card}><span className="text-xs font-bold uppercase text-ink-2">Note from the garage</span><p className="m-0 text-[15px]">{d.customerNote}</p></section>}
+      <section className={card} aria-label="What do we do?">
+        <h2 className="m-0 text-base font-[650]">{open ? "What do we do?" : "Your estimate"}</h2>
+        {d.lines.map((l) => {
+          const no = open ? off.has(l.id) : l.rejected;
+          return (
+            <div key={l.id} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-2.5 first-of-type:border-0 first-of-type:pt-0">
+              <span className="flex min-w-0 flex-col"><span className={`text-[15px] font-semibold ${no ? "text-muted line-through" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span><span className="text-sm tabular-nums text-ink-2">{formatPaise(Math.round(l.qty * l.unitPaise))}</span></span>
+              {open ? (
+                <span className="flex flex-none gap-1.5" role="group" aria-label={`${l.name}: approve or no`}>
+                  <button type="button" aria-pressed={!no} onClick={() => toggle(l.id, false)} className={`min-h-11 min-w-[72px] cursor-pointer rounded-[10px] border-[1.5px] px-3 text-sm font-semibold ${no ? "border-line-strong bg-white text-ink" : "border-[#135c32] bg-[#135c32] text-white"}`}>Approve</button>
+                  <button type="button" aria-pressed={no} onClick={() => toggle(l.id, true)} className={`min-h-11 min-w-[52px] cursor-pointer rounded-[10px] border-[1.5px] px-3 text-sm font-semibold ${no ? "border-[#9b1c1c] bg-[#9b1c1c] text-white" : "border-line-strong bg-white text-ink"}`}>No</button>
+                </span>
+              ) : <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${no ? "bg-[#fde0dc] text-[#9b1c1c]" : "bg-[#d8f3e1] text-[#135c32]"}`}>{no ? "No" : "Approved"}</span>}
+            </div>
+          );
+        })}
+        {open && (
+          <dl className="m-0 flex flex-col gap-1 border-t border-line pt-3 text-sm text-ink-2">
+            <div className="flex justify-between"><dt>Selected, before GST</dt><dd className="m-0 tabular-nums">{formatPaise(t.gross - t.disc)}</dd></div>
+            {d.totals.regular && <div className="flex justify-between"><dt>GST</dt><dd className="m-0 tabular-nums">{formatPaise(t.tax)}</dd></div>}
+            <div className="flex items-baseline justify-between font-heading text-xl font-bold text-ink"><dt>Total</dt><dd className="m-0 tabular-nums">{formatPaise(t.total)}</dd></div>
+          </dl>
+        )}
+      </section>
+      {open ? (
+        <>
+          <button type="button" className={btnAccent} disabled={send.isPending} onClick={() => send.mutate({ approvedLineIds: all.filter((i) => !off.has(i)), rejectedLineIds: all.filter((i) => off.has(i)) })}>
+            {send.isPending ? "Sending…" : off.size === all.length ? "Send: do none of these" : `Approve selected (${formatPaise(t.total)})`}
+          </button>
+          {phone ? <a className={btnLine} href={phone}>Call me first</a> : null}
+          {send.error && <p role="alert" className="m-0 text-sm font-semibold text-bad">Could not send. Please try again.</p>}
+          <p className="m-0 text-center text-[13px] text-muted">The garage only starts the work you approve.</p>
+        </>
+      ) : <p role="status" className="m-0 rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold text-[#135c32]">{d.status === "approved" ? "Sent to the garage. They will start on the approved items." : "You said no to this estimate. The garage has been told."}</p>}
+    </LinkFrame>
   );
 }
-

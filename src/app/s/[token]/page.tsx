@@ -2,32 +2,38 @@
 import { use } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { publicCrm } from "@/lib/groupE";
-import { ErrorNote, Loading } from "@/components/ui";
 import { Plate } from "@/components/work";
-import { Pill } from "@/components/work/crm";
+import { btnLine, callHref, card, fmtDay, fmtTimeIST, LinkFrame, LinkState, mapsHref, waHref } from "@/components/customer/LinkFrame";
 
-/** Customer link: job status. No login. Shows the steps of the job and how to reach the garage. */
+/** C-Status: job status in six steps with times. No login. Refreshes every minute. */
 export default function StatusPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const q = useQuery({ queryKey: ["status", token], queryFn: () => publicCrm.status(token), retry: false, refetchInterval: 60_000 });
-  if (q.isLoading) return <main className="grid min-h-screen place-items-center"><Loading /></main>;
+  if (q.isLoading) return <LinkState loading />;
   const d = q.data;
-  if (!d) return <main className="mx-auto max-w-md p-8 text-center"><h1 className="font-heading text-2xl font-bold">We could not open this link</h1><p className="text-ink-2">Ask the garage to send it again.</p><ErrorNote error={q.error} /></main>;
+  if (!d) return <LinkState error={q.error} />;
   const name = [d.vehicle.make, d.vehicle.model].filter(Boolean).join(" ") || "car";
   const ready = d.job.status === "ready" || d.job.status === "delivered";
+  const steps = d.steps as { label: string; state: string; time: string | null }[];
+  const stamp = (s: { state: string; time: string | null }, i: number) => (s.time ? `${fmtDay(s.time)}, ${fmtTimeIST(s.time)}` : s.state === "next" && steps[i]!.label === "Ready" && d.job.promisedAt ? `Expected ${fmtTimeIST(d.job.promisedAt)}` : "");
   return (
-    <main className="mx-auto flex min-h-screen max-w-[430px] flex-col gap-4 px-4 py-6">
-      <header className="flex items-center gap-3"><span aria-hidden className="grid size-11 place-items-center rounded-xl bg-accent text-lg font-bold text-white">{d.garage.name.slice(0, 1)}</span><div className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">{d.garage.name}</span><span className="text-[13px] text-muted">{d.garage.city}</span></div></header>
-      <section className="flex flex-col gap-2"><h1 className="m-0 font-heading text-2xl font-bold">{d.job.status === "delivered" ? `Your ${name} was delivered` : ready ? `Your ${name} is ready` : `Your ${name} is being worked on`}</h1><div className="flex flex-wrap items-center gap-2"><Plate plate={d.vehicle.plate} size="sm" /><span className="text-sm text-ink-2">J-{d.job.number} · {d.customer}</span></div></section>
-      {d.job.promisedAt && !ready && <div className="rounded-xl bg-[#fdf0c8] p-3 text-sm font-semibold text-[#7a4b05]">Expected ready by {new Date(d.job.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</div>}
-      <section aria-label="Job steps" className="flex flex-col rounded-2xl border border-line bg-white p-4">
-        {(d.steps as { label: string; state: string }[]).map((s, i, a) => (
-          <div key={s.label} className="flex gap-3"><div className="flex flex-col items-center"><span className={`size-4 rounded-full ${s.state === "done" ? "bg-[#15803d]" : s.state === "now" ? "bg-accent ring-4 ring-[#fde0cc]" : "bg-[#d4cec2]"}`} />{i < a.length - 1 && <span className={`w-0.5 flex-1 ${s.state === "done" ? "bg-[#15803d]" : "bg-[#d4cec2]"}`} />}</div><div className="flex flex-col pb-4"><span className={`text-[15px] ${s.state === "next" ? "text-muted" : "font-semibold"}`}>{s.label}</span>{s.state === "now" && <Pill tone="amber">Now</Pill>}</div></div>
+    <LinkFrame garage={d.garage}>
+      <header className="flex flex-col gap-1.5"><h1 className="m-0 font-heading text-[22px] font-bold">{d.job.status === "delivered" ? `Your ${name} was delivered` : ready ? `Your ${name} is ready` : `Your ${name} is being worked on`}</h1><div className="flex flex-wrap items-center gap-2"><Plate plate={d.vehicle.plate} size="sm" /><span className="text-sm text-ink-2">J-{d.job.number} · {d.customer}</span></div></header>
+      {d.job.promisedAt && !ready && <div className="rounded-xl bg-[#fdf0c8] p-3 text-sm font-semibold text-[#7a4b05]">Expected ready {fmtDay(d.job.promisedAt)} by {fmtTimeIST(d.job.promisedAt)}</div>}
+      <section aria-label="Job steps" className={`${card} gap-0`}>
+        {steps.map((s, i, a) => (
+          <div key={s.label} className="flex gap-3"><div className="flex flex-col items-center"><span className={`mt-0.5 size-4 flex-none rounded-full border-2 ${s.state === "done" ? "border-[#135c32] bg-[#135c32]" : s.state === "now" ? "border-accent bg-accent ring-4 ring-[#fde0cc]" : "border-line-strong bg-white"}`} />{i < a.length - 1 && <span className={`w-0.5 flex-1 ${s.state === "done" ? "bg-[#135c32]" : "bg-line"}`} />}</div><div className="flex flex-col pb-4"><span className={`text-[15px] ${s.state === "next" ? "text-muted" : s.state === "now" ? "font-bold" : "font-medium"}`}>{s.label}</span><span className="text-[13px] text-muted">{s.state === "now" && !stamp(s, i) ? "Now" : stamp(s, i)}</span></div></div>
         ))}
       </section>
       {d.mechanic && <span className="text-sm text-ink-2">Mechanic: {d.mechanic}</span>}
-      <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 text-sm"><span>{d.garage.address ?? d.garage.city}</span><a href={`tel:${d.garage.phone}`} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink font-semibold text-paper no-underline">Call the garage</a></section>
-      <footer className="mt-auto py-3 text-center text-xs text-muted">Made with KEPLIX</footer>
-    </main>
+      <section className={card}>
+        <span className="text-sm">{d.garage.address ?? d.garage.city}</span>
+        <div className="flex gap-2">
+          {mapsHref(d.garage) && <a href={mapsHref(d.garage)} className={btnLine}>Map</a>}
+          {callHref(d.garage.phone) && <a href={callHref(d.garage.phone)} className={btnLine}>Call</a>}
+          {waHref(d.garage.phone) && <a href={waHref(d.garage.phone)} className={btnLine}>WhatsApp</a>}
+        </div>
+      </section>
+    </LinkFrame>
   );
 }

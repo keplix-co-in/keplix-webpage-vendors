@@ -124,13 +124,15 @@ export interface AuditEntry {
   before?: unknown; after?: unknown; createdAt: string;
 }
 export interface PublicBill {
-  garage: { name: string; phone?: string; city?: string };
+  garage: { name: string; phone?: string; city?: string; address?: string | null };
   bill: {
     id: string; number: number; status: string; issuedAt: string; subtotalPaise: number; taxPaise: number;
     totalPaise: number; paidPaise: number; balancePaise: number; lines: BillLine[]; cgstPaise?: number; sgstPaise?: number;
   };
   customerName: string; declined?: string[];
   lastPayment?: { utrLast4: string | null; method: string; at: string } | null;
+  /** Reported by the customer ("I have paid"), not yet confirmed by the garage. */
+  pendingPayment?: { utrLast4: string | null; amountPaise: number; at: string } | null;
   vehicle: { plate: string; make?: string | null; model?: string | null } | null;
   upiUri: string | null;
   upiAmountPaise: number | null;

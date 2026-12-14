@@ -2,11 +2,33 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import qrcode from "qrcode-generator";
-import { api } from "@/lib/api";
+import { api, type PublicBill } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
 import { billNo } from "@/lib/moneyUi";
 import { fmtTime } from "@/lib/dates";
 import { Icon, ICON, Plate } from "@/components/marketing/shared";
+
+/** C-Paid: what the customer sees after "I have paid". Waiting until the garage confirms in its bank; never marks paid by itself. */
+function PayDone({ d, confirmed, onFix, t }: { d: PublicBill; confirmed: boolean; onFix: () => void; t: (en: string, hi: string) => string }) {
+  const p = confirmed ? d.lastPayment : d.pendingPayment;
+  const amount = formatPaise(confirmed ? d.bill.paidPaise : d.pendingPayment?.amountPaise ?? d.bill.balancePaise);
+  const at = p?.at ? new Date(p.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "";
+  return (
+    <section role="status" className={`${card} gap-3`} aria-label="Payment">
+      <div className="flex items-center gap-3"><span className={`grid size-11 flex-none place-items-center rounded-full ${confirmed ? "bg-[#d8f3e1] text-ok" : "bg-[#fdf0c8] text-[#7a4b05]"}`} aria-hidden><Icon d={confirmed ? "M5 12l5 5 9-10" : "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"} stroke={2} /></span>
+        <div className="flex flex-col"><h2 className="m-0 text-lg font-bold">{confirmed ? t("Payment confirmed", "भुगतान की पुष्टि हो गई") : t("Waiting for the garage to confirm", "गैराज की पुष्टि का इंतज़ार")}</h2>
+          <span className="text-sm text-ink-2">{confirmed ? `${d.garage.name} received your ${amount}. This is your receipt.` : `We sent your UTR to ${d.garage.name}. They will match it with their bank.`}</span></div></div>
+      <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm"><dt className="text-ink-2">Amount</dt><dd className="m-0 text-right font-semibold tabular-nums">{amount}</dd>
+        {p?.utrLast4 && <><dt className="text-ink-2">UTR</dt><dd className="m-0 text-right font-mono">ending {p.utrLast4}</dd></>}
+        {at && <><dt className="text-ink-2">{confirmed ? "Confirmed" : "Sent"}</dt><dd className="m-0 text-right">{at}</dd></>}
+        <dt className="text-ink-2">Bill</dt><dd className="m-0 text-right font-mono">{billNo(d.bill.number, d.bill.issuedAt)}</dd>
+        <dt className="text-ink-2">Status</dt><dd className="m-0 text-right"><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${confirmed ? "bg-[#d8f3e1] text-ok" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{confirmed ? "Paid" : "Waiting"}</span></dd></dl>
+      {!confirmed && <><div className="flex flex-col gap-1 border-t border-[#f0ece4] pt-3 text-sm text-ink-2"><span className="font-semibold text-ink">What happens next</span><span>1. The garage checks its bank for {amount} with this UTR.</span><span>2. They tap confirm. You get a WhatsApp message.</span><span>3. This page turns to Paid. Nothing more for you to do.</span></div>
+        <button type="button" onClick={onFix} className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-ink underline">I typed the wrong UTR. Fix it</button></>}
+      {confirmed && <span className="text-sm text-ink-2">Your car can be collected once the garage says it is ready.</span>}
+    </section>
+  );
+}
 
 export function validUtr(v: string) { return /^\d{12}$/.test(v); }
 
@@ -22,7 +44,7 @@ function UpiQr({ uri }: { uri: string }) {
 export function PayView({ billId, sig }: { billId: string; sig: string }) {
   const q = useQuery({ queryKey: ["pay", billId, sig], queryFn: () => api.publicBill(billId, sig), retry: false });
   const [utr, setUtr] = useState(""); const [sent, setSent] = useState(false);
-  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [hi, setHi] = useState(false);
+  const [fix, setFix] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [hi, setHi] = useState(false);
   const t = (en: string, hindi: string) => (hi ? hindi : en);
 
   if (q.isLoading) return <p className="p-4 text-sm text-muted" aria-live="polite">Loading your bill…</p>;
@@ -37,7 +59,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
     e.preventDefault(); setErr("");
     if (!validUtr(utr)) return setErr("UTR is 12 digits");
     setBusy(true);
-    try { await api.submitUtr(billId, sig, utr); setSent(true); } catch (x) { setErr(x instanceof Error ? x.message : "Could not send. Try again."); } finally { setBusy(false); }
+    try { await api.submitUtr(billId, sig, utr); setSent(true); setFix(false); await q.refetch(); } catch (x) { setErr(x instanceof Error ? x.message : "Could not send. Try again."); } finally { setBusy(false); }
   }
   const payAmount = formatPaise(d.upiAmountPaise ?? due);
   return (
@@ -48,9 +70,9 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         <button type="button" onClick={() => setHi((v) => !v)} className="flex-none cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-night-text underline">{hi ? "View in English" : "हिंदी में देखें"}</button>
       </header>
       <main className="flex flex-1 flex-col gap-3.5 p-4">
-        {paid && <div role="status" className="flex flex-col gap-1 rounded-[14px] bg-[#d8f3e1] px-4 py-3.5 text-ok"><span className="text-lg font-bold">{t(`Paid ${formatPaise(b.paidPaise)}. Thank you`, `${formatPaise(b.paidPaise)} का भुगतान हो गया। धन्यवाद`)}</span><span className="text-sm">{d.lastPayment?.utrLast4 ? `UTR ${t("ending", "अंतिम अंक")} ${d.lastPayment.utrLast4} · ` : ""}{t("confirmed by the garage", "गैराज ने पुष्टि की")}{d.lastPayment ? ` · ${fmtTime(d.lastPayment.at)}` : ""}</span></div>}
+        {paid && <PayDone d={d} confirmed onFix={() => {}} t={t} />}
         {b.status === "cancelled" && <div role="status" className="rounded-[14px] bg-[#fde4e1] px-4 py-3.5 font-bold text-bad">This bill was cancelled by the garage.</div>}
-        {!paid && sent && <div role="status" className="flex flex-col gap-1 rounded-[14px] bg-[#fdf0c8] px-4 py-3.5 text-[#7a4b05]"><span className="text-lg font-bold">{t("UTR sent. Waiting for the garage", "UTR भेज दिया। गैराज की पुष्टि का इंतज़ार")}</span><span className="text-sm">{t("They check their bank and confirm. Usually within the hour.", "वे अपना बैंक देखकर पुष्टि करेंगे। आमतौर पर एक घंटे में।")}</span></div>}
+        {!paid && (sent || !!d.pendingPayment) && !fix && b.status !== "cancelled" && <PayDone d={d} confirmed={false} onFix={() => { setFix(true); setSent(false); }} t={t} />}
         <section className={card} aria-label="Bill">
           <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{t("Tax invoice", "टैक्स इनवॉइस")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -85,7 +107,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
                 <div className="flex flex-col gap-1 text-sm text-ink-2"><span className="font-semibold text-ink">Or scan from another phone</span><span>No fee. Money goes straight to the garage.</span></div>
               </div>
             </> : <p className="m-0 rounded-lg bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]">Online UPI payment is not set up for this garage yet. Please pay at the counter, or pay the garage by UPI directly and enter the UTR below.</p>}
-            {!sent && (
+            {(!sent && (!d.pendingPayment || fix)) && (
               <form onSubmit={submit} className="flex flex-col gap-1.5 border-t border-[#f0ece4] pt-3">
                 <label htmlFor="utr" className="text-sm font-semibold text-ink-2">{t("Already paid? Enter the 12-digit UTR", "पहले ही दे दिया? 12 अंकों का UTR डालें")}</label>
                 <div className="flex gap-2">
@@ -104,7 +126,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
           {d.garage.phone && <a href={`tel:${d.garage.phone}`} className={outlineBtn}><Icon d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" stroke={1.8} />{t("Call garage", "गैराज को कॉल करें")}</a>}
         </div>
       </main>
-      <footer className="py-3.5 text-center text-xs text-muted">Made with KEPLIX</footer>
+      <footer className="flex flex-col items-center gap-1 py-3.5 text-center text-xs text-muted"><a href="/customer-privacy" className="underline">How the garage uses your details</a><span>Made with KEPLIX</span></footer>
     </div>
   );
 }
