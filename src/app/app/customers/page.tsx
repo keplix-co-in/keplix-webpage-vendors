@@ -31,9 +31,10 @@ function CustomersInner() {
   return (
     <Page>
       <TitleBlock title="Customers" subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? "your garage"}.`}>
-        {edit && <><ALink href="/app/customers/import">{UP}Import customers</ALink><ALink href="/app/vehicles/new">Add vehicle</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
+        {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">Customer groups</ALink>}<ALink href="/app/customers/import">{UP}Import customers</ALink><ALink href="/app/vehicles/new">Add vehicle</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
+      {edit && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#fdf0c8] px-4 py-3 text-sm text-[#5c3a04]"><span className="font-[650]">Tip</span><span>New customers usually get added from New job. Use Add customer only when there is no job yet.</span><Link href="/app/jobs/new" className="font-[650] text-[#5c3a04]">Go to New job</Link></div>}
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative max-w-[420px] min-w-[240px] flex-[1_1_280px]">
           <label htmlFor="cq" className="sr-only">Search customers</label>
@@ -63,7 +64,7 @@ function CustomersInner() {
               const ud = c.udhaarPaise ?? 0;
               return (
                 <Link key={c.id} role="row" href={`/app/customers/${c.id}`} className={`${TABLE_ROW} ${GRID} !px-3.5 text-[15px] text-ink no-underline hover:bg-paper`}>
-                  <span role="cell" className="flex min-w-0 flex-col gap-0.5"><span className="font-semibold">{c.name}</span><span className="text-[13px] text-muted">{c.type === "company" ? `${c.companyName ?? "Company"} · ${c.vehicles?.length ?? 0} vehicle${c.vehicles?.length === 1 ? "" : "s"}` : `Since ${mon(c.since)} · ${c.visitCount} ${c.visitCount === 1 ? "visit" : "visits"}`}</span></span>
+                  <span role="cell" className="flex min-w-0 flex-col gap-0.5"><span className="font-semibold">{c.name}</span>{c.type === "company" && <span className="w-fit rounded-full bg-[#e6e4fb] px-2 py-0.5 text-xs font-[650] text-[#3b3491]">Company</span>}<span className="text-[13px] text-muted">{c.type === "company" ? `${c.companyName ?? "Company"} · ${c.vehicles?.length ?? 0} vehicle${c.vehicles?.length === 1 ? "" : "s"}` : `Since ${mon(c.since)} · ${c.visitCount} ${c.visitCount === 1 ? "visit" : "visits"}`}</span></span>
                   <span role="cell" className="tabular-nums text-ink-2"><Phone value={c.phone} /></span>
                   <span role="cell" className="flex flex-wrap items-center gap-1.5">{c.vehicles?.[0] ? <Plate plate={c.vehicles[0].plate} size="sm" /> : "—"}{(c.vehicles?.length ?? 0) > 1 && <span className="text-[13px] text-muted">+{c.vehicles!.length - 1} more</span>}</span>
                   <span role="cell" className="text-ink-2">{c.lastVisitAt ? fmtDate(c.lastVisitAt) : "—"}</span>
@@ -74,7 +75,7 @@ function CustomersInner() {
             })}
             {rows.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">No customers found.</div>}
           </div></div>
-          <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0ece4] px-3.5 py-3 text-[13px] text-muted"><span>Showing {rows.length} of {total}</span><span>Sorted by last visit</span></div>
+          <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0ece4] px-3.5 py-3 text-[13px] text-muted"><span>Showing {rows.length} of {total}</span><span>Sorted by last visit{edit && <> · <Link href="/app/customers/duplicates" className="font-[650] text-ink">Find duplicate customers</Link></>}</span></div>
         </section>
       )}
       <div className="flex flex-wrap gap-4">
