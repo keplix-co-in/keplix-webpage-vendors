@@ -37,7 +37,7 @@ export interface BookingView { settings: BookingSettings; garage: { name: string
 export const apiE = {
   customerList: (p: { q?: string; filter?: string }) => request<CustomerList>(`/customers${qs(p)}`),
   customerFull: (id: string) => request<{ customer: CustomerFull }>(`/customers/${id}`).then((r) => r.customer),
-  patchCustomer: (id: string, b: Partial<{ notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
+  patchCustomer: (id: string, b: Partial<{ name: string; phone: string; notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
   importCustomers: (rows: { name: string; phone: string; plate?: string; car?: string }[], dryRun: boolean, consentBasis?: ConsentBasis) => request<ImportResult>("/customers/import", { method: "POST", body: body({ rows, dryRun, ...(consentBasis ? { consentBasis } : {}) }) }),
   statement: (id: string, p: { from?: string; to?: string } = {}) => request<Statement>(`/customers/${id}/statement${qs(p)}`),
   slots: (date: string) => request<Slots>(`/appointments/slots${qs({ date })}`),
@@ -80,7 +80,7 @@ export const apiC = {
   deleteSegment: (key: string) => request(`/crm/segments/${key}`, { method: "DELETE" }),
   complaints: () => request<J>("/crm/complaints"),
   addComplaint: (b: object) => post("/crm/complaints", b),
-  resolveComplaint: (id: string, resolution: string) => post(`/crm/complaints/${id}/resolve`, { resolution }),
+  updateComplaint: (id: string, b: { status?: "Open" | "In progress" | "Resolved"; ownerId?: string }) => request(`/crm/complaints/${id}`, { method: "PATCH", body: body(b) }),
   reviews: () => request<J>("/crm/reviews"),
   requestReviews: (jobIds: string[]) => post<WaSend>("/crm/reviews/request", { jobIds }),
   followUp: (id: string) => post(`/crm/reviews/${id}/follow-up`),

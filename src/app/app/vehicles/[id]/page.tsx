@@ -2,15 +2,15 @@
 import Link from "next/link";
 import { use, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiC } from "@/lib/groupE";
+import { apiC, apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
-import { Btn, FIELD_INPUT, NoAccess, Page, Plate, TitleBlock } from "@/components/work";
+import { Btn, FIELD_INPUT, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TitleBlock } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { Back, Card, Pill } from "@/components/work/crm";
 
-const JOB_TONE: Record<string, "green" | "blue" | "amber" | "grey"> = { delivered: "green", ready: "green", in_progress: "blue", approved: "blue", estimate_sent: "amber" };
+const HG = "grid-cols-[minmax(0,.9fr)_minmax(0,.8fr)_minmax(0,2fr)_minmax(0,.9fr)_minmax(0,.9fr)]";
 const days = (iso: string) => Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000);
 
 /** One vehicle: service history, odometer, next service, owner, documents. */
@@ -20,37 +20,40 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
   const allowed = can("customers.view");
   const q = useQuery({ queryKey: ["crm", "vehicle", id], queryFn: () => apiC.vehicle(id), enabled: allowed });
   const [docs, setDocs] = useState<{ name: string; expiresOn: string | null }[] | null>(null);
+  const ownerFull = useQuery({ queryKey: ["customers", "one", q.data?.owner?.id], queryFn: () => apiE.customerFull(q.data!.owner!.id), enabled: !!q.data?.owner }).data;
   const save = useMutation({ mutationFn: (d: { name: string; expiresOn: string | null }[]) => apiC.vehicleDocs(id, d), onSuccess: () => { setDocs(null); void qc.invalidateQueries({ queryKey: ["crm", "vehicle", id] }); } });
   if (!allowed) return <Page><NoAccess need="View vehicles" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Page><Loading /></Page>;
   const d = q.data; if (!d) return <Page><ErrorNote error={q.error} /></Page>;
   const v = d.vehicle; const name = [v.make, v.model].filter(Boolean).join(" ") || "Vehicle";
   const maxKm = Math.max(1, ...(d.odometer as { km: number }[]).map((o) => o.km));
+  const spent = (d.history as { amountPaise?: number | null }[]).some((h) => h.amountPaise !== undefined) ? (d.history as { amountPaise?: number | null }[]).reduce((t, h) => t + (h.amountPaise ?? 0), 0) : null;
   const editing = docs ?? d.docs as { name: string; expiresOn: string | null }[];
   return (
     <Page>
       {d.owner && <Back href={`/app/customers/${d.owner.id}`}>{d.owner.name}</Back>}
-      <TitleBlock title={name} subtitle="Everything done on this car, and what is due next.">
-        {can("jobs.create") && <Link href={`/app/jobs/new?plate=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">New job for this car</Link>}
+      <TitleBlock title={name} subtitle={[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && `${v.odometerKm.toLocaleString("en-IN")} km at last visit`].filter(Boolean).join(" · ") || "Everything done on this car, and what is due next."}>
+        {ownerFull?.phone && !/x/i.test(ownerFull.phone) && <a href={`tel:+91${ownerFull.phone.replace(/\D/g, "").slice(-10)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call owner</a>}
+        {can("jobs.create") && <Link href={`/app/jobs/new?plate=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">New job for this vehicle</Link>}
         {!can("jobs.create") && <Pill tone="grey">View only</Pill>}
       </TitleBlock>
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-center gap-3"><Plate plate={v.plate} /><span className="text-sm text-ink-2">{[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && `${v.odometerKm.toLocaleString("en-IN")} km`].filter(Boolean).join(" · ")}</span>{d.owner && <Link href={`/app/customers/${d.owner.id}`} className="text-sm font-semibold">Owner: {d.owner.name}</Link>}{d.openJob && <Pill tone="blue">Open job: J-{d.openJob}</Pill>}</div>
-        <div className="flex flex-wrap gap-6">
-          <div className="flex flex-col"><span className="text-[13px] text-muted">Next service due</span><span className="text-xl font-bold tabular-nums">{d.nextServiceKm ? `${d.nextServiceKm.toLocaleString("en-IN")} km` : "-"}</span><span className="text-[13px] text-muted">{d.nextServiceOn ? `or ${fmtDate(d.nextServiceOn)}` : "No service yet"}</span></div>
-          <div className="flex flex-col"><span className="text-[13px] text-muted">Odometer today</span><span className="text-xl font-bold tabular-nums">{v.odometerKm ? `${v.odometerKm.toLocaleString("en-IN")} km` : "-"}</span><span className="text-[13px] text-muted">Noted at check-in</span></div>
-        </div>
-      </section>
+      <div className="flex flex-wrap items-center gap-3"><Plate plate={v.plate} /></div>
+      <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+        {d.owner && <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">Owner</span>}><Link href={`/app/customers/${d.owner.id}`} className="text-lg font-[650]">{ownerFull?.type === "company" ? ownerFull.companyName : d.owner.name}</Link><span className="text-sm text-ink-2">{ownerFull?.type === "company" && ownerFull.contactName ? `${ownerFull.contactName} · ` : ""}{ownerFull?.phone ?? ""}</span></Card>}
+        <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">Next service due</span>}><span className="text-lg font-[650]">{d.nextServiceOn ? fmtDate(d.nextServiceOn) : "Not set"}</span><span className="text-sm text-ink-2">{d.nextServiceKm ? `or at ${d.nextServiceKm.toLocaleString("en-IN")} km` : "No service yet"}</span></Card>
+        {spent !== null && <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">Total spent here</span>}><span className="text-lg font-[650] tabular-nums">{formatPaise(spent)}</span><span className="text-sm text-ink-2">{d.history.length} job{d.history.length === 1 ? "" : "s"}</span></Card>}
+      </div>
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <Card title="Service history" aside={<span className="text-[13px] text-muted">{d.history.length} jobs</span>}>
-            {(d.history as any[]).map((j) => (  
-              <Link key={j.id} href={`/app/jobs/${j.id}`} className="flex flex-wrap items-center gap-3 border-t border-[#f0ece4] pt-2.5 text-ink no-underline">
-                <span className="w-16 font-mono text-[13px] font-semibold">J-{j.number}</span>
-                <span className="flex min-w-0 flex-1 flex-col"><span className="font-semibold">{j.work}</span><span className="text-[13px] text-muted">{fmtDate(j.at)}{j.km ? ` · ${j.km.toLocaleString("en-IN")} km` : ""}{j.who ? ` · ${j.who}` : ""}</span></span>
-                {j.amountPaise != null && <span className="tabular-nums">{formatPaise(j.amountPaise)}</span>}<Pill tone={JOB_TONE[j.status] ?? "grey"}>{j.status.replace("_", " ")}</Pill>
-              </Link>
-            ))}
+            <div role="table" aria-label="Service history" className="overflow-x-auto"><div className="min-w-[560px]">
+              <div role="row" className={`${TABLE_HEAD} ${HG}`}><span role="columnheader">Date</span><span role="columnheader">Job</span><span role="columnheader">Work done</span><span role="columnheader">Kilometres</span><span role="columnheader" className="text-right">Bill</span></div>
+              {(d.history as any[]).map((j) => (  
+                <Link key={j.id} role="row" href={`/app/jobs/${j.id}`} className={`${TABLE_ROW} ${HG} text-ink no-underline hover:bg-paper`}>
+                  <span role="cell">{fmtDate(j.at)}</span><span role="cell" className="font-mono text-[13px] font-semibold">J-{j.number}</span><span role="cell">{j.work}</span><span role="cell">{j.km ? j.km.toLocaleString("en-IN") : "-"}</span><span role="cell" className="text-right tabular-nums">{j.amountPaise != null ? formatPaise(j.amountPaise) : "-"}</span>
+                </Link>
+              ))}
+            </div></div>
             {d.history.length === 0 && <span className="text-sm text-ink-2">No jobs on this car yet.</span>}
           </Card>
           <Card title="Odometer history">
