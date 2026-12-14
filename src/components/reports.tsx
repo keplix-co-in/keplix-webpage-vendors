@@ -57,3 +57,4 @@ export function ShareBar({ parts }: { parts: { label: string; paise: number; col
 }
 export const pct = (a: number, b: number) => (b ? `${(Math.round((a / b) * 1000) / 10).toFixed(1)}%` : "—");
 export const change = (cur: number, prev: number) => (prev ? `${cur >= prev ? "+" : "−"}${(Math.round((Math.abs(cur - prev) / prev) * 1000) / 10).toFixed(1)}%` : "—");
+export const dur = (days: number, mins: number) => (days >= 1 ? `${days} days` : mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`);

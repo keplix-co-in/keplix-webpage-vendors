@@ -7,35 +7,32 @@ import { useMe } from "@/hooks/useMe";
 import { can as hasPerm, type Permission } from "@/lib/permissions";
 import { formatPaise } from "@/lib/money";
 import { monthIST, monthStartIST, todayIST } from "@/lib/dates";
-import { pct } from "@/components/reports";
 import { Crumb, Loading, NoAccess, PageHeader } from "@/components/ui";
 
 type Who = "Owner" | "Manager" | "Accountant";
 interface Card { key: string; href: string | null; name: string; desc: string; need: Permission[]; who: Who[] }
 const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
   { name: "Main report", blurb: "The number owners ask for most.", cards: [
-    { key: "profit", href: "/app/reports/profit", name: "Profit per job", desc: "What each job really earned after parts cost and mechanic time.", need: ["money.view"], who: ["Owner"] },
+    { key: "profit", href: "/app/reports/profit", name: "Profit per job", desc: "What each job really earned after parts cost and mechanic time. Only the Owner sees this.", need: ["money.view"], who: ["Owner"] },
   ] },
-  { name: "Sales and customers", blurb: "How much work came in and who it came from.", cards: [
-    { key: "sales", href: "/app/reports/sales", name: "Sales report", desc: "Billed, collected, jobs and average bill for any dates. By labour and parts, UPI and cash, top services.", need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "monthly", href: null, name: "Monthly report", desc: "The one-page month: weeks, labour and parts, UPI and cash, udhaar, GST. Sends to your WhatsApp.", need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "parts", href: "/app/reports/parts", name: "Parts sales", desc: "Which parts you sold, how many, at what margin, and by brand.", need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "customers", href: null, name: "Customer report", desc: "New and returning customers, who has not come in six months, and your top 10 by spend.", need: ["reports.view"], who: ["Owner", "Accountant"] },
+  { name: "Business", blurb: "How the garage is doing and how the work is going.", cards: [
+    { key: "monthly", href: "/app/reports/monthly", name: "Business summary", desc: "Sales, money collected, udhaar, jobs done and average bill for the month, week by week.", need: ["reports.view"], who: ["Owner", "Accountant"] },
+    { key: "jobs", href: "/app/reports/jobs", name: "Jobs report", desc: "Jobs by status, by mechanic, quick job against full job, and the average time a job takes.", need: ["reports.view", "jobs.view_all"], who: ["Owner", "Manager", "Accountant"] },
   ] },
-  { name: "Finance", blurb: "Where cash went and who still owes you.", cards: [
-    { key: "udhaar", href: "/app/reports/udhaar", name: "Udhaar ageing", desc: "Who owes you, grouped by how many days old the udhaar is. Start with the oldest.", need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
+  { name: "Money", blurb: "What you sold, the GST in it, and who still owes you.", cards: [
+    { key: "sales", href: "/app/reports/sales", name: "Sales & GST", desc: "Billed and collected, labour and parts, how it was paid, top services and the GST. Links to Export for CA / Tally.", need: ["reports.view"], who: ["Owner", "Accountant"] },
+    { key: "udhaar", href: "/app/reports/udhaar", name: "Udhaar report", desc: "Who owes you and how old each udhaar is. Start with the oldest.", need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
+    { key: "export", href: "/app/export", name: "Export for CA / Tally", desc: "Download bills and payments as Excel or Tally files, with a GST summary, for your CA.", need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
   { name: "Stock", blurb: "What is on your shelves and what is moving.", cards: [
-    { key: "value", href: "/app/parts", name: "Stock value", desc: "What the shelf is worth at buy price. It is the second tile on the Stock page.", need: ["stock.costs"], who: ["Owner", "Accountant"] },
-    { key: "low", href: "/app/parts", name: "Low stock", desc: "Parts at or below the minimum you set, ready to reorder.", need: ["stock.view"], who: ["Owner", "Manager", "Accountant"] },
+    { key: "stock", href: "/app/reports/stock", name: "Stock report", desc: "Stock value, low stock to buy, and which parts sell fast or sit on the shelf.", need: ["reports.view", "stock.edit"], who: ["Owner", "Manager", "Accountant"] },
   ] },
-  { name: "Team", blurb: "How your mechanics and staff are doing.", cards: [
-    { key: "mechanic", href: null, name: "Mechanic report", desc: "Jobs done, hours, efficiency and quick jobs for each mechanic.", need: ["reports.view"], who: ["Owner"] },
-    { key: "incentives", href: null, name: "Incentives", desc: "What each mechanic has earned this month under your incentive rules.", need: ["reports.view"], who: ["Owner", "Accountant"] },
+  { name: "Customers", blurb: "Who comes to you and who has gone quiet.", cards: [
+    { key: "customers", href: "/app/reports/customers", name: "Customers report", desc: "New and returning customers, who has not come in six months, and your top 10 by spend.", need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
-  { name: "Tax", blurb: "Files and numbers for your CA.", cards: [
-    { key: "gst", href: null, name: "GST reports", desc: "GSTR-1 summary, HSN and SAC totals, tax due against input credit.", need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "export", href: null, name: "Accountant export", desc: "Download bills, payments and expenses as Excel or Tally files.", need: ["reports.view"], who: ["Owner", "Accountant"] },
+  { name: "Team", blurb: "How your mechanics are doing.", cards: [
+    { key: "staff", href: "/app/reports/staff", name: "Staff report", desc: "Jobs per mechanic, quick and full jobs, average time and days present. Links to attendance.", need: ["attendance.manage"], who: ["Owner", "Manager"] },
+    { key: "mechanic", href: "/app/reports/mechanics", name: "Mechanic report", desc: "Hours, efficiency, comebacks and revenue for each mechanic.", need: ["money.view"], who: ["Owner"] },
   ] },
 ];
 const WHO_CHIP: Record<Who, string> = { Owner: "bg-ink text-paper", Manager: "bg-[#dde8fd] text-[#1d3f99]", Accountant: "bg-[#d8f3e1] text-[#135c32]" };
@@ -53,11 +50,9 @@ export default function Reports() {
   const want = (k: string) => favCards.some((c) => c.key === k);
   const sales = useQuery({ queryKey: ["fav-sales"], queryFn: () => api.salesReport({ from: monthStartIST(), to: todayIST() }), enabled: want("sales") });
   const ageing = useQuery({ queryKey: ["fav-ageing"], queryFn: api.ageingReport, enabled: want("udhaar") });
-  const parts = useQuery({ queryKey: ["fav-parts"], queryFn: () => api.partsReport({ from: monthStartIST(), to: todayIST() }), enabled: want("parts") });
   const latest = (k: string): string => {
     if (k === "sales" && sales.data) return `${formatPaise(sales.data.billedPaise)} billed in ${MONTH}`;
     if (k === "udhaar" && ageing.data) return `${formatPaise(ageing.data.totalPaise)} outstanding`;
-    if (k === "parts" && parts.data?.marginPaise != null) return `Parts margin ${pct(parts.data.marginPaise, parts.data.revenuePaise)}`;
     return "";
   };
   if (me.isLoading) return <Loading />;

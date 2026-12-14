@@ -21,7 +21,7 @@ export default function SalesReport() {
   const can = useCan(); const me = useMe();
   const { from, to, picker } = useRange();
   const q = useQuery({ queryKey: ["report", "sales", from, to], queryFn: () => api.salesReport({ from, to }) as Promise<Awaited<ReturnType<typeof api.salesReport>> & SalesExtra>, enabled: can("reports.view") });
-  if (!can("reports.view")) return <NoAccess need="Sales report" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!can("reports.view")) return <NoAccess need="Sales & GST" person={me.data?.user.name} role={me.data?.role.name} />;
   const r = q.data; const p = r?.prev;
   const len = Math.round((day(to) - day(from)) / 86_400_000) + 1;
   const prevName = p ? ((isFullMonth(p.from, p.to) || p.from.endsWith("-01")) ? monthOf(p.from) : `the ${len} days before`) : "";
@@ -36,7 +36,7 @@ export default function SalesReport() {
   const csv = r ? () => downloadCsv(`sales-${from}-${to}`, [["Date", "Bills", "Billed", "Collected"], ...r.perDay.map((d) => [d.date, d.bills, d.billedPaise / 100, d.collectedPaise / 100])]) : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title="Sales report" subtitle={`What you billed and collected between two dates. ${fmtDate(from)} to ${fmtDate(to)}.`} csv={csv} />
+      <ReportHead title="Sales & GST" subtitle={`What you billed and collected between two dates. ${fmtDate(from)} to ${fmtDate(to)}.`} csv={csv}><Link href="/app/export" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong px-4 text-[15px] font-semibold">Export for CA / Tally</Link></ReportHead>
       {picker}
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what="the sales report" error={q.error} onRetry={() => q.refetch()} />}
@@ -47,6 +47,7 @@ export default function SalesReport() {
             <RTile k="Collected" v={formatPaise(r.collectedPaise)} note={r.billedPaise ? `${pct(r.collectedPaise, r.billedPaise)} of billed` : undefined} />
             <RTile k="Jobs done" v={r.jobs} note={`${r.jobs >= p.jobs ? "+" : "−"}${Math.abs(r.jobs - p.jobs)} vs ${prevName}`} tone={delta(r.jobs, p.jobs)} />
             <RTile k="Average bill" v={formatPaise(r.avgBillPaise)} note={`${change(r.avgBillPaise, p.avgBillPaise)} vs ${prevName}`} tone={delta(r.avgBillPaise, p.avgBillPaise)} />
+            <RTile k="GST collected" v={formatPaise(r.taxPaise)} note="CGST and SGST together" />
             <RTile k="Udhaar given" v={formatPaise(r.unpaidPaise)} note={r.billedPaise ? `${pct(r.unpaidPaise, r.billedPaise)} of billed` : undefined} tone={r.unpaidPaise > 0 ? "bad" : undefined} />
           </RTiles>
           <div className="flex flex-wrap items-start gap-5">
@@ -72,7 +73,7 @@ export default function SalesReport() {
             <RSection id="c-h" title="Labour and parts">
               <ShareBar parts={[{ label: "Labour", paise: r.labourPaise, color: "#c2410c" }, { label: "Parts", paise: r.partsPaise, color: "#17140f" }, { label: "GST", paise: r.taxPaise, color: "#b3ab9e" }]} />
               <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Billed with GST</span><span className="tabular-nums">{formatPaise(labourPartsTotal + r.taxPaise)}</span></div>
-              <span className="text-[13px] text-muted">Labour is what your mechanics earn you. Parts detail is in <Link href="/app/reports/parts" className="underline">Parts sales</Link>.</span>
+              <span className="text-[13px] text-muted">Labour is what your mechanics earn you. GST is the grey slice, and the part of the bill that goes to the government, not to you.</span>
             </RSection>
             <RSection id="s-h" title="Top services">
               {r.topServices.length === 0 ? <p className="text-sm text-ink-2">No labour billed in these dates.</p> : (

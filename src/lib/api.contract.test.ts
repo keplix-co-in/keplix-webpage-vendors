@@ -184,7 +184,6 @@ it("reports", async () => {
   reply(jobs); expect((await api.jobsReport()).done).toBe(3);
   reply({ from: "a", to: "b", rows: [], totals: { done: 0 } }); expect((await api.staffReport({ from: "a" })).rows).toEqual([]);
   reply({ from: "a", to: "b", asOf: "b", partCount: 1, lowCount: 0, outCount: 0, groups: [], low: [], fast: [], slow: [] }); expect((await api.stockReport()).valuePaise).toBeUndefined();
-}); const s = await api.partsReport(); expect(s.costPaise).toBeUndefined(); expect(s.parts[0].marginPaise).toBeUndefined();
 });
 it("attendance register and upsert", async () => {
   const reg = { month: "2026-12", staff: [{ membershipId: "m1", name: "Sunil", role: "Mechanic" }], entries: [{ membershipId: "m1", date: "2026-12-10", status: "present" }], summary: { m1: { present: 1 } } };
