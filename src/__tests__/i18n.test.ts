@@ -14,3 +14,13 @@ describe("Hindi", () => {
     expect([...NAV_GROUPS, ...NAV.map((n) => n.label)].filter((x) => !HI[x])).toEqual([]);
   });
 });
+
+it("has Hindi for every fixed sentence passed to tr() on the translated screens", async () => {
+  const { readFileSync } = await import("node:fs");
+  const missing: string[] = [];
+  for (const f of ["today/page", "more/page", "settings/page", "settings/account/page"]) {
+    const src = readFileSync(`src/app/app/${f}.tsx`, "utf8");
+    for (const m of src.matchAll(/\btr\("((?:[^"\\]|\\.)*)"/g)) if (!HI[m[1]!] && !["{n} h"].includes(m[1]!)) missing.push(m[1]!);
+  }
+  expect([...new Set(missing)]).toEqual([]);
+});

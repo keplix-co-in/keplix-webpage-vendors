@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type TodayCard } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
-import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, agoText, carName, dayAge, jobNo } from "@/components/work";
+import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, carName, dayAge, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
 
 /** Today (Today board, desktop) and Ph-Today (phone). One data call: GET /today/summary, each block already scoped to the role. */
 
@@ -31,7 +31,11 @@ const PHONE_TONE: Record<string, keyof typeof TONE> = { received: "grey", inspec
 
 const greeting = (d = new Date()) => { const h = d.getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const hoursSince = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)) : 0);
-const hText = (h: number) => (h < 1 ? "just now" : `${h} h`);
+type Tr = ReturnType<typeof useT>;
+const hText = (h: number, tr: Tr) => (h < 1 ? tr("just now") : tr("{n} h", { n: h }));
+// phone numbers the server masked contain x and are never offered as a call
+const callable = (p?: string | null) => (p && !/x/i.test(p) && p.replace(/\D/g, "").length >= 10 ? p.replace(/\D/g, "").slice(-10) : "");
+const ago = (days: number | null, tr: Tr) => (days === null ? "—" : days === 0 ? tr("Today") : days === 1 ? tr("1 day") : tr("{n} days", { n: days }));
 const wa = (phone: string | null | undefined, text: string) => {
   const p = (phone ?? "").replace(/\D/g, "");
   return p && !/x/i.test(phone ?? "") ? `https://wa.me/${p.length === 10 ? "91" + p : p}?text=${encodeURIComponent(text)}` : null;
@@ -54,7 +58,7 @@ function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
       <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
-      {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited) })}</span>}
+      {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited, tr) })}</span>}
     </Link>
   );
 }
@@ -64,6 +68,7 @@ export default function Today() {
   // "1 bill" / "2 bills": both wordings are looked up whole, so Hindi reads properly
   const plural = (n: number, w: string) => tr(`{n} ${w}${n === 1 ? "" : "s"}`, { n });
   const { data: me } = useMe();
+  const lang = useLang();
   const can = useCan();
   const q = useQuery({ queryKey: ["today", "summary"], queryFn: api.todaySummary, refetchInterval: 60_000 });
   const d = q.data;
@@ -80,7 +85,7 @@ export default function Today() {
   const pays = d?.payments ?? [];
   const ud = d?.udhaar;
   const first = firstName(me?.user.name);
-  const dateText = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const dateText = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long" });
   const garage = me?.garage.name ?? "our garage";
 
   const subtitle = isMech ? `${dateText} · ${tr("{jobs} given to you", { jobs: plural(open.length, "job") })}`
@@ -92,7 +97,7 @@ export default function Today() {
   const names = (l: TodayCard[]) => l.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ");
   if (counter) {
     tiles.push({ label: "Cars in the garage", phoneLabel: "Cars in garage", value: open.length, note: tr("{a} waiting, {b} in work", { a: received.length + waiting.length, b: inWork.length }), href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].createdAt))}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
+    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].createdAt), tr)}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
     tiles.push({ label: "Ready for pickup", phoneLabel: "Ready for pickup", value: ready.length, note: names(ready) || tr("No car is ready"), href: "/app/jobs?status=ready", color: "#135c32" });
   } else if (isMech) {
     const asks = d?.partAsks ?? [];
@@ -113,7 +118,7 @@ export default function Today() {
     for (const j of waiting.slice(0, 2)) {
       const h = hoursSince(j.createdAt);
       const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate for ${carName(j)} is ready at ${garage}. Please reply to approve.`);
-      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h)} ago`, phoneCta: "Remind" });
+      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h, tr)} ago`, phoneCta: "Remind" });
     }
   }
   if (counter && pays.length) {
@@ -131,10 +136,10 @@ export default function Today() {
   }
   if (!counter && !isMech) {
     for (const p of pays.slice(0, 3)) {
-      needs.push({ key: `p${p.id}`, title: `${p.customerName} says he paid ${formatPaise(p.amountPaise)} by UPI`, note: `UTR ${p.utr ?? "—"} · ${p.car ?? `Bill #${p.billNumber ?? ""}`} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: `${p.customerName} paid ${formatPaise(p.amountPaise)} by UPI`, phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
+      needs.push({ key: `p${p.id}`, title: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), note: `UTR ${p.utr ?? "—"} · ${p.car ?? `Bill #${p.billNumber ?? ""}`} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
     }
     const old = ud?.rows.slice().sort((a, b) => a.oldestIssuedAt.localeCompare(b.oldestIssuedAt))[0];
-    if (old) needs.push({ key: "old", title: `${old.customer.name} has owed ${formatPaise(old.balancePaise)} for ${agoText(dayAge(old.oldestIssuedAt))}`, note: old.lastReminderAt ? `Last reminder ${agoText(dayAge(old.lastReminderAt))} ago` : "No reminder sent yet", cta: "Open ledger", href: `/app/customers/${old.customer.id}`, icon: "book", tone: "red", phoneCta: "Open" });
+    if (old) needs.push({ key: "old", title: tr("{name} has owed {amount} for {time}", { name: old.customer.name, amount: formatPaise(old.balancePaise), time: ago(dayAge(old.oldestIssuedAt), tr) }), note: old.lastReminderAt ? tr("Last reminder: {time}", { time: ago(dayAge(old.lastReminderAt), tr) }) : tr("No reminder sent yet"), cta: "Open ledger", href: `/app/customers/${old.customer.id}`, icon: "book", tone: "red", phoneCta: "Open" });
   }
 
   const showMoneyBlock = !!money && !isMech;
@@ -148,9 +153,9 @@ export default function Today() {
   const showAmt = can("jobs.prices");
 
   const udhaarCard = ud && ud.rows.length > 0 && (
-    <Section id="udhaar-h" title={<>Udhaar due · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">See all udhaar</Link>} className="gap-1">
+    <Section id="udhaar-h" title={<>{tr("Udhaar due")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all udhaar")}</Link>} className="gap-1">
       <div role="table" aria-label="Udhaar due" className="flex flex-col">
-        <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">Customer</span><span role="columnheader">Since</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Action</span></div>
+        <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Action")}</span></div>
         {ud.rows.map((u) => {
           const age = dayAge(u.oldestIssuedAt);
           const link = wa(u.customer.phone, `Namaste ${u.customer.name}, a gentle reminder: ${formatPaise(u.balancePaise)} is pending at ${garage}. Thank you.`);
@@ -158,9 +163,9 @@ export default function Today() {
           return (
             <div role="row" key={u.customer.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]">
               <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/customers/${u.customer.id}`} className="truncate font-semibold no-underline">{u.customer.name}</Link><span className="truncate text-[13px] text-muted">{[u.note, u.billCount > 1 ? plural(u.billCount, "bill") : ""].filter(Boolean).join(" · ") || plural(u.billCount, "bill")}</span></span>
-              <span role="cell" className={(age ?? 0) > 30 ? "font-[650] text-bad" : "text-ink-2"}>{agoText(age)}</span>
+              <span role="cell" className={(age ?? 0) > 30 ? "font-[650] text-bad" : "text-ink-2"}>{ago(age, tr)}</span>
               <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(u.balancePaise)}</span>
-              <span role="cell" className="text-right">{link ? <a href={link} target="_blank" rel="noreferrer" className={cls}>Remind</a> : <Link href={`/app/customers/${u.customer.id}`} className={cls}>Remind</Link>}</span>
+              <span role="cell" className="text-right">{link ? <a href={link} target="_blank" rel="noreferrer" className={cls}>{tr("Remind")}</a> : <Link href={`/app/customers/${u.customer.id}`} className={cls}>{tr("Remind")}</Link>}</span>
             </div>
           );
         })}
@@ -195,6 +200,7 @@ export default function Today() {
                       <ALink kind="primary" href={`/app/jobs/${j.id}`}>{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</ALink>
                       <ALink href={`/app/jobs/${j.id}`}><Icon d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" size={18} />{tr("Photos")}</ALink>
                       <ALink href={`/app/jobs/${j.id}`}>{tr("Ask for a part")}</ALink>
+                      {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call customer")}</a>}
                     </div>
                   </article>
                 ))}
@@ -224,7 +230,7 @@ export default function Today() {
               {showMoneyBlock && (
                 <Section id="money-h" title={tr("Money today")} aside={<Link href="/app/cash">{tr("Daily hisab")}</Link>} className="flex-[1_1_320px] gap-2.5">
                   {moneyRows.map((m) => <div key={m.k} className="flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]" style={{ fontWeight: m.w }}><span>{tr(m.k)}</span><span className="tabular-nums" style={{ color: m.color }}>{m.v}</span></div>)}
-                  <span className="text-[13px] text-muted">{d?.upiId ? `UPI goes straight to ${d.upiId}. ` : ""}{tr("KEPLIX takes ₹0.")}</span>
+                  <span className="text-[13px] text-muted">{d?.upiId ? `${tr("UPI goes straight to {id}.", { id: d.upiId })} ` : ""}{tr("KEPLIX takes ₹0.")}</span>
                 </Section>
               )}
             </div>
@@ -278,6 +284,7 @@ export default function Today() {
                 <span className="text-[15px] font-[650]">{carName(j)} · {jobNo(j.number)}</span>
                 <span className="text-sm text-ink-2">{j.complaint}</span>
                 <Link href={`/app/jobs/${j.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</Link>
+                {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-white text-[15px] font-semibold text-ink no-underline">{tr("Call customer")}</a>}
               </article>
             ))}
           </section>
