@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PhoneSplit } from "@/components/phone";
 import { PhSearchScreen } from "@/components/phone/PhSearchScreen";
@@ -11,16 +11,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, Page, Plate, TitleBlock, carName } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 
-/** Search page (Search board): one box, results grouped into Vehicles, Customers, Jobs and Bills. Data: GET /search, already scoped to the role. */
-const RECENT_KEY = "gos-recent-searches";
-type Recent = { q: string; at: number };
-const when = (t: number) => {
-  const d = Math.floor((new Date(new Date().toDateString()).getTime() - new Date(new Date(t).toDateString()).getTime()) / 86_400_000);
-  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : new Date(t).toLocaleDateString("en-IN", { weekday: "short" });
-};
-const subscribe = (cb: () => void) => { window.addEventListener("gos-recent", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("gos-recent", cb); window.removeEventListener("storage", cb); }; };
-const readRaw = () => { try { return localStorage.getItem(RECENT_KEY) ?? "[]"; } catch { return "[]"; } };
-const writeRecent = (list: Recent[]) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* ignore */ } window.dispatchEvent(new Event("gos-recent")); };
+/** Search page (Search board): the header box searches; results grouped into Vehicles, Customers, Jobs and Bills. Data: GET /search, already scoped to the role. */
 const ROW = "flex min-h-14 items-center gap-3 border-t border-[#f0ece4] px-3.5 py-2 text-ink no-underline hover:bg-paper";
 const chev = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none text-muted"><path d="M9 6l6 6-6 6" /></svg>;
 const STATUS_CHIP: Record<string, string> = { issued: "Owed", paid: "Paid", cancelled: "Cancelled" };
@@ -35,33 +26,17 @@ function Group({ title, count, children }: { title: string; count: number; child
 }
 
 function SearchInner() {
-  const router = useRouter();
   const params = useSearchParams();
   const can = useCan();
   const term = (params.get("q") ?? "").trim();
-  const [q, setQ] = useState(term);
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "[]");
-  const recent = useMemo<Recent[]>(() => { try { return JSON.parse(raw); } catch { return []; } }, [raw]);
   const root = useRef<HTMLDivElement>(null);
   const r = useQuery({ queryKey: ["search", term], queryFn: () => api.search(term), enabled: term.length >= 2 });
   const d = r.data;
-  useEffect(() => {
-    if (!d || term.length < 2) return;
-    const next = [{ q: term, at: Date.now() }, ...recent.filter((x) => x.q.toLowerCase() !== term.toLowerCase())].slice(0, 6);
-    writeRecent(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d]);
-  useEffect(() => {
-    const t = setTimeout(() => { if (q.trim() !== term) router.replace(`/app/search?q=${encodeURIComponent(q.trim())}`); }, 350);
-    return () => clearTimeout(t);
-  }, [q, term, router]);
-
   const mech = !can("jobs.view_all") && can("jobs.view_own");
   const total = d ? d.vehicles.length + d.jobs.length + d.customers.length + d.bills.length : 0;
   const money = can("money.view");
 
   function keys(e: React.KeyboardEvent) {
-    if (e.key === "Escape") { setQ(""); return; }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const els = [...(root.current?.querySelectorAll<HTMLAnchorElement>("a[data-result]") ?? [])];
     const i = els.findIndex((x) => x === document.activeElement);
@@ -71,27 +46,18 @@ function SearchInner() {
 
   return (
     <Page>
-      <TitleBlock title="Search" subtitle={term ? <>Results for “{term}” across cars, customers, jobs and bills.</> : "Find a car, customer, job or bill."}>
-        {can("jobs.create") && <ALink kind="primary" href="/app/jobs/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>New job</ALink>}
-      </TitleBlock>
-      <form role="search" onSubmit={(e) => { e.preventDefault(); router.replace(`/app/search?q=${encodeURIComponent(q.trim())}`); }} onKeyDown={keys} className="flex min-h-[52px] items-center gap-3 rounded-2xl border border-line bg-white px-4">
-        <span aria-hidden className="text-muted"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg></span>
-        <label htmlFor="q" className="sr-only">Search</label>
-        <input id="q" autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Plate, phone, name, job no. or bill no." className="h-12 min-w-0 flex-1 border-0 bg-transparent text-base text-ink focus:outline-none" />
-        {d && <span className="text-sm tabular-nums text-ink-2">{total} {total === 1 ? "result" : "results"}</span>}
-        <span aria-hidden className="rounded-md border border-line-strong bg-paper px-1.5 py-0.5 font-mono text-xs text-ink-2">Esc</span>
-      </form>
+      <TitleBlock title="Search" subtitle={term ? <>{d ? `${total} ${total === 1 ? "result" : "results"}` : "Results"} for “{term}” across cars, customers, jobs and bills.</> : "Type in the search box at the top."} />
       {term.length > 0 && term.length < 2 && <p className="m-0 text-ink-2">Type at least 2 letters.</p>}
       {r.isLoading && term.length >= 2 && <Loading />}
       <ErrorNote error={r.error} />
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div ref={root} onKeyDown={keys} className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+      <div className="flex flex-col gap-5">
+        <div ref={root} onKeyDown={keys} className="flex w-full min-w-0 max-w-[880px] flex-col gap-4">
           {d && total === 0 && (
             <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
               <span className="text-base font-[650]">Nothing found</span>
-              <span className="text-sm text-ink-2">No match for “{term}”. Check the plate, or add this car as a new vehicle.</span>
-              {can("jobs.create") && <div><ALink href="/app/jobs/new">Add as a new car</ALink></div>}
+              <span className="text-sm text-ink-2">No match for “{term}”. Check the spelling or plate, or add this car as new.</span>
+              {can("jobs.create") && <div><ALink href="/app/customers/new">Add as a new customer</ALink></div>}
             </section>
           )}
           {d && d.vehicles.length > 0 && (
@@ -147,27 +113,6 @@ function SearchInner() {
           )}
           {mech && <p className="m-0 text-[13px] text-muted">You see only the cars and jobs given to you. Customer names, numbers and bills are kept with the counter.</p>}
         </div>
-        <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
-            <div className="flex items-center justify-between"><h2 className="m-0 font-sans text-[15px] font-[650] tracking-normal">Recent searches</h2><button type="button" onClick={() => writeRecent([])} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-ink underline">Clear</button></div>
-            {recent.map((s) => (
-              <Link key={s.q} href={`/app/search?q=${encodeURIComponent(s.q)}`} className="flex min-h-9 items-center gap-2 text-sm text-ink no-underline">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-muted"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" /></svg>
-                <span className="flex-1 truncate">{s.q}</span><span className="text-xs text-muted">{when(s.at)}</span>
-              </Link>
-            ))}
-            {recent.length === 0 && <span className="text-[13px] text-muted">Nothing searched yet.</span>}
-          </section>
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
-            <h2 className="m-0 font-sans text-[15px] font-[650] tracking-normal">Quick keys</h2>
-            {[["Open search from anywhere", "/"], ["Move up or down", "Up  Down"], ["Open the result", "Enter"]].map(([a, k]) => <div key={a} className="flex items-center justify-between text-sm"><span>{a}</span><span className="rounded-md border border-line-strong bg-paper px-1.5 py-0.5 font-mono text-xs">{k}</span></div>)}
-            <span className="text-[13px] text-muted">Try a plate, a name, a phone number, a job number (J-1184) or a bill number.</span>
-          </section>
-          <section className="flex flex-col gap-1.5 rounded-2xl border border-dashed border-line-strong bg-paper p-[18px]">
-            <h2 className="m-0 font-sans text-[15px] font-[650] tracking-normal">Nothing found? This is what it looks like</h2>
-            <span className="text-[13px] text-ink-2">No match for “HR 99”. Check the plate, or add this car as a new vehicle.</span>
-          </section>
-        </aside>
       </div>
     </Page>
   );
