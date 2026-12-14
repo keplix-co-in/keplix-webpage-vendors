@@ -12,6 +12,7 @@ import { ALink, ASIDE_CARD, Btn, CheckRow, FIELD_GRID, FIELD_INPUT, FIELD_TEXTAR
 import { JobSteps, Ico, ICON } from "@/components/steps";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { Lookup, type LookupState } from "@/components/jobflow/Lookup";
+import { FoundActions, type LookupContext, type LookupExtras } from "@/components/jobflow/FoundActions";
 import { Belongings, BodyMarks, PhotoSlots, SignPad, VoiceNote, PHOTO_SLOTS, type Mark, type Signature } from "@/components/jobflow/CheckIn";
 import { istLocalToIso } from "@/lib/dates";
 import { steps, waLink } from "@/lib/steps";
@@ -29,7 +30,13 @@ function NewJob() {
   const presetCust = sp.get("customerId") ?? undefined;
   const presetVeh = sp.get("vehicleId") ?? undefined;
   const apptId = sp.get("appointmentId") ?? undefined;
+  const [presetSeparate, setPresetSeparate] = useState(false);
   const known = useQuery({ queryKey: ["customer", presetCust], queryFn: () => api.customer(presetCust!), enabled: !!presetCust });
+  const presetVehicle = known.data?.vehicles?.find((v) => v.id === presetVeh);
+  const preset = !!(presetCust && presetVeh);
+  // The same "what is going on with this car" answer as the lookup box gives, for a car that arrives already picked.
+  const presetLookup = useQuery({ queryKey: ["lookup", presetVehicle?.plate, ""], queryFn: () => steps.lookup(presetVehicle!.plate), enabled: preset && !!presetVehicle?.plate });
+  const presetExtras = (presetLookup.data?.vehicles ?? []).find((v: { id: string }) => v.id === presetVeh) as (LookupExtras & { id: string; plate: string }) | undefined;
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [type, setType] = useState<"person" | "company">("person");
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [company, setCompany] = useState(""); const [gstin, setGstin] = useState("");
@@ -45,10 +52,13 @@ function NewJob() {
   if (!can("jobs.create")) return <Page><NoAccess need="Create job" phone="Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
 
   // A customer opened from a customer page or an appointment arrives with the car already picked.
-  const presetVehicle = known.data?.vehicles?.find((v) => v.id === presetVeh);
-  const preset = !!(presetCust && presetVeh);
+  const presetCtx: LookupContext = presetLookup.data ?? {};
   const customerId = preset ? presetCust : lk.customer?.id;
   const vehicleId = preset ? presetVeh : lk.vehicle?.id;
+  const blocked = preset ? !!presetExtras?.openJob && !presetSeparate : !!lk.blocked;
+  const separate = preset ? !!presetExtras?.openJob && presetSeparate : !!lk.separate;
+  const addText = (t: string) => setComplaint((c) => (c.includes(t) ? c : c ? `${c}. ${t}` : t));
+  const startJob = () => { const el = document.getElementById("note"); el?.scrollIntoView?.({ behavior: "smooth", block: "center" }); el?.focus(); };
   const needsCar = !preset && !vehicleId && (lk.isNew || lk.addCar);
   const plateTyped = normalizePlate(lk.q);
   const custName = preset ? known.data?.name : lk.customer?.name ?? name;
@@ -68,7 +78,7 @@ function NewJob() {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
       const fuel = FUELS.find((f) => yearFuel.toLowerCase().includes(f));
       const body = {
-        complaint, ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
+        complaint, ...(separate ? { allowSeparate: true } : {}), ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
         ...(customerId ? { customerId } : { customer: { name, phone, type, ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
         ...(vehicleId ? { vehicleId } : { vehicle: { plate: plateTyped, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}), ...(fuel ? { fuel } : {}) } }),
       };
@@ -159,7 +169,7 @@ function NewJob() {
             <section className={ASIDE_CARD}>
               <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Ready to create</h2>
               <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
-                <CheckRow ok={custOk && carOk}>Car and customer</CheckRow>
+                <CheckRow ok={custOk && carOk && !blocked}>Car and customer</CheckRow>
                 <CheckRow ok={complaint.trim() !== ""}>Problem described</CheckRow>
                 <CheckRow ok={marks.length > 0 || Object.keys(photos).length > 0 || belong.length > 0}>Marks, photos and belongings</CheckRow>
                 <CheckRow ok={false}>Estimate is added on the next step</CheckRow>
@@ -174,7 +184,7 @@ function NewJob() {
             </section>
             <ErrorNote error={err} />
             <div className="flex flex-col gap-2.5">
-              <Btn type="submit" disabled={busy || !custOk || !carOk || !complaint.trim()}><Ico d={ICON.check} />{busy ? "Creating…" : "Save and go to estimate"}</Btn>
+              <Btn type="submit" disabled={busy || blocked || !custOk || !carOk || !complaint.trim()}><Ico d={ICON.check} />{busy ? "Creating…" : "Save and go to estimate"}</Btn>
               <ALink href="/app/jobs">Cancel</ALink>
             </div>
           </aside>

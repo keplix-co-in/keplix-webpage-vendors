@@ -15,7 +15,7 @@ export const steps = {
   addPhoto: (id: string, b: J) => send("POST", `/jobs/${id}/photos`, b),
   photos: (id: string, area: string) => get(`/jobs/${id}/photos?area=${area}`),
   /** One box: plate (any spacing or case) or phone number. A phone number can match several cars. */
-  lookup: (q: string) => get(`/customers/lookup?q=${encodeURIComponent(q)}`),
+  lookup: (q: string, phone?: string) => get(`/customers/lookup?q=${encodeURIComponent(q)}${phone ? `&phone=${encodeURIComponent(phone)}` : ""}`),
   /** Staff presses "Customer said yes on call". The server records who and when. */
   approveByCall: (id: string, lineIds: string[]) => send("POST", `/jobs/${id}/lines/approve`, { lineIds, via: "call" }),
   /** Owner or manager only. */

@@ -1,24 +1,38 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { steps } from "@/lib/steps";
 import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
 import { formatPlate } from "@/lib/plate";
-import { ALink, FIELD_LABEL, carName } from "@/components/work";
+import { ALink, FIELD_INPUT, FIELD_LABEL, carName } from "@/components/work";
+import { FoundActions, type LookupContext, type LookupExtras, type OpenJob } from "./FoundActions";
 
 export interface LCustomer { id: string; name: string; phone?: string | null; visits?: number; lastVisit?: string | null; lastKm?: number | null }
-export interface LVehicle { id: string; plate: string; make?: string | null; model?: string | null; year?: number | null; fuel?: string | null; lastVisit?: string | null }
-export interface LookupState { q: string; customer: LCustomer | null; vehicle: LVehicle | null; /** nothing found: add customer and car here */ isNew: boolean; /** known customer, but a car we have not seen */ addCar: boolean }
+export interface LVehicle extends LookupExtras { id: string; plate: string; make?: string | null; model?: string | null; year?: number | null; fuel?: string | null; lastVisit?: string | null }
+export interface LookupState { q: string; customer: LCustomer | null; vehicle: LVehicle | null; /** nothing found: add customer and car here */ isNew: boolean; /** known customer, but a car we have not seen */ addCar: boolean;
+  /** counter chose "Start a separate job" although the car has an open job: send allowSeparate */ separate?: boolean;
+  /** the open job (or an unanswered "same owner or sold?") must be dealt with before a new job can be saved */ blocked?: boolean }
 
 const shortDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
 
 /** Board "1. Find the car and customer": one box for a plate or a phone number. Known cars fill in; a phone with several cars shows a car picker. */
-export function Lookup({ onChange, initial = "" }: { onChange: (s: LookupState) => void; initial?: string }) {
+export interface LookupActions {
+  /** add a service or declined work to the problem box */ onAddText: (t: string) => void;
+  /** "Start job for this car": go to the problem box */ onStart: () => void;
+  quickHref?: string;
+  /** show the "customer phone, if different" box (needs customers.phone) */ phoneCheck?: boolean;
+}
+
+export function Lookup({ onChange, initial = "", actions }: { onChange: (s: LookupState) => void; initial?: string; actions?: LookupActions }) {
+  const qc = useQueryClient();
   const [q, setQ] = useState(initial);
   const [pick, setPick] = useState<string | "new" | null>(null);
+  const [typed, setTyped] = useState(""); const [separate, setSeparate] = useState(false); const [ownerSame, setOwnerSame] = useState(false);
   const ready = lookupReady(q);
   const key = lookupQuery(q);
-  const res = useQuery({ queryKey: ["lookup", key], queryFn: () => steps.lookup(key), enabled: ready });
+  const phoneKey = actions?.phoneCheck && lookupKind(q) === "plate" && lookupQuery(typed).length === 10 ? lookupQuery(typed) : "";
+  const res = useQuery({ queryKey: ["lookup", key, phoneKey], queryFn: () => (phoneKey ? steps.lookup(key, phoneKey) : steps.lookup(key)), enabled: ready });
+  const ctx: LookupContext = ready ? (res.data ?? {}) : {};
   const customer: LCustomer | null = ready ? res.data?.customer ?? null : null;
   const vehicles: LVehicle[] = ready ? res.data?.vehicles ?? [] : [];
   const kind = lookupKind(q);
@@ -28,7 +42,9 @@ export function Lookup({ onChange, initial = "" }: { onChange: (s: LookupState) 
   const done = ready && !res.isLoading;
   const isNew = done && !customer;
   const addCar = done && !!customer && (pick === "new" || (!vehicle && vehicles.length === 0));
-  useEffect(() => { onChange({ q, customer, vehicle, isNew, addCar }); }, [q, customer?.id, vehicle?.id, isNew, addCar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openJob: OpenJob | null = vehicle?.openJob ?? null;
+  const blocked = !!actions && ((!!openJob && !separate) || (!!ctx.ownerMismatch && !ownerSame));
+  useEffect(() => { onChange({ q, customer, vehicle, isNew, addCar, separate: !!openJob && separate, blocked }); }, [q, customer?.id, vehicle?.id, isNew, addCar, separate, blocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -37,11 +53,17 @@ export function Lookup({ onChange, initial = "" }: { onChange: (s: LookupState) 
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex max-w-[380px] flex-[1_1_260px] items-stretch overflow-hidden rounded-lg border-2 border-ink bg-white">
             <span aria-hidden className="flex items-end bg-[#1d3f99] px-2 pb-1 text-[11px] font-semibold text-white">IND</span>
-            <input id="plate" value={q} onChange={(e) => { setQ(e.target.value); setPick(null); }} placeholder="HR 26 AB 1234 or 98110 22457" autoComplete="off" className="h-[52px] min-w-0 flex-1 border-0 px-3 font-mono text-2xl font-semibold uppercase tracking-[.08em] text-ink" />
+            <input id="plate" value={q} onChange={(e) => { setQ(e.target.value); setPick(null); setSeparate(false); setOwnerSame(false); }} placeholder="HR 26 AB 1234 or 98110 22457" autoComplete="off" className="h-[52px] min-w-0 flex-1 border-0 px-3 font-mono text-2xl font-semibold uppercase tracking-[.08em] text-ink" />
           </span>
           <span className="text-[13px] leading-[1.45] text-muted">We match the plate however it is typed: MH12AB1234 = mh 12 ab 1234.</span>
         </div>
       </div>
+      {actions?.phoneCheck && kind === "plate" && ready && (
+        <div className="flex max-w-[380px] flex-col gap-1.5">
+          <label htmlFor="lk-phone" className={FIELD_LABEL}>Customer phone, if the car came with a different person</label>
+          <input id="lk-phone" type="tel" inputMode="numeric" value={typed} onChange={(e) => { setTyped(e.target.value); setOwnerSame(false); }} placeholder="Optional" className={FIELD_INPUT} />
+        </div>
+      )}
       {ready && res.isLoading && <span role="status" className="text-sm text-ink-2">Looking…</span>}
       {done && customer && (
         <>
@@ -54,6 +76,11 @@ export function Lookup({ onChange, initial = "" }: { onChange: (s: LookupState) 
             </div>
             <ALink href={`/app/customers/${customer.id}`}>View history</ALink>
           </div>
+          {actions && (
+            <FoundActions vehicle={vehicle} ctx={ctx} separate={separate} onSeparate={setSeparate} ownerSame={ownerSame} onOwnerSame={() => setOwnerSame(true)}
+              typedPhone={phoneKey} onMoved={() => { setOwnerSame(false); setTyped(""); void qc.invalidateQueries({ queryKey: ["lookup"] }); }}
+              onAddText={actions.onAddText} onStart={actions.onStart} quickHref={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`} />
+          )}
           {(vehicles.length > 1 || pick === "new" || vehicles.length === 0) && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-[650]">{vehicles.length > 1 ? `${customer.name} has ${vehicles.length} cars on this number. Pick one:` : `${customer.name} has no car saved yet.`}</span>

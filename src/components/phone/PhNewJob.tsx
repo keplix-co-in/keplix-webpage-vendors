@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { normalizePlate, formatPlate } from "@/lib/plate";
 import { ErrorNote } from "@/components/ui";
 import { FIELD_INPUT, FIELD_TEXTAREA, carName } from "@/components/work";
+import { steps } from "@/lib/steps";
+import { FoundActions, type LookupContext, type LookupExtras } from "@/components/jobflow/FoundActions";
 import { PhDenied, PhTitle } from "./index";
 
 /** Ph-NewJob: one column. Plate first, we find the customer, problem chips, mechanic, Save and go to estimate. */
@@ -16,19 +18,27 @@ export function PhNewJob() {
   const can = useCan(); const router = useRouter();
   const [plate, setPlate] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState("");
   const [chips, setChips] = useState<string[]>([]); const [more, setMore] = useState("");
+  const qc = useQueryClient();
+  const [phoneTyped, setPhoneTyped] = useState(""); const [separate, setSeparate] = useState(false); const [ownerSame, setOwnerSame] = useState(false);
   const [mech, setMech] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
   const norm = normalizePlate(plate);
   const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: norm.length >= 6 });
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
   const found = match.data?.[0];
+  const phoneKey = can("customers.phone") && phoneTyped.replace(/\D/g, "").length === 10 ? phoneTyped.replace(/\D/g, "") : "";
+  // open job, today's booking, unpaid balance, sold car: same answer as the desktop lookup
+  const extra = useQuery({ queryKey: ["lookup", norm, phoneKey], queryFn: () => (phoneKey ? steps.lookup(norm, phoneKey) : steps.lookup(norm)), enabled: norm.length >= 6 && !!found });
+  const ctx: LookupContext = extra.data ?? {};
+  const car = (extra.data?.vehicles ?? [])[0] as (LookupExtras & { id: string; plate: string }) | undefined;
   const isNew = norm.length >= 6 && !match.isLoading && !found;
   if (!can("jobs.create")) return <PhDenied text="Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles." />;
   const complaint = [...chips, more.trim()].filter(Boolean).join(". ");
-  const ok = complaint !== "" && (!!found || (isNew && name.trim() !== "" && phone.trim() !== ""));
+  const blocked = (!!car?.openJob && !separate) || (!!ctx.ownerMismatch && !ownerSame);
+  const ok = !blocked && complaint !== "" && (!!found || (isNew && name.trim() !== "" && phone.trim() !== ""));
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setBusy(true);
     try {
-      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, ...(mech ? { mechanicId: mech } : {}) } : { customer: { name, phone, type: "person" as const }, vehicle: { plate: norm }, complaint, ...(mech ? { mechanicId: mech } : {}) };
+      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, ...(separate && car?.openJob ? { allowSeparate: true } : {}), ...(mech ? { mechanicId: mech } : {}) } : { customer: { name, phone, type: "person" as const }, vehicle: { plate: norm }, complaint, ...(mech ? { mechanicId: mech } : {}) };
       const job = await api.createJob(body);
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }
@@ -45,6 +55,15 @@ export function PhNewJob() {
             <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-white text-sm font-bold text-[#135c32]">{(found.customer?.name ?? "?").split(" ").map((s) => s[0]).slice(0, 2).join("")}</span>
             <div className="flex flex-col"><span className="text-xs font-[650] uppercase tracking-[.06em] text-[#135c32]">Customer found</span><span className="text-base font-bold">{found.customer?.name}</span><span className="text-[13px] text-ink-2">{carName(found)}</span></div>
           </div>)}
+        {found && extra.data && (
+          <>
+            {can("customers.phone") && <div className="flex flex-col gap-1.5"><label htmlFor="ph-phone" className="text-[13px] font-semibold text-ink-2">Customer phone, if different</label>
+              <input id="ph-phone" type="tel" inputMode="numeric" value={phoneTyped} onChange={(e) => { setPhoneTyped(e.target.value); setOwnerSame(false); }} placeholder="Optional" className={FIELD_INPUT} /></div>}
+            <FoundActions vehicle={car ?? null} ctx={ctx} separate={separate} onSeparate={setSeparate} ownerSame={ownerSame} onOwnerSame={() => setOwnerSame(true)} typedPhone={phoneKey}
+              onMoved={() => { setOwnerSame(false); setPhoneTyped(""); void qc.invalidateQueries({ queryKey: ["lookup"] }); void qc.invalidateQueries({ queryKey: ["plate"] }); }}
+              onAddText={(t) => setMore((m) => (m.includes(t) ? m : m ? `${m}. ${t}` : t))} onStart={() => document.getElementById("ph-more")?.focus()} quickHref={`/app/jobs/quick?q=${encodeURIComponent(norm)}`} />
+          </>
+        )}
         {isNew && (<div className="flex flex-col gap-2.5 rounded-xl bg-[#fdf0c8] px-3.5 py-3"><span className="text-sm font-semibold text-[#7a4b05]">New car, not in your records yet. Add the customer.</span>
           <input aria-label="Customer name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className={FIELD_INPUT} />
           <input aria-label="Phone (WhatsApp)" required type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone (WhatsApp)" className={FIELD_INPUT} /></div>)}

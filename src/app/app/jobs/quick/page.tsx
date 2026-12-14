@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ErrorNote } from "@/components/ui";
@@ -21,8 +21,8 @@ const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 /** Canvas QuickJob: one screen for small work. Find the car, add the work, take the payment, then bill and close in one go. */
-export default function QuickJobPage() {
-  const router = useRouter(); const can = useCan(); const me = useMe().data;
+function QuickJob() {
+  const router = useRouter(); const sp = useSearchParams(); const can = useCan(); const me = useMe().data;
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [makeModel, setMakeModel] = useState("");
   const [lines, setLines] = useState<QLine[]>([]); const [item, setItem] = useState(""); const [kind, setKind] = useState<"labour" | "part">("labour"); const [qty, setQty] = useState("1"); const [price, setPrice] = useState("");
@@ -64,7 +64,7 @@ export default function QuickJobPage() {
       <div className={FORM_COLS}>
         <div className={FORM_MAIN}>
           <FormSection title="1. Find the car and customer" hint="A new customer is added on this screen too.">
-            <Lookup onChange={setLk} />
+            <Lookup onChange={setLk} initial={sp.get("q") ?? ""} />
             {(lk.isNew || lk.addCar) && (
               <div className={FIELD_GRID}>
                 {lk.isNew && <>
@@ -115,3 +115,5 @@ export default function QuickJobPage() {
     </Page>
   );
 }
+
+export default function QuickJobPage() { return <Suspense fallback={null}><QuickJob /></Suspense>; }
