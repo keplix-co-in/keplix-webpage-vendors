@@ -18,18 +18,6 @@ const fmtDay = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:0
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const KIND: Record<string, [string, string, string]> = { pickup_drop: ["Pick-up & drop", "#dde8fd", "#1d3f99"], periodic: ["Periodic service", "#d8f3e1", "#135c32"], drop_in: ["Drop-in", "#efece5", "#4a443b"] };
 const ST: Record<string, [string, string, string]> = { booked: ["Scheduled", "#dde8fd", "#1d3f99"], confirmed: ["Confirmed", "#dde8fd", "#1d3f99"], arrived: ["In work", "#d8f3e1", "#135c32"], no_show: ["No-show", "#fde0dc", "#9b1c1c"], cancelled: ["Cancelled", "#efece5", "#4a443b"] };
-const SLOT_MS = 90 * 60_000;
-
-/** Concurrent cars get Bay 1, 2, 3 ... : first bay that is free at that time. */
-function laneOf(list: ApptFull[]) {
-  const ends: number[] = []; const out = new Map<string, number>();
-  for (const a of [...list].sort((x, y) => x.startsAt.localeCompare(y.startsAt))) {
-    const t = +new Date(a.startsAt); let i = ends.findIndex((e) => e <= t);
-    if (i < 0) { i = ends.length; ends.push(0); }
-    ends[i] = t + SLOT_MS; out.set(a.id, i);
-  }
-  return out;
-}
 
 function Pill({ s }: { s: [string, string, string] }) { return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: s[1], color: s[2] }}>{s[0]}</span>; }
 
@@ -63,7 +51,6 @@ export default function Appointments() {
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const today = todayIST();
   const [view, setView] = useState<"day" | "week">("week");
-  const [group, setGroup] = useState<"days" | "bays">("days");
   const [anchor, setAnchor] = useState(today);
   const from = view === "week" ? weekStart(anchor) : anchor;
   const to = view === "week" ? addDays(from, 6) : anchor;
@@ -76,15 +63,7 @@ export default function Appointments() {
   const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [anchor];
   const range = view === "week" ? `${fmtDay(from, { weekday: "short", day: "numeric" })} to ${fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}` : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const pickups = ((tq.data ?? []) as ApptFull[]).filter((a) => a.pickupNeeded && a.status !== "cancelled");
-  const lanes = laneOf(list);
-  const nBays = Math.max(3, ...[...lanes.values()].map((i) => i + 1));
-  type Col = { key: string; title: string; sub: string; today: boolean; items: ApptFull[]; empty: string; showDay: boolean };
   const byDay = (d: string) => list.filter((a) => istDay(a.startsAt) === d).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  let cols: Col[];
-  if (view === "day" || group === "bays") {
-    cols = Array.from({ length: nBays }, (_, i) => { const items = list.filter((a) => lanes.get(a.id) === i); return { key: `b${i}`, title: `Bay ${i + 1}`, sub: view === "day" ? "Cars at the same time" : "Cars at the same time", today: false, items, empty: view === "day" ? "Free all day" : "Free this week", showDay: view === "week" }; });
-  } else cols = days.map((d) => { const items = byDay(d); return { key: d, title: fmtDay(d, { weekday: "short", day: "numeric" }), sub: d === today ? "Today" : `${items.length} booked`, today: d === today, items, empty: "Nothing booked", showDay: false }; });
-  const bayOf = (a: ApptFull) => `Bay ${(lanes.get(a.id) ?? 0) + 1}`;
 
   return (
     <Page>
@@ -94,7 +73,6 @@ export default function Appointments() {
       </TitleBlock>
       <div className="flex flex-wrap items-center gap-3.5">
         <Segmented label="Calendar view" value={view} onChange={setView} options={[{ value: "day", label: "Day" }, { value: "week", label: "Week" }]} />
-        {view === "week" && <Segmented label="Columns" value={group} onChange={setGroup} options={[{ value: "days", label: "Columns: days" }, { value: "bays", label: "Columns: bays" }]} />}
         <div className="flex items-center gap-2">
           <button type="button" className={btnClass("small")} aria-label="Previous" onClick={() => setAnchor(addDays(anchor, view === "week" ? -7 : -1))}>‹</button>
           <input type="date" aria-label="Pick a day" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} className="h-10 rounded-[10px] border border-line-strong bg-white px-2 text-sm" />
@@ -106,27 +84,26 @@ export default function Appointments() {
       </div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       <div className="flex flex-wrap items-start gap-5">
-        <section aria-label="Calendar" className="min-w-0 flex-[999_1_640px] overflow-x-auto rounded-2xl border border-line bg-white p-4">
-          <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))`, minWidth: cols.length === 7 ? 980 : 560 }}>
-            {cols.map((c) => (
-              <div key={c.key} className={`flex min-h-[260px] flex-col gap-2 rounded-xl p-2.5 ${c.today ? "bg-[#fff0e6]" : "bg-paper"}`}>
-                <div className="flex flex-col gap-0.5 border-b border-line pb-1.5"><span className="text-sm font-[650]">{c.title}</span><span className="text-xs text-ink-2">{c.sub}</span></div>
-                {c.items.map((a) => {
-                  const k = KIND[a.kind ?? "drop_in"] ?? KIND.drop_in!;
-                  return (
-                    <Link key={a.id} href={`/app/appointments/${a.id}`} className="flex flex-col gap-1.5 rounded-[10px] border border-line bg-white p-2.5 text-ink no-underline hover:border-line-strong">
-                      <div className="flex items-center justify-between gap-1.5"><span className="text-[13px] font-[650] tabular-nums">{fmtTime(a.startsAt)}</span><Pill s={k} /></div>
-                      <span className="text-sm font-semibold leading-tight">{a.customer?.name ?? "—"}</span>
-                      {a.vehicle && <span><Plate plate={a.vehicle.plate} size="sm" /></span>}
-                      <span className="text-xs leading-snug text-ink-2">{a.serviceNote}</span>
-                      <span className="text-xs text-muted">{c.showDay ? `${fmtDay(istDay(a.startsAt), { weekday: "short", day: "numeric" })} · ` : ""}{bayOf(a)}{a.status === "no_show" ? " · No-show" : a.status === "cancelled" ? " · Cancelled" : ""}</span>
-                    </Link>
-                  );
-                })}
-                {c.items.length === 0 && !q.isLoading && <span className="px-0.5 py-2 text-[13px] text-muted">{c.empty}</span>}
-              </div>
-            ))}
-          </div>
+        <section aria-label="Calendar" className="min-w-0 flex-[999_1_560px] rounded-2xl border border-line bg-white p-4">
+          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+            {days.map((d) => { const items = byDay(d); return (
+              <li key={d} className="flex flex-col gap-1">
+                <h2 className={`m-0 flex items-center justify-between gap-3 rounded-lg px-3 py-2 font-sans text-sm font-[650] tracking-normal ${d === today ? "bg-[#fff0e6]" : "bg-paper"}`}>
+                  <span>{fmtDay(d, { weekday: "long", day: "numeric", month: "short" })}{d === today ? " · Today" : ""}</span>
+                  <span className="font-normal text-ink-2">{items.length ? `${items.length} booked` : "Nothing booked"}</span>
+                </h2>
+                {items.map((a) => (
+                  <Link key={a.id} href={`/app/appointments/${a.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[#f0ece4] px-3 py-3 text-ink no-underline hover:bg-paper">
+                    <span className="w-[76px] flex-none whitespace-nowrap text-sm font-[650] tabular-nums">{fmtTime(a.startsAt)}</span>
+                    <span className="flex min-w-[180px] flex-1 flex-col"><span className="text-[15px] font-semibold">{a.customer?.name ?? "—"}</span><span className="text-[13px] text-ink-2">{a.serviceNote}</span></span>
+                    <span className="min-w-[150px]">{a.vehicle && <Plate plate={a.vehicle.plate} size="sm" />}</span>
+                    <Pill s={KIND[a.kind ?? "drop_in"] ?? KIND.drop_in!} />
+                    <Pill s={ST[a.status] ?? ST.booked!} />
+                  </Link>
+                ))}
+              </li>
+            ); })}
+          </ul>
         </section>
         <aside aria-labelledby="new-h" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 rounded-2xl border border-line bg-white p-5">
           <h2 id="new-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">New appointment</h2>
