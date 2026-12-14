@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote } from "@/components/ui";
-import { ALink, Btn, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, TitleBlock } from "@/components/work";
+import { ALink, Btn, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, TitleBlock, btnClass } from "@/components/work";
+import { formatPlate } from "@/lib/plate";
 import { Toggle } from "@/components/work/Toggle";
 import { waLink } from "@/lib/wa";
 import { lookupKind, lookupQuery } from "@/lib/jobflow";
@@ -39,9 +40,11 @@ export default function NewAppointmentPage() {
   const [pickup, setPickup] = useState(false); const [addr, setAddr] = useState(""); const [note, setNote] = useState("");
   const [wa, setWa] = useState(true); const [remind, setRemind] = useState(true); const [err, setErr] = useState("");
   const manage = can("appointments.manage"); const canSee = can("customers.view"); const canAdd = can("customers.edit");
-  const q = find.trim();
+  // search only after typing pauses, so one phone number is not ten requests
+  const [q, setQ] = useState("");
+  useEffect(() => { const t = setTimeout(() => setQ(find.trim()), 300); return () => clearTimeout(t); }, [find]);
   const found = useQuery({ queryKey: ["customers", q], queryFn: () => api.customers(q), enabled: manage && canSee && !cust && q.length >= 3 });
-  const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: manage });
+  const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: manage, staleTime: 5 * 60_000 });
   const slots = useQuery({ queryKey: ["slots", day], queryFn: () => apiE.slots(day), enabled: manage });
 
   const nothing = !cust && q.length >= 4 && found.data?.length === 0;
@@ -100,6 +103,29 @@ export default function NewAppointmentPage() {
   const message = done ? `Namaste ${done.who.name.split(/\s+/)[0]} ji, ${me?.garage.name ?? "garage"} mein aapki ${[done.car?.make, done.car?.model].filter(Boolean).join(" ") || "gaadi"} ki booking confirm hai: ${when}. ${pickup ? "Hamara driver aapki gaadi lene aayega. " : ""}Koi badlav ho to is number par reply karein.` : "";
   const link = done && wa ? waLink(done.who.phone, message) : null;
 
+  if (done) {
+    const rows = [["Customer", done.who.name], ["Car", done.car ? [formatPlate(done.car.plate), done.car.make, done.car.model].filter(Boolean).join(" ") : "Not set"], ["Service", service], ["When", when]] as const;
+    return (
+      <Page>
+        <div role="status" className="mx-auto flex w-full max-w-[440px] flex-col items-center gap-4 rounded-2xl border border-line bg-white p-6 text-center">
+          <span aria-hidden className="grid size-14 place-items-center rounded-full bg-[#d8f3e1] text-2xl font-bold text-ok">✓</span>
+          <div className="flex flex-col gap-1">
+            <h1 className="m-0 font-heading text-2xl font-bold">Appointment booked</h1>
+            <span className="text-sm text-ink-2">Booked {done.a.number ? `A-${String(done.a.number).padStart(4, "0")}` : "the appointment"} for {done.who.name}</span>
+          </div>
+          <dl className="m-0 flex w-full flex-col text-left text-[15px]">
+            {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-t border-[#f0ece4] py-2"><dt className="text-muted">{k}</dt><dd className="m-0 text-right font-semibold">{v}</dd></div>)}
+          </dl>
+          {link && <a href={link} target="_blank" rel="noreferrer" className={`${btnClass("primary")} w-full justify-center`}>Send confirmation on WhatsApp</a>}
+          <div className="grid w-full grid-cols-2 gap-2.5">
+            <Link href={`/app/appointments/${done.a.id}`} className={`${btnClass("secondary")} justify-center`}>Open appointment</Link>
+            <button type="button" className={`${btnClass("secondary")} justify-center`} onClick={() => { save.reset(); reset(); setFind(""); setSvc(""); setOther(""); setSlot(""); setPickup(false); setAddr(""); setNote(""); }}>Book another</button>
+          </div>
+          <Link href="/app/appointments" className="text-sm font-semibold">Back to appointments</Link>
+        </div>
+      </Page>
+    );
+  }
   return (
     <Page>
       <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline">‹ Appointments</Link>
@@ -113,6 +139,7 @@ export default function NewAppointmentPage() {
           )}
           {!canSee && <p className="m-0 text-sm text-ink-2">Your role cannot look up customers. Ask the owner or manager.</p>}
           <ErrorNote error={found.error} />
+          {!cust && found.isFetching && <p role="status" className="m-0 text-sm text-ink-2">Looking…</p>}
           {!cust && !fresh && !!found.data?.length && (
             <ul aria-label="Customers found" className="m-0 flex list-none flex-col p-0">
               {found.data.slice(0, 6).map((x) => {
@@ -170,6 +197,7 @@ export default function NewAppointmentPage() {
           </div>
           {slots.data && !slots.data.open && <p className="m-0 text-sm font-semibold text-bad">{slots.data.reason}. Pick another day.</p>}
           <ErrorNote error={slots.error} />
+          {slots.isLoading && <p role="status" className="m-0 text-sm text-ink-2">Loading times…</p>}
           <div role="group" aria-label="Pick a time slot" className="flex flex-wrap gap-2">
             {slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free)}</span></button>)}
           </div>
@@ -187,15 +215,7 @@ export default function NewAppointmentPage() {
         </details>
         {err && <span role="alert" className="text-sm font-semibold text-bad">{err}</span>}
         <ErrorNote error={save.error} />
-        {done ? (
-          <div role="status" className="flex flex-col gap-2 rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold">
-            <span>Booked {done.a.number ? `A-${String(done.a.number).padStart(4, "0")}` : "the appointment"} for {done.who.name}, {when}.</span>
-            {link && <a href={link} target="_blank" rel="noreferrer">Send the confirmation on WhatsApp</a>}
-            <span className="flex flex-wrap gap-3"><Link href={`/app/appointments/${done.a.id}`}>Open the appointment</Link><Link href="/app/appointments">Back to appointments</Link></span>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3"><Btn type="submit" disabled={save.isPending}>{save.isPending ? "Booking…" : "Book appointment"}</Btn><ALink href="/app/appointments">Cancel</ALink></div>
-        )}
+        <div className="flex flex-wrap items-center gap-3"><Btn type="submit" disabled={save.isPending}>{save.isPending ? "Booking…" : "Book appointment"}</Btn><ALink href="/app/appointments">Cancel</ALink></div>
       </form>
     </Page>
   );
