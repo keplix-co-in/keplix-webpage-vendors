@@ -22,7 +22,14 @@ export interface CustRow { customer: { id: string; name: string; phone?: string 
 export interface SettingsRes<T> { section: string; values: T; canEdit: boolean }
 export interface PlanInfo { plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; usage: { logins: number; loginsIncluded: number; jobsThisMonth: number; jobsIncluded: number | null; messagesUsed: number; messagesIncluded: number }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
 
+export interface PrivacyInfo { customers: { total: number; ownCustomers: number; customerAgreed: number; legalDuty: number; noBasisRecorded: number }; retention: { what: string; keep: string; why: string }[]; deleteRequest: { requestedAt: string; finalOn: string } | null }
+
 export const team2 = {
+  privacy: () => request<PrivacyInfo>("/privacy"),
+  exportCustomer: (id: string) => request<{ exportedOn: string; customer: Record<string, unknown> }>(`/privacy/customers/${id}/export`),
+  eraseCustomer: (id: string) => request<{ ok: boolean; kept: string }>(`/privacy/customers/${id}/erase`, { method: "POST" }),
+  requestGarageDelete: (garageName: string) => request<PrivacyInfo>("/privacy/garage-delete", { method: "POST", body: body({ garageName }) }),
+  cancelGarageDelete: () => request<PrivacyInfo>("/privacy/garage-delete", { method: "DELETE" }),
   sheet: (month?: string) => request<Sheet>(`/payroll${qs({ month })}`),
   pay: (id: string, month: string, mode: "upi" | "cash" | "bank") => request<{ ok: boolean }>(`/payroll/${id}/pay`, { method: "POST", body: body({ month, mode }) }),
   payslip: (id: string, month: string) => request<PayRow & { garage: string; workingDays: number; month: string }>(`/payroll/${id}/payslip${qs({ month })}`),

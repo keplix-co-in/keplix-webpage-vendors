@@ -3,7 +3,7 @@ import { getToken, setStaffToken } from "./session";
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
-  constructor(public code: string, message: string, public status: number) {
+  constructor(public code: string, message: string, public status: number, public details?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -290,8 +290,13 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload clears all cached app data
     window.location.href = "/session-expired";
   }
+  // Free plan used up (402 PLAN_LIMIT): show the full "Plan limit reached" screen instead of a small error.
+  if (res.status === 402 && data?.error?.code === "PLAN_LIMIT" && typeof window !== "undefined" && !window.location.pathname.startsWith("/app/settings/limit-reached")) {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the screen shows the fresh plan numbers
+    window.location.href = "/app/settings/limit-reached";
+  }
   if (!res.ok) {
-    throw new ApiError(data?.error?.code ?? "error", data?.error?.message ?? res.statusText, res.status);
+    throw new ApiError(data?.error?.code ?? "error", data?.error?.message ?? res.statusText, res.status, data?.error?.details);
   }
   return data as T;
 }
@@ -330,7 +335,13 @@ export const api = {
     customer?: { name: string; phone: string; type: "person" | "company"; companyName?: string; gstin?: string };
     vehicle?: { plate: string; make?: string; model?: string; fuel?: "petrol"|"diesel"|"cng"|"ev"|"lpg"|"hybrid" };
     mechanicId?: string; complaint: string; voiceNoteText?: string; promisedAt?: string;
+    /** true = start a separate job although this car already has an open one (otherwise the server answers 409 OPEN_JOB_EXISTS) */
+    allowSeparate?: boolean;
   }) => request<{ job: Job }>("/jobs", { method: "POST", body: body(b) }).then((r) => r.job),
+  /** Check in a booking: the server creates the job from it and marks the booking arrived. */
+  arriveAppointment: (id: string, b: { vehicleId?: string; allowSeparate?: boolean } = {}) => request<{ job: Job }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }).then((r) => r.job),
+  /** Car sold: move it to another customer (owner and manager only). Old jobs stay with the car. */
+  moveVehicle: (id: string, b: { customerId: string } | { customer: { name: string; phone: string; type: "person" } }) => request<{ to: { id: string; name: string } }>(`/vehicles/${id}/move`, { method: "POST", body: body(b) }),
   updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
   addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number; partId?: string; gstRate?: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),
   updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string; gstRate: number; partId: string | null }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
