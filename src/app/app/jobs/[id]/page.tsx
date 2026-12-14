@@ -71,6 +71,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const wa = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "");
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
+  const isExtra = billable.length > 0;
+  const mainLines = isExtra ? lines.filter((l) => approvalOf(l) !== "pending") : lines;
   const doneCount = billable.filter((l) => l.done).length;
   const nextText = j.status === "cancelled" ? "This job was cancelled."
     : j.status === "delivered" ? "The car has been delivered."
@@ -135,7 +137,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
               <TableShell label="Estimate lines" minW={560}>
                 <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
-                {lines.map((l) => { const ap = approvalOf(l); return (
+                {mainLines.map((l) => { const ap = approvalOf(l); return (
                   <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
                     <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
@@ -150,20 +152,6 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 ); })}
                 {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
               </TableShell>
-              <span className="text-[13px] text-muted">Only approved lines are billed.{waiting.length ? ` ${waiting.map((l) => l.name).join(", ")} ${waiting.length === 1 ? "is" : "are"} waiting for the customer.` : ""}</span>
-              {can("jobs.prices") && (
-                <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-                  <div className="flex flex-col gap-0.5"><span className="text-[15px] font-[650]">Add a line</span><span className="text-[13px] text-muted">Found something more while working? Add it here as another line. There is no separate extra-work page.</span></div>
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr]">
-                    {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
-                    <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className="text-[13px] font-semibold text-ink-2">Item</span><input aria-label="Name" required placeholder="e.g. Rear brake pads" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={FIELD_INPUT} /></label>
-                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Type</span><select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="part">Part</option><option value="labour">Labour</option></select></label>
-                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Qty</span><input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} /></label>
-                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Price (₹)</span><input aria-label="Price in rupees" required inputMode="decimal" placeholder="0" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} /></label>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
-                </form>
-              )}
               <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
                 {can("jobs.prices") && (
                   <div className="flex flex-col gap-1.5">
@@ -175,13 +163,40 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 <div className="flex flex-col gap-2">
                   <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
                   <span className="text-[15px]">{counts[0]} approved on WhatsApp · {counts[1]} approved on call · {counts[2]} waiting · {counts[3]} declined.</span>
+                  <span className="text-[13px] text-muted">How it is saved: <b>Approved on call · by {me?.user.name.split(" ")[0] ?? "you"} · the time you tap</b>. The line then counts as approved and goes on the bill, the same as a WhatsApp yes.</span>
+                </div>
+              </div>
+            </section>
+          )}
+          {showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
+            <section aria-labelledby="extra-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
+              <div className="flex flex-col gap-0.5"><h2 id="extra-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{isExtra ? "Extra work" : "Add work"}</h2><span className="text-[13px] text-muted">{isExtra ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job and its price, then get the customer's yes."}</span></div>
+              {isExtra && waiting.length > 0 && (
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {waiting.map((l) => (
+                    <li key={l.id} className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px]">
+                      <span className="font-semibold">{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
+                      <span className="flex items-center gap-3"><span className="text-xs font-[650] text-[#7a4b05]">Waiting for customer</span><b className="tabular-nums">{formatPaise(l.totalPaise)}</b>{can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
                   <div className="flex flex-wrap gap-2">
                     {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, more work is needed on your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />Send new lines for approval</a>}
                     {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending} onClick={() => yesOnCall.mutate(waiting.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
                   </div>
-                  <span className="text-[13px] text-muted">How it is saved: <b>Approved on call · by {me?.user.name.split(" ")[0] ?? "you"} · the time you tap</b>. The line then counts as approved and goes on the bill, the same as a WhatsApp yes.</span>
-                </div>
-              </div>
+              {can("jobs.prices") && (
+                <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr]">
+                    {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
+                    <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className="text-[13px] font-semibold text-ink-2">Item</span><input aria-label="Name" required placeholder="e.g. Rear brake pads" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={FIELD_INPUT} /></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Type</span><select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="part">Part</option><option value="labour">Labour</option></select></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Qty</span><input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} /></label>
+                    <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Price (₹)</span><input aria-label="Price in rupees" required inputMode="decimal" placeholder="0" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} /></label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
+                </form>
+              )}
             </section>
           )}
           {(isMech || (!showMoney && can("jobs.edit"))) && (
