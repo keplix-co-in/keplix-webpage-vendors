@@ -70,6 +70,16 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.4fr)]";
   const wa = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "");
 
+  const billable = lines.filter((l) => isBillable(approvalOf(l)));
+  const doneCount = billable.filter((l) => l.done).length;
+  const nextText = j.status === "cancelled" ? "This job was cancelled."
+    : j.status === "delivered" ? "The car has been delivered."
+    : j.bill ? "Bill made. Hand the car over."
+    : j.status === "ready" ? "Work is done. Make the bill."
+    : !lines.length ? "Add the work and prices."
+    : !billable.length ? "Get the customer's yes."
+    : `${doneCount} of ${billable.length} tasks done${waiting.length ? ` · ${waiting.length} waiting for the customer` : ""}`;
+
   return (
     <Page>
       <div className="flex flex-col gap-4">
@@ -89,25 +99,39 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           </div>
           {!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         </div>
-        <ol aria-label="Job progress" className="m-0 grid list-none grid-cols-6 gap-1.5 p-0">
-          {["Received", "Estimate sent", "Approved", "In work", "Ready", "Delivered"].map((label, i) => { const cur = ({ received: 0, inspecting: 0, estimate_sent: 1, approved: 2, in_progress: 3, qc: 3, ready: 4, delivered: 5 } as Record<string, number>)[j.status] ?? 0; return (
-            <li key={label} className="flex min-w-0 flex-col gap-1.5"><span className="h-1.5 rounded-full" style={{ background: i < cur ? "#17140f" : i === cur ? "#c2410c" : "#e6e1d7" }} /><span className="text-[13px]" style={{ color: i <= cur ? "#17140f" : "#5f594f", fontWeight: i === cur ? 700 : 500 }}>{label}</span></li>
-          ); })}
-        </ol>
         <JobSteps jobId={id} active="work" />
       </div>
+      <section aria-label="Next step" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Next step</span>
+          <span className="text-[17px] font-[650]">{nextText}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {j.status === "delivered" || j.bill ? (
+            <>
+              {j.bill && !isMech && <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink>}
+              {j.bill && j.status !== "delivered" && canBill && <ALink kind="primary" href={`/app/jobs/${id}/handover`}>Go to handover</ALink>}
+            </>
+          ) : j.status === "ready" ? (
+            canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>Make the bill</ALink>
+          ) : (
+            j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
+          )}
+          <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
+        </div>
+      </section>
       <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error} />
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           {showMoney && !isMech && (
             <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
-              <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Estimate and work</h2><span className="text-[13px] text-muted">Step 2 of 4 · each line shows how the customer said yes</span></div>
+              <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
               <TableShell label="Estimate lines" minW={560}>
                 <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
                 {lines.map((l) => { const ap = approvalOf(l); return (
                   <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
-                    <span role="cell" className="min-w-0 font-semibold">{l.name}{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
+                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
                     <span role="cell" className="tabular-nums">{l.qty}</span>
                     <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
@@ -154,7 +178,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </section>
           )}
-          {(isMech || can("jobs.edit")) && (
+          {(isMech || (!showMoney && can("jobs.edit"))) && (
             <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Tick each line as you finish it</span>}>
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
                 {lines.map((l) => approvalOf(l) === "declined" ? (
@@ -181,14 +205,15 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             </div>
             {(j as { voiceNoteText?: string }).voiceNoteText && <div className="flex items-start gap-3 rounded-xl bg-[#f2efe8] px-3.5 py-2.5"><Ico d={ICON.mic} s={20} /><span className="flex flex-col"><span className="text-[15px] font-semibold">Voice note</span><span className="text-[13px] text-ink-2">“{(j as { voiceNoteText?: string }).voiceNoteText}”</span></span></div>}
           </Section>
-          <Section id="log-h" title="Work log">
+          <details className="rounded-2xl border border-line bg-white p-5">
+            <summary className="cursor-pointer text-[17px] font-[650]">History ({(j.events ?? []).length})</summary>
             <ol className="m-0 flex list-none flex-col p-0">
               {(j.events ?? []).map((e) => (
                 <li key={e.id} className="flex gap-4 border-t border-[#f0ece4] py-2.5 text-[15px]"><span className="w-[72px] flex-none pt-0.5 font-mono text-[13px] text-ink-2">{hhmm(e.createdAt)}</span><span>{logText(e)}</span></li>
               ))}
               {(j.events ?? []).length === 0 && <li className="text-sm text-ink-2">Nothing logged yet.</li>}
             </ol>
-          </Section>
+          </details>
         </div>
 
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
@@ -224,11 +249,6 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               {sd?.discountLimit && <span className="rounded-lg bg-[#fdf0c8] px-2.5 py-1.5 text-[13px] font-semibold text-[#7a4b05]">Your discount limit is {sd.discountLimit.pct}%{sd.discountLimit.capPaise != null ? ` (up to ${formatPaise(sd.discountLimit.capPaise)} on this bill)` : ""}. More needs the owner.</span>}
             </section>
           )}
-          <Section id="act-h" title="Actions" className="gap-2.5">
-            {can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />}
-            {j.bill && !isMech && <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink>}
-            <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
-          </Section>
         </aside>
       </div>
     </Page>

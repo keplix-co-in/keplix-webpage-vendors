@@ -7,6 +7,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, carName, dayAge, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { useLang, useT } from "@/lib/i18n";
+import { STAGES, stageOf } from "@/lib/stages";
 
 /** Today (Today board, desktop) and Ph-Today (phone). One data call: GET /today/summary, each block already scoped to the role. */
 
@@ -19,13 +20,6 @@ const ICON = {
 } as const;
 const TONE = { amber: ["#fdf0c8", "#7a4b05"], blue: ["#dde8fd", "#1d3f99"], grey: ["#efece5", "#4a443b"], green: ["#d8f3e1", "#135c32"], red: ["#fde0dc", "#9b1c1c"] } as const;
 
-const COLS: { title: string; match: (j: TodayCard) => boolean }[] = [
-  { title: "Received", match: (j) => ["received", "inspecting"].includes(j.status) },
-  { title: "Estimate sent", match: (j) => j.status === "estimate_sent" },
-  { title: "Approved · in work", match: (j) => ["approved", "in_progress", "qc"].includes(j.status) },
-  { title: "Ready", match: (j) => j.status === "ready" },
-  { title: "Delivered today", match: (j) => j.status === "delivered" },
-];
 const PHONE_LABEL: Record<string, string> = { received: "Received", inspecting: "Received", estimate_sent: "Waiting", approved: "Approved", in_progress: "In work", qc: "In work", ready: "Ready", delivered: "Delivered" };
 const PHONE_TONE: Record<string, keyof typeof TONE> = { received: "grey", inspecting: "grey", estimate_sent: "amber", approved: "blue", in_progress: "blue", qc: "blue", ready: "green", delivered: "green" };
 
@@ -57,6 +51,7 @@ function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
+      <span><Chip status={j.status}>{tr(PHONE_LABEL[j.status] ?? j.status)}</Chip></span>
       <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
       {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited, tr) })}</span>}
     </Link>
@@ -240,12 +235,12 @@ export default function Today() {
             <section aria-labelledby="board-h" className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="board-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Cars in the garage")}</h2><Link href="/app/jobs" className="text-sm font-semibold">{tr("Open jobs board")}</Link></div>
               <div className="overflow-x-auto pb-1">
-                <div className="grid min-w-[980px] grid-cols-5 gap-3">
-                  {COLS.map((col) => {
-                    const cards = jobs.filter(col.match);
+                <div className="grid min-w-[860px] grid-cols-4 gap-3">
+                  {STAGES.map((stage) => {
+                    const cards = jobs.filter((j) => stageOf(j) === stage);
                     return (
-                      <div key={col.title} className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                        <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{tr(col.title)}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>
+                      <div key={stage} className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
+                        <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>
                         {cards.map((j) => <BoardCard key={j.id} j={j} showAmt={showAmt} />)}
                       </div>
                     );

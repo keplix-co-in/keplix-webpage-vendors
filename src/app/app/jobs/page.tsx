@@ -11,16 +11,9 @@ import { PhoneSplit } from "@/components/phone";
 import { PhMyJobs } from "@/components/phone/PhMyJobs";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
+import { STAGES, stageOf } from "@/lib/stages";
 
 /** Jobs board (JobsBoard board): board and list views of every car, with range and mechanic filters. Accountants have no jobs access. */
-const COLS: { title: string; statuses: string[] }[] = [
-  { title: "Received", statuses: ["received", "inspecting"] },
-  { title: "Estimate sent", statuses: ["estimate_sent"] },
-  { title: "Approved", statuses: ["approved"] },
-  { title: "In work", statuses: ["in_progress", "qc"] },
-  { title: "Ready", statuses: ["ready"] },
-  { title: "Delivered", statuses: ["delivered"] },
-];
 const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "");
 const hoursSince = (iso?: string) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000) : 0);
 const ageLabel = (iso?: string) => { const h = hoursSince(iso); return h < 1 ? "just now" : h < 24 ? `${h} h` : `${Math.floor(h / 24)} day${h >= 48 ? "s" : ""}`; };
@@ -35,6 +28,7 @@ function BoardCard({ j }: { j: JobSummary }) {
     <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-[9px] rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.vehicle?.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-[15px] font-[650] leading-tight">{carName(j.vehicle)}</span>
+      <span><Chip status={j.status} /></span>
       <span className="text-[13px] leading-[1.4] text-ink-2">{j.complaint}</span>
       <div className="flex items-center justify-between gap-2 text-[13px]">
         <span className="inline-flex items-center gap-1.5 text-ink-2"><span aria-hidden className="inline-grid size-[26px] flex-none place-items-center rounded-full bg-[#efece5] text-[11px] font-bold">{who ? initials(who) : "?"}</span>{who ?? "Not given"}</span>
@@ -96,12 +90,12 @@ function Jobs() {
 
       {view === "board" ? (
         <div className="overflow-x-auto pb-1.5">
-          <div className="grid min-w-[1340px] grid-cols-6 gap-3">
-            {COLS.map((c) => {
-              const cards = shown.filter((j) => c.statuses.includes(j.status));
+          <div className="grid min-w-[980px] grid-cols-4 gap-3">
+            {STAGES.map((stage) => {
+              const cards = shown.filter((j) => stageOf(j) === stage);
               return (
-                <section key={c.title} aria-label={c.title} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                  <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{c.title === "Delivered" ? (range === "today" ? "Delivered today" : "Delivered this week") : c.title}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
+                <section key={stage} aria-label={stage} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
+                  <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{stage}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
                   {cards.map((j) => <BoardCard key={j.id} j={j} />)}
                   {cards.length === 0 && !q.isLoading && <span className="px-1 py-2 text-[13px] text-muted">Nothing here.</span>}
                 </section>
