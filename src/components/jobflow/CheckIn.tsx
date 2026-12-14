@@ -15,7 +15,7 @@ export function BodyMarks({ marks, onChange }: { marks: Mark[]; onChange: (m: Ma
     const place = window.prompt("Where on the car? (for example: Front bumper, left)") ?? ""; if (!place.trim()) return;
     const note = window.prompt("What does it look like? (for example: 8 cm scratch, paint only)") ?? "";
     const kind = KINDS.find((k) => note.toLowerCase().includes(k.toLowerCase())) ?? "Scratch";
-    onChange([...marks, { n: marks.length + 1, side: "front", x, y, place: place.trim(), note: note.trim(), kind }]);
+    onChange([...marks, { n: marks.length + 1, side: "front", x, y, place: place.trim().slice(0, 80), note: note.trim().slice(0, 200), kind }]);
   };
   const pin = (e: React.MouseEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); ask(Math.round(((e.clientX - r.left) / r.width) * 100), Math.round(((e.clientY - r.top) / r.height) * 100)); };
   return (
@@ -73,11 +73,15 @@ export function Belongings({ value, onChange }: { value: string[]; onChange: (v:
 }
 
 export interface Signature { name: string; strokes: number[][][] }
+/** The server takes at most 40 strokes of 600 points each. Long strokes are thinned, keeping both ends. */
+export const capStrokes = (s: number[][][]) => s.slice(0, 40).map((pts) => (pts.length <= 600 ? pts : Array.from({ length: 600 }, (_, i) => pts[Math.round((i * (pts.length - 1)) / 599)]!)));
 /** Board "Customer signature": sign with a finger. Saved with the job once it is created. */
 export function SignPad({ name, value, onChange }: { name: string; value: Signature | null; onChange: (s: Signature | null) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<number[][][]>([]); const drawing = useRef(false);
-  const [n, setN] = useState(name); const [inked, setInked] = useState(false);
+  const [typed, setN] = useState<string | null>(null);
+  const n = typed ?? name; // the customer name is often typed after this box first appears
+  const [inked, setInked] = useState(false);
   useEffect(() => { const x = ref.current!.getContext("2d")!; x.lineWidth = 2; x.lineCap = "round"; }, []);
   const pt = (e: React.PointerEvent) => { const r = ref.current!.getBoundingClientRect(); return [Math.round(((e.clientX - r.left) / r.width) * 300), Math.round(((e.clientY - r.top) / r.height) * 120)]; };
   if (value) return <div className="flex items-center gap-2 rounded-xl bg-[#e8f7ee] p-3 text-[15px] font-semibold text-[#135c32]"><Ico d={ICON.check} />Signed by {value.name}<button type="button" className="ml-auto text-sm underline" onClick={() => onChange(null)}>Sign again</button></div>;
@@ -90,7 +94,7 @@ export function SignPad({ name, value, onChange }: { name: string; value: Signat
       <input className={FIELD_INPUT} aria-label="Customer name" value={n} onChange={(e) => setN(e.target.value)} />
       <div className="flex gap-2">
         <Btn kind="secondary" type="button" onClick={() => { strokes.current = []; setInked(false); ref.current!.getContext("2d")!.clearRect(0, 0, 300, 120); }}>Clear</Btn>
-        <Btn type="button" onClick={() => { if (strokes.current.some((s) => s.length > 1)) onChange({ name: n, strokes: strokes.current }); }}>Save signature</Btn>
+        <Btn type="button" onClick={() => { if (strokes.current.some((s) => s.length > 1)) onChange({ name: n.trim() || name.trim() || "Customer", strokes: capStrokes(strokes.current) }); }}>Save signature</Btn>
       </div>
       <span className={HINT}>By signing, the customer agrees the marks, photos and belongings above are correct.</span>
     </div>

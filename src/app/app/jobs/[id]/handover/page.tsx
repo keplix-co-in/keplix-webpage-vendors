@@ -34,6 +34,8 @@ function Body({ id, d }: { id: string; d: J }) {
   const cust = d.job.customer; const first = (cust?.name ?? "").split(" ")[0];
   const total: number = b?.totalPaise ?? 0;
   const split = { cash: m?.collectedPaise ?? b?.paidPaise ?? 0, upi: 0, card: 0, udhaar: m?.udhaarPaise ?? 0 };
+  // udhaarPaise is only what the customer agreed to pay later; anything else is still unpaid and blocks Close
+  const unpaid = b && m && !closed ? Math.max(0, total - split.cash - split.udhaar) : 0;
   const remindOn = next ? new Date(new Date(next).getTime() - 3 * 86_400_000).toISOString() : null;
   const preview = `Namaste ${first} ji, your ${carName(d.job.vehicle)} (${formatPlate(d.job.vehicle?.plate)}) is due for its next service${next ? ` on ${dMon(next)}` : km ? ` at ${Number(km.replace(/\D/g, "")).toLocaleString("en-IN")} km` : ""}. Book a slot with ${me?.garage.name ?? "us"}.`;
   return (
@@ -43,7 +45,7 @@ function Body({ id, d }: { id: string; d: J }) {
       {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind && next ? "Next service reminder is set. " : ""}{review ? "The review request goes out on WhatsApp." : ""}</span></div></div>}
       <ErrorNote error={save.error ?? close.error} />
       <JobColumns rail={<>
-          <RailCard next={closed ? "Delivered. Nothing left to do." : !b ? "Make the bill first." : "Hand the car over, then close the job."}>
+          <RailCard next={closed ? "Delivered. Nothing left to do." : !b ? "Make the bill first." : unpaid > 0 ? "Take the payment first." : "Hand the car over, then close the job."}>
             {b && <div className="flex justify-between gap-3 border-b border-line pb-3 text-[17px] font-bold"><span>Bill total</span><span className="tabular-nums">{rupees(total)}</span></div>}
           <div className="flex flex-col gap-2.5">
             {manage && !closed && <><Btn kind="secondary" disabled={save.isPending} onClick={() => save.mutate()}>Save details</Btn><CloseJob total={total} split={split} hasBill={!!b} busy={close.isPending} onClose={() => close.mutate()} /></>}
@@ -59,6 +61,7 @@ function Body({ id, d }: { id: string; d: J }) {
                 <span className="flex items-center gap-3"><b className="text-xl tabular-nums">{rupees(total)}</b></span>
               </div>
             ) : <div className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">There is no bill yet. Make the bill first, then come back to close the job.</div>}
+            {unpaid > 0 && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{rupees(unpaid)} is not paid and not on Udhaar. Record the payment or put it on Udhaar on the bill, then close the job.{m.pendingPaise > 0 ? ` ${rupees(m.pendingPaise)} is waiting to be confirmed.` : ""}</div>}
             <div className="flex flex-wrap gap-2.5">{b ? <><Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>Open bill</Link><Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>Record payment</Link></> : <Link href={`/app/jobs/${id}/bill`} className={btnClass("primary")}>Go to the bill step</Link>}</div>
           </Section>
           <Section id="h-hand" title="2. Handing over">

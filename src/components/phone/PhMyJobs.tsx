@@ -18,7 +18,7 @@ export function PhMyJobs() {
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
   const q = useQuery({ queryKey: ["jobs", "all"], queryFn: () => api.jobs(), enabled: allowed });
   const [f, setF] = useState("All"); const [s, setS] = useState("");
-  const open = useMemo(() => (q.data ?? []).filter((j) => j.status !== "delivered"), [q.data]);
+  const open = useMemo(() => (q.data ?? []).filter((j) => j.status !== "delivered" && j.status !== "cancelled"), [q.data]);
   const list = open.filter((j) => (f === "All" || FILTER[f]?.includes(j.status)) && (!s.trim() || (j.vehicle?.plate ?? "").replace(/\s/g, "").toLowerCase().includes(s.replace(/\s/g, "").toLowerCase())));
   if (!allowed) return <PhDenied text="Jobs are for the garage counter and mechanics. Ask the owner if you need it. Roles are set in Staff and roles." />;
   return (

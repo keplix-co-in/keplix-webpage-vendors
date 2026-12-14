@@ -8,6 +8,7 @@ import { steps } from "@/lib/steps";
 import { Plate, carName, jobNo } from "@/components/work";
 import { Ico, ICON, PhotoPick } from "@/components/steps";
 import { PH_CHIP, PhChip, PhDenied } from "./index";
+import { ErrorNote } from "@/components/ui";
 
 /** Ph-JobWork: the mechanic's phone screen for one car. Tasks to tick, photos, ask for a part, work done · tell the counter. No prices. */
 const TONE: Record<string, [string, keyof typeof PH_CHIP]> = { received: ["Received", "grey"], inspecting: ["Received", "grey"], estimate_sent: ["Waiting", "amber"], approved: ["Approved", "blue"], in_progress: ["In work", "blue"], qc: ["Done", "green"], ready: ["Done", "green"], delivered: ["Done", "green"] };
@@ -29,6 +30,8 @@ export function PhJobWork({ id }: { id: string }) {
   const [label, tone] = TONE[j.status] ?? ["Received", "grey"];
   const tasks = (j.lines ?? []).filter((l) => isBillable(approvalOf(l)));
   const finished = ["qc", "ready", "delivered"].includes(j.status);
+  // the server refuses changes to a billed or closed job
+  const locked = finished || !!j.bill || j.status === "cancelled";
   const pics: { id: string; label?: string; dataUrl: string }[] = photos.data?.photos ?? [];
   return (
     <div className="flex flex-col gap-4">
@@ -42,7 +45,7 @@ export function PhJobWork({ id }: { id: string }) {
         {digits.length === 10 && <a href={`tel:+91${digits}`} className="inline-flex min-h-11 flex-none items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call</a>}</section>}
       <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">Tasks</h2>
         {tasks.map((l) => (
-          <button key={l.id} type="button" aria-pressed={!!l.done} disabled={tick.isPending || finished} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
+          <button key={l.id} type="button" aria-pressed={!!l.done} disabled={tick.isPending || locked} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
             <span aria-hidden className="grid size-7 flex-none place-items-center rounded-lg border-2 text-white" style={{ borderColor: l.done ? "#135c32" : "#5f594f", background: l.done ? "#135c32" : "#fff" }}>{l.done ? <Ico d={ICON.check} s={16} /> : null}</span>
             <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}</span></button>))}
         {tasks.length === 0 && <span className="text-sm text-ink-2">No approved work lines yet.</span>}
@@ -59,9 +62,10 @@ export function PhJobWork({ id }: { id: string }) {
           <div className="flex flex-col gap-1.5"><label htmlFor="ph-part" className="text-[13px] font-semibold text-ink-2">Which part?</label><input id="ph-part" value={part} onChange={(e) => setPart(e.target.value)} placeholder="Brake fluid DOT 4, 1 litre" className="h-12 rounded-xl border border-[#d4cec2] bg-white px-3 text-[15px]" /></div>
           <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setSheet(false)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">Cancel</button><button type="button" disabled={part.trim().length < 2 || ask.isPending} onClick={() => ask.mutate()} className="min-h-12 cursor-pointer rounded-xl border-0 bg-accent text-[15px] font-semibold text-white disabled:opacity-50">Send to counter</button></div></section>)}
       <div className="flex flex-col gap-2.5">
+        <ErrorNote error={tick.error ?? addPhoto.error ?? ask.error ?? done.error} />
         {sent && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">Sent to the counter.</div>}
-        {!finished && !sheet && <button type="button" onClick={() => setSheet(true)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">Ask for a part</button>}
-        {!finished && <button type="button" disabled={done.isPending} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white">Work done · tell the counter</button>}
+        {!locked && !sheet && <button type="button" onClick={() => setSheet(true)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">Ask for a part</button>}
+        {!locked && <button type="button" disabled={done.isPending} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white">Work done · tell the counter</button>}
         {finished && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold text-[#135c32]">Work done. The counter has been told.</div>}
       </div>
     </div>

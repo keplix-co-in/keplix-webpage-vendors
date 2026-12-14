@@ -42,6 +42,7 @@ export interface Customer {
 }
 export interface JobSummary {
   billed?: boolean;
+  deliveredAt?: string | null;
   id: string; number: number; status: JobStatus; complaint: string; promisedAt?: string | null; createdAt?: string;
   customer?: { id: string; name: string; phone?: string | null };
   vehicle?: Vehicle; assignedToId?: string | null;

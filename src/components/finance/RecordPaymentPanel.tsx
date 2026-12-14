@@ -29,7 +29,8 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
   const done = async () => { for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash"]) await qc.invalidateQueries({ queryKey: [k] }); onClose(); };
   const save = useMutation({
     mutationFn: async () => {
-      for (const m of ["cash", "card"] as const) if (split[m] > 0) await api.recordPayment(bill.id, { method: m, amountPaise: split[m] });
+      if (split.cash > 0) await api.recordPayment(bill.id, { method: "cash", amountPaise: split.cash });
+      if (split.card > 0) { const p = await api.recordPayment(bill.id, { method: "card", amountPaise: split.card }); if (can("payments.confirm")) await api.confirmPayment(p.id); }
       if (split.upi > 0) { const p = await api.recordPayment(bill.id, { method: "upi", amountPaise: split.upi, utr }); if (can("payments.confirm")) await api.confirmPayment(p.id); }
       if (split.udhaar > 0) await api.recordPayment(bill.id, { method: "udhaar", amountPaise: split.udhaar, dueDate: due });
     },

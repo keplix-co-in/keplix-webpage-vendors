@@ -95,10 +95,17 @@ function NewJob() {
         ...(vehicleId ? { vehicleId } : { vehicle: { plate: plateTyped, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}), ...(fuel ? { fuel } : {}) } }),
       };
       const job = await api.createJob(body);
+      // The job exists from here on: a later failure must not leave the form open (a second Save would make a second job).
+      const failed: string[] = [];
+      const attempt = async (what: string, run: () => Promise<unknown>) => { try { await run(); return true; } catch (x) { failed.push(`${what} (${x instanceof Error ? x.message : "failed"})`); return false; } };
       // Check-in details: marks, belongings, then photos and the signature (the signature needs the saved check-in).
-      await steps.saveCheckin(job.id, { marks, belongings: belong, complaintText: complaint || null });
-      for (const [slot, dataUrl] of Object.entries(photos)) await steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl });
-      if (sign) await steps.sign(job.id, sign);
+      const saved = await attempt("marks and belongings", () => steps.saveCheckin(job.id, { marks, belongings: belong, complaintText: complaint || null }));
+      for (const [slot, dataUrl] of Object.entries(photos)) await attempt(`photo ${slot}`, () => steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl }));
+      if (sign) {
+        if (saved) await attempt("signature", () => steps.sign(job.id, { ...sign, name: sign.name.trim() || custName?.trim() || "Customer" }));
+        else failed.push("signature (check-in was not saved)");
+      }
+      if (failed.length) sessionStorage.setItem(`job-warn-${job.id}`, `The job was created, but these were not saved: ${failed.join(", ")}.`);
       if (apptId) void qc.invalidateQueries({ queryKey: ["appointments"] });
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }

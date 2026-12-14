@@ -59,9 +59,14 @@ function Jobs() {
 
   const todayStr = todayIST();
   const weekAgo = new Date(new Date(`${todayStr}T00:00:00Z`).getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
-  const inRange = (j: JobSummary) => j.status !== "delivered" || (range === "today" ? !!j.createdAt && j.createdAt.slice(0, 10) >= todayStr : !j.createdAt || j.createdAt.slice(0, 10) >= weekAgo);
+  // Delivered cars count by the IST day they left. Without a delivery time, keep recent arrivals rather than lose one delivered today.
+  const inRange = (j: JobSummary) => {
+    if (j.status !== "delivered") return true;
+    if (j.deliveredAt) return todayIST(Date.parse(j.deliveredAt)) >= (range === "today" ? todayStr : weekAgo);
+    return !!j.createdAt && todayIST(Date.parse(j.createdAt)) >= weekAgo;
+  };
   let jobs = all.filter((j) => (mech === "All" ? true : mech === "Not given" ? !j.assignedTo : j.assignedTo?.name === mech));
-  if (statusParam) jobs = jobs.filter((j) => j.status === statusParam);
+  jobs = jobs.filter((j) => (statusParam ? j.status === statusParam : j.status !== "cancelled"));
   const shown = jobs.filter(inRange);
 
   return (

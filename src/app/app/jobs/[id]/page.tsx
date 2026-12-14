@@ -1,5 +1,5 @@
 "use client";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +29,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const me = useMe().data;
   const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
+  // left by New job when the job was made but a check-in step failed; shown once
+  const [saveWarn] = useState(() => (typeof window === "undefined" ? null : sessionStorage.getItem(`job-warn-${id}`)));
+  useEffect(() => { sessionStorage.removeItem(`job-warn-${id}`); }, [id]);
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["job", id] }); void qc.invalidateQueries({ queryKey: ["jobs"] }); };
   // Work done: the job moves to Ready. The owner or manager goes on to the bill; a mechanic only tells the counter.
@@ -41,7 +44,11 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
   const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", gst: "", partId: "" });
   const add = useMutation({
-    mutationFn: () => api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise: rupeesToPaise(line.price) ?? 0, gstRate: Number(line.gst) || 0, ...(line.partId ? { partId: line.partId } : {}) }),
+    mutationFn: async () => {
+      const unitPaise = line.price.trim() ? rupeesToPaise(line.price) : null;
+      if (unitPaise === null) throw new Error("Enter a valid price in rupees.");
+      return api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise, gstRate: Number(line.gst) || 0, ...(line.partId ? { partId: line.partId } : {}) });
+    },
     onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
@@ -73,6 +80,10 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
   const isExtra = billable.length > 0;
   const mainLines = isExtra ? lines.filter((l) => approvalOf(l) !== "pending") : lines;
+  // the server locks a billed, delivered or cancelled job, so its edit controls are not offered
+  const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
+  // a ₹0 line has no price for the customer to say yes to
+  const priced = waiting.filter((l) => (l.totalPaise ?? 0) > 0);
   const doneCount = billable.filter((l) => l.done).length;
   const nextText = j.status === "cancelled" ? "This job was cancelled."
     : j.status === "delivered" ? "The car has been delivered."
@@ -86,7 +97,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
     <Page>
       <StepHeader job={j} active="work" chip={<Chip status={j.status} />} actions={!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         sub={[j.vehicle?.fuel, j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null, j.createdAt ? `came in ${hhmm(j.createdAt)}` : null, j.promisedAt ? `promised by ${new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null].filter(Boolean).join(" · ")} />
-      <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error} />
+      <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error ?? tick.error ?? addPhoto.error} />
+      {saveWarn && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{saveWarn}</p>}
 
       <JobColumns rail={<>
           <RailCard next={nextText}>
@@ -139,21 +151,21 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
                 {mainLines.map((l) => { const ap = approvalOf(l); return (
                   <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
-                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
+                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
                     <span role="cell" className="tabular-nums">{l.qty}</span>
                     <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
                     <span role="cell" className="flex flex-wrap items-center gap-2">
                       <Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>
                       {ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}
-                      {can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
+                      {!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
                     </span>
                   </div>
                 ); })}
                 {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
               </TableShell>
               <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
-                {can("jobs.prices") && (
+                {!locked && can("jobs.prices") && (
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
                     <input id="disc" inputMode="decimal" className={FIELD_INPUT} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
@@ -168,7 +180,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </section>
           )}
-          {showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
+          {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
             <section aria-labelledby="extra-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
               <div className="flex flex-col gap-0.5"><h2 id="extra-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">Extra work</h2><span className="text-[13px] text-muted">{isExtra ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job and its price, then get the customer's yes."}</span></div>
               {isExtra && waiting.length > 0 && (
@@ -176,15 +188,16 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                   {waiting.map((l) => (
                     <li key={l.id} className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px]">
                       <span className="font-semibold">{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
-                      <span className="flex items-center gap-3"><span className="text-xs font-[650] text-[#7a4b05]">Waiting for customer</span><b className="tabular-nums">{formatPaise(l.totalPaise)}</b>{can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}</span>
+                      <span className="flex items-center gap-3"><span className="text-xs font-[650] text-[#7a4b05]">Waiting for customer</span><b className="tabular-nums">{formatPaise(l.totalPaise)}</b>{!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}</span>
                     </li>
                   ))}
                 </ul>
               )}
                   <div className="flex flex-wrap gap-2">
                     {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, more work is needed on your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />Send new lines for approval</a>}
-                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending} onClick={() => yesOnCall.mutate(waiting.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
+                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => yesOnCall.mutate(priced.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
                   </div>
+              {waiting.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">A line at ₹0 cannot be approved on call. Remove it and add it again with a price.</span>}
               {can("jobs.prices") && (
                 <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr]">
@@ -206,7 +219,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fde0dc] px-3.5 text-[15px] font-semibold text-[#9b1c1c]"><Ico d={ICON.x} s={20} />{l.name}: customer said no. Do not change.</li>
                 ) : isBillable(approvalOf(l)) ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-line px-3.5">
-                    <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />
+                    <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending || locked} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />
                     <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
                   </li>
                 ) : (
@@ -224,7 +237,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               ))}
               {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-[#3b362f]"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
             </div>
-            {(j as { voiceNoteText?: string }).voiceNoteText && <div className="flex items-start gap-3 rounded-xl bg-[#f2efe8] px-3.5 py-2.5"><Ico d={ICON.mic} s={20} /><span className="flex flex-col"><span className="text-[15px] font-semibold">Voice note</span><span className="text-[13px] text-ink-2">“{(j as { voiceNoteText?: string }).voiceNoteText}”</span></span></div>}
+            {j.notes && <div className="flex items-start gap-3 rounded-xl bg-[#f2efe8] px-3.5 py-2.5"><Ico d={ICON.mic} s={20} /><span className="flex flex-col"><span className="text-[15px] font-semibold">Voice note</span><span className="text-[13px] text-ink-2">“{j.notes}”</span></span></div>}
           </Section>
           <details className="rounded-2xl border border-line bg-white p-5">
             <summary className="cursor-pointer text-[17px] font-[650]">History ({(j.events ?? []).length})</summary>

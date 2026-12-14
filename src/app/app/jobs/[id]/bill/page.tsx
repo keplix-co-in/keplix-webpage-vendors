@@ -11,6 +11,7 @@ import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneyS
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, rupees, udhaarProblem } from "@/lib/jobflow";
 import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
+import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
 
 const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
 
@@ -25,18 +26,28 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
   const estQ = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), enabled: allowed, retry: false });
   const [text, setText] = useState<SplitText>(ZERO); const [due, setDue] = useState("");
   const [err, setErr] = useState<unknown>(null);
+  const [utr, setUtr] = useState("");
   const split = toSplit(text);
   const problem = udhaarProblem(split, due, todayIST());
+  const utrUsed = useUtrUsed(utr);
+  const utrBad = split.upi > 0 && (!validUtr(utr) || utrUsed);
   const gen = useMutation({
     mutationFn: async (total: number) => {
       if (!(split.cash + split.upi + split.card + split.udhaar <= total)) throw new Error("The payment boxes add up to more than the bill.");
+      // checked before makeBill: once the bill exists it cannot be made again, so a bad UTR must stop here
+      if (split.upi > 0 && !validUtr(utr)) throw new Error("Enter the 12 digit UTR for the UPI payment.");
       const { bill } = await api.makeBill(id);
-      for (const m of ["cash", "upi", "card"] as const) if (split[m] > 0) await api.recordPayment(bill.id, { method: m, amountPaise: split[m] });
+      for (const m of ["cash", "upi", "card"] as const) if (split[m] > 0) {
+        const p = await api.recordPayment(bill.id, { method: m, amountPaise: split[m], ...(m === "upi" ? { utr } : {}) });
+        if (m !== "cash" && can("payments.confirm")) await api.confirmPayment(p.id);
+      }
       if (split.udhaar > 0) await api.recordPayment(bill.id, { method: "udhaar", amountPaise: split.udhaar, dueDate: due });
       return bill;
     },
-    onSuccess: () => { setErr(null); for (const k of ["job", "bill", "bills", "udhaar", "payments"]) void qc.invalidateQueries({ queryKey: [k] }); },
+    onMutate: () => setErr(null),
     onError: setErr,
+    // also after a failure: the bill and some payments may already be saved, so show them and do not take cash twice
+    onSettled: () => Promise.all(["job", "bill", "bills", "udhaar", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
   if (!allowed) return <Page><NoAccess need="Create bills" role={me?.role.name} person={me?.user.name} phone="Mechanics tell the counter when the work is done. The owner or manager makes the bill. Roles are set in Staff and roles." /></Page>;
   if (q.isLoading) return <Loading />;
@@ -61,7 +72,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{money(t.total)}</span></div>
             <span className="text-[13px] leading-[1.45] text-muted">The bill number is given when you generate it. After that, lines and amounts are locked. A change later needs a credit note.</span>
             <div className="flex flex-col gap-2.5">
-              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem} onClick={() => gen.mutate(t.total)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
+              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad} onClick={() => gen.mutate(t.total)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
               {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>Go to handover<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>Go to handover</span>}
               <span className="text-[13px] text-muted">First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or put on Udhaar.</span>
             </div>
@@ -84,6 +95,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
           ) : (
             <Section id="bill-pay" title="Payment" aside={<span className="font-normal text-ink-2">Part payment is fine. Leave a box at 0 if it was not used</span>}>
               <MoneySplit text={text} onChange={setText} total={t.total} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} problem={problem} />
+              {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
               <span className="text-[13px] text-muted">Example: part UPI and the rest on Udhaar. The job can only close when the bill is fully paid or put on Udhaar.</span>
             </Section>
           )}

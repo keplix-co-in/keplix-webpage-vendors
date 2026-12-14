@@ -15,6 +15,7 @@ import { balancePaise, canClose, rupees, udhaarProblem, MONEY_LINE } from "@/lib
 import { rupeesToPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
+import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
 
 interface QLine { kind: "labour" | "part"; name: string; qty: number; unitPaise: number }
 const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
@@ -34,13 +35,16 @@ function QuickJob() {
   const sum = (k: string) => lines.filter((l) => l.kind === k).reduce((s, l) => s + Math.round(l.qty * l.unitPaise), 0);
   const problem = udhaarProblem(split, due, todayIST());
   const plate = normalizePlate(lk.q);
+  const [utr, setUtr] = useState("");
+  const utrUsed = useUtrUsed(utr);
+  const utrBad = split.upi > 0 && (!validUtr(utr) || utrUsed);
   const custOk = !!lk.customer || (lk.isNew && name.trim() !== "" && phone.replace(/\D/g, "").length >= 10);
   const carOk = !!lk.vehicle || ((lk.isNew || lk.addCar) && plate.length >= 6);
-  const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem;
+  const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad;
   const run = useMutation({
     mutationFn: () => {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
-      const payments = (["cash", "upi", "card"] as const).filter((m) => split[m] > 0).map((m) => ({ method: m, amountPaise: split[m] }));
+      const payments = (["cash", "upi", "card"] as const).filter((m) => split[m] > 0).map((m) => ({ method: m, amountPaise: split[m], ...(m === "upi" ? { utr } : {}) }));
       if (split.udhaar > 0) payments.push({ method: "udhaar", amountPaise: split.udhaar, dueDate: due } as never);
       return steps.quick({
         complaint: lines.map((l) => l.name).join(", "), ...(mech ? { mechanicId: mech } : {}),
@@ -96,6 +100,7 @@ function QuickJob() {
           </FormSection>
           <FormSection title="3. Payment" hint="Leave a box at 0 if it was not used">
             <MoneySplit text={text} onChange={setText} total={total} dueDate={due} onDue={setDue} customer={lk.customer?.name ?? name} upiId={me?.garage.upiId} problem={problem} />
+            {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
           </FormSection>
         </div>
         <aside className={FORM_ASIDE} aria-label="Bill summary">

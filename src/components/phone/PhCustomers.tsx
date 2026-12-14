@@ -33,7 +33,7 @@ export function PhCustomers() {
           </Link>); })}
         {list.isSuccess && rows.length === 0 && <PhEmpty>No customers match.</PhEmpty>}
       </div>
-      {can("customers.edit") && <Link href="/app/customers?new=1" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold text-ink no-underline">Add customer</Link>}
+      {can("customers.edit") && <Link href="/app/customers/new" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold text-ink no-underline">Add customer</Link>}
     </div>
   );
 }

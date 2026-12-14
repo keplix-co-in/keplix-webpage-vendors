@@ -70,7 +70,7 @@ export default function Today() {
   const counter = can("jobs.view_all");
   const isMech = !counter && can("jobs.view_own");
   const money = d?.money;
-  const jobs = d?.jobs ?? [];
+  const jobs = (d?.jobs ?? []).filter((j) => j.status !== "cancelled");
   const open = jobs.filter((j) => j.status !== "delivered");
   const by = (s: string[]) => open.filter((j) => s.includes(j.status));
   const waiting = by(["estimate_sent"]);
