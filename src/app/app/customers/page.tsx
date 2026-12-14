@@ -31,7 +31,7 @@ function CustomersInner() {
   return (
     <Page>
       <TitleBlock title="Customers" subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? "your garage"}.`}>
-        {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">Customer groups</ALink>}<ALink href="/app/customers/import">{UP}Import customers</ALink><ALink href="/app/vehicles/new">Add vehicle</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
+        {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">Customer groups</ALink>}{can("roles.manage") && <ALink href="/app/customers/import">{UP}Import customers</ALink>}<ALink href="/app/vehicles/new">Add vehicle</ALink><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink></>}
         {!edit && <Chip tone="received">View only</Chip>}
       </TitleBlock>
       {edit && <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#fdf0c8] px-4 py-3 text-sm text-[#5c3a04]"><span className="font-[650]">Tip</span><span>New customers usually get added from New job. Use Add customer only when there is no job yet.</span><Link href="/app/jobs/new" className="font-[650] text-[#5c3a04]">Go to New job</Link></div>}
@@ -54,7 +54,7 @@ function CustomersInner() {
           <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-[#f2efe8] text-ink-2"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3" /></svg></span>
           <h2 className="m-0 font-heading text-[22px] font-bold">No customers yet</h2>
           <p className="m-0 max-w-[420px] text-[15px] leading-relaxed text-ink-2">Customers are added when you open a job card. You can also bring your old list in one go from a CSV file.</p>
-          {edit && <div className="flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink><ALink href="/app/customers/import">{UP}Import customers</ALink></div>}
+          {edit && <div className="flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/customers/new">{PLUS}Add customer</ALink>{can("roles.manage") && <ALink href="/app/customers/import">{UP}Import customers</ALink>}</div>}
         </section>
       ) : !list.isLoading && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white">

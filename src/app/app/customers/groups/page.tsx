@@ -6,47 +6,57 @@ import { apiC } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, LField, NoAccess, Page, TitleBlock } from "@/components/work";
-import { Card, Note, Pill } from "@/components/work/crm";
+import { Back, Card, Note } from "@/components/work/crm";
 
-/** Customer groups: saved lists of customers. Owner makes groups, Manager views. */
+type G = { key: string; name: string; rule: string; count: number; builtin: boolean };
+
+/** Customer groups: saved filters. Owner makes and deletes them, Manager and Accountant open them. A group never sends anything. */
 export default function GroupsPage() {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("appointments.manage");
   const q = useQuery({ queryKey: ["crm", "segments"], queryFn: apiC.segments, enabled: allowed });
-  const [open, setOpen] = useState(""); const [name, setName] = useState(""); const [rules, setRules] = useState([{ field: "last_visit_days", value: "90" }]); const [count, setCount] = useState<number | null>(null); const [msg, setMsg] = useState("");
-  const prev = useMutation({ mutationFn: () => apiC.previewSegment(rules), onSuccess: (r) => setCount(r.count) });
-  const save = useMutation({ mutationFn: () => apiC.saveSegment({ name, rules }), onSuccess: (r) => { setMsg(`Group saved: ${name}. ${r.count} customers.`); setName(""); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
+  const [open, setOpen] = useState(""); const [name, setName] = useState(""); const [f, setF] = useState({ type: "any", ud: "any", visit: "any" }); const [msg, setMsg] = useState("");
+  const rules = [f.type !== "any" && { field: "type_is", value: f.type }, f.ud !== "any" && { field: "has_udhaar", value: f.ud }, f.visit !== "any" && { field: "last_visit_days", value: String(Number(f.visit) * 30) }].filter(Boolean) as { field: string; value: string }[];
+  const live = useQuery({ queryKey: ["crm", "segments", "preview", rules], queryFn: () => apiC.previewSegment(rules), enabled: allowed && rules.length > 0 && !!q.data?.canEdit });
+  const save = useMutation({ mutationFn: () => apiC.saveSegment({ name: name.trim(), rules }), onSuccess: (r) => { setMsg(`Group saved: ${name.trim()}. ${r.count} customers.`); setName(""); setF({ type: "any", ud: "any", visit: "any" }); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
   const del = useMutation({ mutationFn: (k: string) => apiC.deleteSegment(k), onSuccess: () => qc.invalidateQueries({ queryKey: ["crm"] }) });
   if (!allowed) return <Page><NoAccess need="View customer groups" role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Page><Loading /></Page>;
   const d = q.data; if (!d) return <Page><ErrorNote error={q.error} /></Page>;
-  const setRule = (i: number, p: object) => { setCount(null); setRules(rules.map((r, j) => (j === i ? { ...r, ...p } : r))); };
+  const groups = d.groups as G[]; const pick = (id: string, label: string, v: string, set: (x: string) => void, opts: [string, string][]) => <LField id={id} label={label}><select id={id} value={v} onChange={(e) => set(e.target.value)} className={FIELD_INPUT}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></LField>;
   return (
     <Page>
-      <TitleBlock title="Customer groups" subtitle="Saved lists of customers. Open a group to see who is in it." />
-      {msg && <Note>{msg}</Note>}<ErrorNote error={save.error ?? prev.error ?? del.error} />
+      <Back href="/app/customers">Customers</Back>
+      <TitleBlock title="Customer groups" subtitle="A group is a saved filter on your customers, such as Company customers or Has Udhaar. Click a group to see who is in it. A group updates itself as customers change." />
+      {msg && <Note>{msg}</Note>}<ErrorNote error={save.error ?? del.error} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
-          {(d.groups as any[]).map((g) => (  
-            <Card key={g.key} title={g.name} aside={<Pill tone="grey">{g.count}</Pill>}>
-              <div className="flex flex-col gap-1 text-sm"><span><b>Rule</b> {g.rule}</span><span><b>Good for</b> {g.good}</span></div>
-              <div className="flex flex-wrap gap-4 text-sm font-semibold"><button type="button" className="font-semibold text-accent" aria-expanded={open === g.key} onClick={() => setOpen(open === g.key ? "" : g.key)}>{open === g.key ? "Hide list" : "View list"}</button>{d.canEdit && !g.builtin && <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-bad" onClick={() => del.mutate(g.key)}>Delete</button>}</div>
-              {open === g.key && <GroupMembers gkey={g.key} />}
-            </Card>
-          ))}
-          <p className="m-0 text-[13px] text-muted">Customers who said STOP to WhatsApp are never messaged, whatever group they are in.</p>
+          <h2 className="m-0 text-[17px] font-[650]">Your groups <span className="text-sm font-normal text-muted">{groups.length}</span></h2>
+          <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))]">
+            {groups.map((g) => (
+              <button key={g.key} type="button" aria-expanded={open === g.key} onClick={() => setOpen(open === g.key ? "" : g.key)} className="flex cursor-pointer flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px] text-left font-[inherit]">
+                <span className="flex items-baseline justify-between gap-3"><span className="text-[15px] font-semibold">{g.name}</span><span className="font-heading text-2xl font-bold tabular-nums">{g.count}</span></span>
+                <span className="text-sm text-ink-2">{g.rule}</span>
+                <span className="text-[13px] text-muted">{g.builtin ? "Built in" : "Saved by owner"} · {open === g.key ? "Hide the list" : "Open the list"}</span>
+              </button>
+            ))}
+          </div>
+          {groups.filter((g) => g.key === open).map((g) => <Card key={g.key} title={g.name} aside={d.canEdit && !g.builtin ? <button type="button" className="font-semibold text-bad" onClick={() => del.mutate(g.key)}>Delete group</button> : undefined}><GroupMembers gkey={g.key} /></Card>)}
+          <p className="m-0 rounded-xl bg-[#f2efe8] p-3.5 text-sm text-ink-2">Groups only filter the list. They do not send anything. To message one customer, use the Message preview box on their page or in <Link href="/app/reminders" className="font-semibold">Service reminders</Link>.</p>
         </div>
-        {d.canEdit && (
-          <Card title="Make a new group" className="flex-[1_1_340px]">
-            <span className="text-sm text-ink-2">Pick simple rules. All of them must be true.</span>
-            <LField id="sg-name" label="Group name"><input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Diesel owners, not seen in 90 days" className={FIELD_INPUT} /></LField>
-            {rules.map((r, i) => <div key={i} className="flex gap-2"><select aria-label={`Rule ${i + 1} field`} value={r.field} onChange={(e) => setRule(i, { field: e.target.value })} className={FIELD_INPUT}>{(d.fields as { key: string; label: string }[]).map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</select><input aria-label={`Rule ${i + 1} value`} value={r.value} onChange={(e) => setRule(i, { value: e.target.value })} className={`${FIELD_INPUT} !w-28`} /></div>)}
-            <div className="flex gap-2">{rules.length < 5 && <Btn kind="secondary" onClick={() => setRules([...rules, { field: "fuel_is", value: "diesel" }])}>Add rule</Btn>}<Btn kind="secondary" disabled={prev.isPending} onClick={() => prev.mutate()}>Count customers</Btn></div>
-            {count !== null && <span className="text-sm font-semibold">{count} customers match.</span>}
-            <div><Btn disabled={save.isPending || name.trim().length < 2 || rules.some((r) => !r.value.trim())} onClick={() => save.mutate()}>Save group</Btn></div>
-          </Card>
-        )}
+        <Card title={d.canEdit ? "Make a new group" : "View only"} className="flex-[1_1_320px]">
+          {d.canEdit ? <>
+            <span className="text-sm text-ink-2">Pick simple filters. All of them must match.</span>
+            <LField id="sg-name" label="Group name"><input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Company customers" className={FIELD_INPUT} /></LField>
+            {pick("sg-type", "Type", f.type, (x) => setF({ ...f, type: x }), [["any", "Any"], ["person", "Person"], ["company", "Company"]])}
+            {(d.fields as { key: string }[]).some((x) => x.key === "has_udhaar") && pick("sg-ud", "Udhaar", f.ud, (x) => setF({ ...f, ud: x }), [["any", "Any"], ["yes", "Owes us money"], ["no", "No udhaar"]])}
+            {pick("sg-visit", "Last visit", f.visit, (x) => setF({ ...f, visit: x }), [["any", "Any time"], ["3", "Not in 3 months"], ["6", "Not in 6 months"], ["12", "Not in 12 months"]])}
+            <div className="flex items-center justify-between rounded-xl bg-[#f2efe8] p-3 text-sm"><span>Customers in this group right now</span><b className="tabular-nums">{rules.length ? live.data?.count ?? "…" : "All"}</b></div>
+            <div><Btn disabled={save.isPending || name.trim().length < 2 || rules.length === 0} onClick={() => save.mutate()}>Save group</Btn></div>
+          </> : <span className="text-sm text-ink-2">Manager can see groups and open the lists. Only the Owner can make, change or delete a group.</span>}
+        </Card>
       </div>
+      <p className="m-0 text-[13px] text-muted">Owner makes, changes and deletes groups. Manager and Accountant can open groups and lists. Mechanics never see phone numbers in any list.</p>
     </Page>
   );
 }
