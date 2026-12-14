@@ -194,9 +194,10 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <Section id="cust-h" title="Customer" className="gap-2.5">
             <span className="text-lg font-[650]">{j.customer ? (can("customers.view") ? <Link href={`/app/customers/${j.customer.id}`} className="no-underline">{j.customer.name}</Link> : j.customer.name) : "—"}</span>
-            {!isMech && <span className="flex items-center gap-2 text-[15px] tabular-nums"><Phone value={j.customer?.phone} /></span>}
+            {(!isMech || wa) && <span className="flex items-center gap-2 text-[15px] tabular-nums"><Phone value={j.customer?.phone} /></span>}
+            {wa && <a href={`tel:+91${wa.slice(-10)}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call customer</a>}
             {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} earlier visit{sd.earlierVisits.count > 1 ? "s" : ""} · last on {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
-            {isMech && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
+            {isMech && !wa && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold text-ink-2">Assigned mechanic</span>
               <div className="flex flex-wrap items-center justify-between gap-2">

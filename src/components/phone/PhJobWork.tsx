@@ -24,6 +24,8 @@ export function PhJobWork({ id }: { id: string }) {
   const j = q.data;
   if (q.isError) return <PhDenied text="Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles." />;
   if (!j) return <p className="p-4 text-sm text-muted">Loading…</p>;
+  // the server sends a full number only to people the owner allows; a masked one contains x
+  const digits = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "").slice(-10);
   const [label, tone] = TONE[j.status] ?? ["Received", "grey"];
   const tasks = (j.lines ?? []).filter((l) => isBillable(approvalOf(l)));
   const finished = ["qc", "ready", "delivered"].includes(j.status);
@@ -36,6 +38,8 @@ export function PhJobWork({ id }: { id: string }) {
         <PhChip tone={tone}>{label}</PhChip>
       </div>
       <Plate plate={j.vehicle?.plate} />
+      {j.customer && <section className="flex items-center justify-between gap-2.5 rounded-2xl border border-line bg-white p-3.5"><span className="min-w-0 truncate text-base font-[650]">{j.customer.name}</span>
+        {digits.length === 10 && <a href={`tel:+91${digits}`} className="inline-flex min-h-11 flex-none items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call</a>}</section>}
       <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">Tasks</h2>
         {tasks.map((l) => (
           <button key={l.id} type="button" aria-pressed={!!l.done} disabled={tick.isPending || finished} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
