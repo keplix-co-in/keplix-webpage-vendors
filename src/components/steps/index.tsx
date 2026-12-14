@@ -39,24 +39,54 @@ export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "w
   return slot ? createPortal(bar, slot) : bar;
 }
 
-/** Common header of the bill and handover pages: back link to the job card, plate, title, chip, subtitle, actions, then the step bar. */
-export function StepHeader({ job, title, chip, active, sub, actions }: { job: J; title: string; chip?: ReactNode; active: "new" | "work" | "bill" | "handover"; sub?: ReactNode; actions?: ReactNode }) {
+/** The one top card of the job card, bill and handover pages: who and which car, with the call button, then the step bar. */
+export function StepHeader({ job, title, chip, active, sub, actions }: { job: J; title?: string; chip?: ReactNode; active: "new" | "work" | "bill" | "handover"; sub?: ReactNode; actions?: ReactNode }) {
+  const phone: string = job.customer?.phone ?? "";
+  const tel = /x/i.test(phone) ? "" : phone.replace(/\D/g, "").slice(-10);
   return (
-    <div className="flex flex-col gap-3.5">
-      <Link href={`/app/jobs/${job.id}`} className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Job {jobNo(job.number)}</Link>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col gap-2.5">
+      <Link href={title ? `/app/jobs/${job.id}` : "/app/jobs"} className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>{title ? "Job card" : "Jobs board"}</Link>
+      <header className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-white p-5">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3.5">
             <Plate plate={job.vehicle?.plate} />
-            <h1 className="m-0 font-heading text-[28px] font-bold tracking-[-0.025em]">{title}</h1>
+            <h1 className="m-0 font-heading text-[26px] font-bold tracking-[-0.025em]">{title ? `${title} · ` : ""}{carName(job.vehicle)}</h1>
             {chip}
           </div>
-          <p className="m-0 max-w-[760px] text-[15px] text-ink-2">{sub ?? `${carName(job.vehicle)} · ${job.customer?.name ?? ""} · Job ${jobNo(job.number)}`}</p>
+          <p className="m-0 text-sm text-ink-2">Job <span className="font-mono font-semibold">{jobNo(job.number)}</span>{sub ? <> · {sub}</> : null}</p>
+          {job.complaint && <p className="m-0 text-[15px] font-semibold">{job.complaint}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
-      </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {job.customer && <div className="flex flex-col"><span className="text-[15px] font-[650]">{job.customer.name}</span>{phone && <span className="text-sm tabular-nums text-ink-2">{phone}</span>}</div>}
+          {tel.length === 10 && <a href={`tel:+91${tel}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call customer</a>}
+          {actions}
+        </div>
+      </header>
       <JobSteps jobId={job.id} active={active} />
     </div>
+  );
+}
+
+/** Work on the left, money and the main button on the right. Same on all three pages. */
+export function JobColumns({ rail, children }: { rail: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">{children}</div>
+      <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">{rail}</aside>
+    </div>
+  );
+}
+
+/** The first card on the right: what to do now, the amounts, and the buttons. */
+export function RailCard({ next, children }: { next: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label="Next step" className="flex flex-col overflow-hidden rounded-2xl border border-ink bg-white">
+      <div className="flex flex-col gap-0.5 bg-ink px-[18px] py-3.5 text-white">
+        <span className="text-xs font-[650] uppercase tracking-[.08em] opacity-70">Next step</span>
+        <span className="text-[17px] font-[650] leading-snug">{next}</span>
+      </div>
+      <div className="flex flex-col gap-2.5 p-[18px]">{children}</div>
+    </section>
   );
 }
 

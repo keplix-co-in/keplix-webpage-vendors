@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { ErrorNote, Loading } from "@/components/ui";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ALink, Btn, Chip, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass } from "@/components/work";
-import { Ico, ICON, StepHeader } from "@/components/steps";
+import { Ico, ICON, StepHeader, JobColumns, RailCard } from "@/components/steps";
 import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, rupees, udhaarProblem } from "@/lib/jobflow";
 import { todayIST } from "@/lib/dates";
@@ -53,10 +53,21 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
   return (
     <Page>
       <StepHeader job={j} title="Bill" active="bill" chip={<Chip tone={bill ? "done" : "received"}>{bill ? `Bill #${bill.number}` : "Not generated yet"}</Chip>}
-        sub={`${j.vehicle?.make ?? ""} ${j.vehicle?.model ?? ""} · ${j.customer?.name ?? ""} · Job J-${j.number} · Step 3 of 4. The bill is made from the job lines. Take the payment (cash, UPI, card or Udhaar), then generate it.`} />
+        sub="Step 3 of 4" />
       <ErrorNote error={err} />
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+      <JobColumns rail={<>
+          <RailCard next={bill ? "Hand the car over." : "Take the payment, then generate the bill."}>
+            {([["Labour", t.labour], ["Parts", t.parts], ["Discount", t.discount], ["Taxable value", t.taxable], ...(regular ? [["CGST", t.cgst], ["SGST", t.sgst]] : []), ["Round-off", t.roundOff]] as [string, number][]).filter(([k, v]) => !(bill && (k === "Labour" || k === "Parts" || k === "Discount") && !v)).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{money(v)}</span></div>)}
+            <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{money(t.total)}</span></div>
+            <span className="text-[13px] leading-[1.45] text-muted">The bill number is given when you generate it. After that, lines and amounts are locked. A change later needs a credit note.</span>
+            <div className="flex flex-col gap-2.5">
+              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem} onClick={() => gen.mutate(t.total)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
+              {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>Go to handover<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>Go to handover</span>}
+              <span className="text-[13px] text-muted">First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or put on Udhaar.</span>
+            </div>
+          </RailCard>
+          <ALink href="/app/bills/new">Bill without a job (counter sale)</ALink>
+      </>}>
           <Section id="bill-items" title="Items on the bill" aside={<span className="font-normal text-ink-2">{regular ? "Tax invoice (Regular GST)" : "Bill"}</span>}>
             <TableShell label="Bill items" minW={520}>
               <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span></div>
@@ -76,26 +87,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
               <span className="text-[13px] text-muted">Example: part UPI and the rest on Udhaar. The job can only close when the bill is fully paid or put on Udhaar.</span>
             </Section>
           )}
-        </div>
-        <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-          <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
-            <span className="text-[17px] font-[650]">Bill summary</span>
-            {([["Labour", t.labour], ["Parts", t.parts], ["Discount", t.discount], ["Taxable value", t.taxable], ...(regular ? [["CGST", t.cgst], ["SGST", t.sgst]] : []), ["Round-off", t.roundOff]] as [string, number][]).filter(([k, v]) => !(bill && (k === "Labour" || k === "Parts" || k === "Discount") && !v)).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{money(v)}</span></div>)}
-            <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{money(t.total)}</span></div>
-            <span className="text-[13px] leading-[1.45] text-muted">The bill number is given when you generate it. After that, lines and amounts are locked. A change later needs a credit note.</span>
-            <div className="flex flex-col gap-2.5">
-              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem} onClick={() => gen.mutate(t.total)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
-              {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>Go to handover<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>Go to handover</span>}
-              <span className="text-[13px] text-muted">First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or put on Udhaar.</span>
-            </div>
-          </section>
-          <section className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px]">
-            <span className="text-[17px] font-[650]">Who can do this</span>
-            <span className="text-[13px] text-muted">Owner: everything. Manager: generate the bill, discount up to 10%. Mechanic and Accountant cannot generate bills.</span>
-            <ALink href="/app/bills/new">Bill without a job (counter sale)</ALink>
-          </section>
-        </aside>
-      </div>
+      </JobColumns>
     </Page>
   );
 }

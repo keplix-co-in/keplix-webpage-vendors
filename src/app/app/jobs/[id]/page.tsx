@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
-import { ErrorNote, Loading, Phone } from "@/components/ui";
-import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass, carName, jobNo } from "@/components/work";
+import { ErrorNote, Loading } from "@/components/ui";
+import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass, carName } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
-import { JobSteps, PhotoPick, Ico, ICON } from "@/components/steps";
+import { StepHeader, JobColumns, RailCard, PhotoPick, Ico, ICON } from "@/components/steps";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, type Approval } from "@/lib/jobflow";
@@ -82,31 +82,22 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <Page>
-      <div className="flex flex-col gap-4">
-        <Link href="/app/jobs" className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>Jobs board</Link>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-3.5">
-              <Plate plate={j.vehicle?.plate} />
-              <h1 className="m-0 font-heading text-[28px] font-bold tracking-[-0.025em]">{carName(j.vehicle)}</h1>
-              <Chip status={j.status} />
-            </div>
-            <p className="m-0 text-[15px] text-ink-2">
-              {[j.vehicle?.fuel, j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null].filter(Boolean).join(" · ")}{j.vehicle?.fuel || j.odometerKm ? " · " : ""}Job <span className="font-mono font-semibold">{jobNo(j.number)}</span>
-              {j.createdAt ? ` · came in ${hhmm(j.createdAt)}` : ""}{j.promisedAt ? ` · promised by ${new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}
-            </p>
-            <p className="m-0 text-[15px]">{j.complaint}</p>
-          </div>
-          {!can("jobs.edit") && <Chip tone="received">View only</Chip>}
-        </div>
-        <JobSteps jobId={id} active="work" />
-      </div>
-      <section aria-label="Next step" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Next step</span>
-          <span className="text-[17px] font-[650]">{nextText}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+      <StepHeader job={j} active="work" chip={<Chip status={j.status} />} actions={!can("jobs.edit") && <Chip tone="received">View only</Chip>}
+        sub={[j.vehicle?.fuel, j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null, j.createdAt ? `came in ${hhmm(j.createdAt)}` : null, j.promisedAt ? `promised by ${new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null].filter(Boolean).join(" · ")} />
+      <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error} />
+
+      <JobColumns rail={<>
+          <RailCard next={nextText}>
+            {showMoney && !isMech && (
+              <div className="flex flex-col gap-2 border-b border-line pb-3">
+              {([["Labour", tot.labour], ["Parts", tot.parts], ["Discount", -tot.discount], ...(regular ? [["Taxable value", tot.taxable], ["CGST", tot.cgst], ["SGST", tot.sgst]] : [])] as [string, number][]).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{v < 0 ? "−" + formatPaise(-v) : formatPaise(v)}</span></div>
+              ))}
+              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(tot.total)}</span></div>
+              <span className="text-[13px] leading-[1.45] text-muted">{regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.</span>
+              {sd?.discountLimit && <span className="rounded-lg bg-[#fdf0c8] px-2.5 py-1.5 text-[13px] font-semibold text-[#7a4b05]">Your discount limit is {sd.discountLimit.pct}%{sd.discountLimit.capPaise != null ? ` (up to ${formatPaise(sd.discountLimit.capPaise)} on this bill)` : ""}. More needs the owner.</span>}
+              </div>
+            )}
           {j.status === "delivered" || j.bill ? (
             <>
               {j.bill && !isMech && <ALink href={`/app/bills/${j.bill.id}`}>Open bill</ALink>}
@@ -117,13 +108,28 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           ) : (
             j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
           )}
-          <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
-        </div>
-      </section>
-      <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error} />
-
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+              <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
+          </RailCard>
+          <Section id="cust-h" title="Customer and mechanic" className="gap-2.5">
+            {j.customer && can("customers.view") && <Link href={`/app/customers/${j.customer.id}`} className="text-sm font-semibold">Open customer page</Link>}
+            {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} earlier visit{sd.earlierVisits.count > 1 ? "s" : ""} · last on {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
+            {isMech && !wa && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-ink-2">Assigned mechanic</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[15px] font-[650]">{assignee ?? "Not given"}</span>
+                {can("jobs.assign") && !changing && <button type="button" onClick={() => setChanging(true)} className="min-h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-sm font-semibold">Change</button>}
+              </div>
+              {changing && (
+                <select aria-label="Mechanic" defaultValue="" onChange={(e) => e.target.value && assign.mutate(e.target.value)} className={FIELD_INPUT}>
+                  <option value="">Pick a mechanic</option>
+                  {(staff.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              )}
+              <span className="text-[13px] text-muted">Owner and manager can give the job to someone else. The new mechanic sees it on their list.</span>
+            </div>
+          </Section>
+      </>}>
           {showMoney && !isMech && (
             <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
               <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
@@ -214,43 +220,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               {(j.events ?? []).length === 0 && <li className="text-sm text-ink-2">Nothing logged yet.</li>}
             </ol>
           </details>
-        </div>
-
-        <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-          <Section id="cust-h" title="Customer" className="gap-2.5">
-            <span className="text-lg font-[650]">{j.customer ? (can("customers.view") ? <Link href={`/app/customers/${j.customer.id}`} className="no-underline">{j.customer.name}</Link> : j.customer.name) : "—"}</span>
-            {(!isMech || wa) && <span className="flex items-center gap-2 text-[15px] tabular-nums"><Phone value={j.customer?.phone} /></span>}
-            {wa && <a href={`tel:+91${wa.slice(-10)}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call customer</a>}
-            {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} earlier visit{sd.earlierVisits.count > 1 ? "s" : ""} · last on {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
-            {isMech && !wa && <span className="text-[13px] text-muted">Customer number is kept with the counter.</span>}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-semibold text-ink-2">Assigned mechanic</span>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[15px] font-[650]">{assignee ?? "Not given"}</span>
-                {can("jobs.assign") && !changing && <button type="button" onClick={() => setChanging(true)} className="min-h-9 cursor-pointer rounded-lg border border-line-strong bg-white px-3 text-sm font-semibold">Change</button>}
-              </div>
-              {changing && (
-                <select aria-label="Mechanic" defaultValue="" onChange={(e) => e.target.value && assign.mutate(e.target.value)} className={FIELD_INPUT}>
-                  <option value="">Pick a mechanic</option>
-                  {(staff.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              )}
-              <span className="text-[13px] text-muted">Owner and manager can give the job to someone else. The new mechanic sees it on their list.</span>
-            </div>
-          </Section>
-          {showMoney && !isMech && (
-            <section aria-labelledby="bill-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
-              <h2 id="bill-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Total so far</h2>
-              {([["Labour", tot.labour], ["Parts", tot.parts], ["Discount", -tot.discount], ...(regular ? [["Taxable value", tot.taxable], ["CGST", tot.cgst], ["SGST", tot.sgst]] : [])] as [string, number][]).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{v < 0 ? "−" + formatPaise(-v) : formatPaise(v)}</span></div>
-              ))}
-              <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Approved total</span><span className="tabular-nums">{formatPaise(tot.total)}</span></div>
-              <span className="text-[13px] leading-[1.45] text-muted">{regular ? "Tax invoice, because this garage is GST Regular. " : ""}Only approved lines are billed.</span>
-              {sd?.discountLimit && <span className="rounded-lg bg-[#fdf0c8] px-2.5 py-1.5 text-[13px] font-semibold text-[#7a4b05]">Your discount limit is {sd.discountLimit.pct}%{sd.discountLimit.capPaise != null ? ` (up to ${formatPaise(sd.discountLimit.capPaise)} on this bill)` : ""}. More needs the owner.</span>}
-            </section>
-          )}
-        </aside>
-      </div>
+      </JobColumns>
     </Page>
   );
 }

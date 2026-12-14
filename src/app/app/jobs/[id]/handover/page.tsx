@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorNote } from "@/components/ui";
 import { Btn, Chip, FIELD_INPUT, FIELD_LABEL, HINT, NoAccess, Page, Section, btnClass, carName } from "@/components/work";
-import { Ico, ICON, LoadGate, StepHeader } from "@/components/steps";
+import { Ico, ICON, LoadGate, StepHeader, JobColumns, RailCard } from "@/components/steps";
 import { CloseJob } from "@/components/jobflow/CloseJob";
 import { useCan, useMe } from "@/hooks/useMe";
 import { MONEY_LINE, rupees } from "@/lib/jobflow";
@@ -38,12 +38,20 @@ function Body({ id, d }: { id: string; d: J }) {
   const preview = `Namaste ${first} ji, your ${carName(d.job.vehicle)} (${formatPlate(d.job.vehicle?.plate)}) is due for its next service${next ? ` on ${dMon(next)}` : km ? ` at ${Number(km.replace(/\D/g, "")).toLocaleString("en-IN")} km` : ""}. Book a slot with ${me?.garage.name ?? "us"}.`;
   return (
     <>
-      <StepHeader job={d.job} title="Handover" active="handover" chip={<Chip tone="done">{closed ? "Delivered" : "Ready"}</Chip>}
-        sub={`${carName(d.job.vehicle)} · ${cust?.name} · Job J-${d.job.number} · ${d.job.complaint}. Step 4 of 4. The bill is done. Hand the car over, set the next service, then close the job.`} actions={!manage && <Chip tone="received">View only</Chip>} />
+      <StepHeader job={d.job} title="Handover" active="handover" chip={closed || !d.job.status ? <Chip tone="done">{closed ? "Delivered" : "Ready"}</Chip> : <Chip status={d.job.status} />}
+        sub="Step 4 of 4" actions={!manage && <Chip tone="received">View only</Chip>} />
       {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind && next ? "Next service reminder is set. " : ""}{review ? "The review request goes out on WhatsApp." : ""}</span></div></div>}
       <ErrorNote error={save.error ?? close.error} />
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+      <JobColumns rail={<>
+          <RailCard next={closed ? "Delivered. Nothing left to do." : !b ? "Make the bill first." : "Hand the car over, then close the job."}>
+            {b && <div className="flex justify-between gap-3 border-b border-line pb-3 text-[17px] font-bold"><span>Bill total</span><span className="tabular-nums">{rupees(total)}</span></div>}
+          <div className="flex flex-col gap-2.5">
+            {manage && !closed && <><Btn kind="secondary" disabled={save.isPending} onClick={() => save.mutate()}>Save details</Btn><CloseJob total={total} split={split} hasBill={!!b} busy={close.isPending} onClose={() => close.mutate()} /></>}
+            {closed && <button type="button" className={btnClass("secondary")} onClick={() => window.print()}><Ico d={ICON.print} />Print gate pass</button>}
+            <span className={HINT}>{!manage ? "View only. Payments are confirmed on the Payments and bill pages." : "A job can't close until its bill is paid or put on Udhaar. Closing the job locks the work lines."}</span>
+          </div>
+          </RailCard>
+      </>}>
           <Section id="h-bill" title="1. Bill and payment">
             {b ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3.5">
@@ -62,8 +70,6 @@ function Body({ id, d }: { id: string; d: J }) {
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Delivered at</span><input className={FIELD_INPUT} readOnly disabled value={h.closedAt ? new Date(h.closedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "When you close the job"} /></label>
             </div>
           </Section>
-        </div>
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <Section id="h-next" title="Next service due">
             <div className="grid grid-cols-2 gap-3"><label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Date</span><input type="date" className={FIELD_INPUT} value={next} disabled={!manage || closed} onChange={(e) => setNext(e.target.value)} /></label>
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Or at (km)</span><input className={FIELD_INPUT} inputMode="numeric" value={km} disabled={!manage || closed} onChange={(e) => setKm(e.target.value)} /></label></div>
@@ -78,13 +84,7 @@ function Body({ id, d }: { id: string; d: J }) {
             <label className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-5" checked={review} disabled={!manage || closed} onChange={(e) => setReview(e.target.checked)} />Ask for a Google review 2 hours after delivery</label>
             <span className={HINT}>Sent once. Never sent if the customer complained today.</span>
           </Section>
-          <div className="flex flex-col gap-2.5">
-            {manage && !closed && <><Btn kind="secondary" disabled={save.isPending} onClick={() => save.mutate()}>Save details</Btn><CloseJob total={total} split={split} hasBill={!!b} busy={close.isPending} onClose={() => close.mutate()} /></>}
-            {closed && <button type="button" className={btnClass("secondary")} onClick={() => window.print()}><Ico d={ICON.print} />Print gate pass</button>}
-            <span className={HINT}>{!manage ? "View only. Payments are confirmed on the Payments and bill pages." : "A job can't close until its bill is paid or put on Udhaar. Closing the job locks the work lines."}</span>
-          </div>
-        </div>
-      </div>
+      </JobColumns>
     </>
   );
 }
