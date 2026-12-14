@@ -7,10 +7,8 @@ const MODS: [string, string, string][] = [
   ["udhaar", "Udhaar", "Pay-later ledger and reminders."], ["stock", "Parts and stock", "Parts, counts, low stock, stock history."],
   ["purchases", "Purchases and suppliers", "Buy parts, returns, supplier payments."], ["appointments", "Appointments and pickup", "Calendar, booking page, pickup and drop."],
   ["reports", "Reports", "Sales, parts, expenses, monthly."],
-  ["whatsapp", "WhatsApp messages", "Templates, campaigns, message log."], ["attendance", "Attendance and payroll", "Register, salary sheet, incentives."],
-  ["fleet", "Fleet accounts", "Fleet customers and statements."],
+  ["whatsapp", "WhatsApp messages", "Preview and edit each message, then send from your own WhatsApp."], ["attendance", "Attendance and payroll", "Register, salary sheet, incentives."],
   ["reminders", "Service reminders", "Remind customers when the next service is due."], ["reviews", "Reviews", "Ask happy customers for a Google review."],
-  ["campaigns", "Campaigns", "Offers to customers who are due or lapsed."], ["packages", "Packages and AMC", "Yearly service packs and visits left."],
   ["export", "Accountant export", "Tally and Excel files for your CA."],
   ["branches", "Multi-branch", "Branch-wise numbers and an owner view across all."],
 ];

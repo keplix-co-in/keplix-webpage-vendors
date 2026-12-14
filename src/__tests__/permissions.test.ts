@@ -15,7 +15,7 @@ describe("can()", () => {
   });
 });
 describe("visibleNav", () => {
-  it("shows a mechanic only Today, Jobs, Customers", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board", "Customers"]); });
+  it("shows a mechanic only Today and Jobs (customer pages are not for mechanics)", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board"]); });
   it("has no menu entry for the removed pages (page 6)", () => { const all = NAV.map((i) => i.label); for (const gone of ["Voice notes", "Pickup & drop", "Warranty", "Health checks"]) expect(all).not.toContain(gone); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
