@@ -23,8 +23,6 @@ export default function SettingsHome() {
     { href: "/app/settings/invoice", title: "Invoice settings", note: "How bills look and are numbered.", line: gg ? `Series ${gg.invoicePrefix ?? "none"} · next ${String(gg.nextBillNumber ?? 1).padStart(4, "0")}` : undefined, owner: true },
     { href: "/app/settings/payment", title: "Payment settings", note: "Where customer money goes.", line: pay.data ? ((pay.data.values.upiIds?.length ?? 0) > 0 || gg?.upiId ? "UPI ID set" : "UPI ID not set") : undefined, owner: true },
     { href: "/app/settings/jobs", title: "Job settings", note: "Job numbers, statuses, check-in." },
-    { href: "/app/catalogue", title: "Services & prices", note: "What you do and what you charge." },
-    { href: "/app/staff", title: "Staff", note: "Who works here and what they can do." },
     { href: "/app/settings/roles", title: "Roles", note: "Who can do what.", owner: true },
     { href: "/app/settings/branches", title: "Branches", note: "More than one workshop.", owner: true },
     { href: "/app/settings/booking", title: "Online booking", note: "Your booking page and slots." },
@@ -32,11 +30,10 @@ export default function SettingsHome() {
     { href: "/app/settings/data", title: "Data and safety", note: "Import, export, privacy, backup.", owner: true },
     { href: "/app/settings/security", title: "Security", note: "PIN rules, 2-step login, alerts.", owner: true },
     { href: "/app/settings/plan", title: "Plan and billing", note: "What you pay for.", line: plan.data ? `${plan.data.planName}${plan.data.onTrial ? ` trial · ${plan.data.trialDaysLeft} days left` : ""}` : undefined, owner: true },
-    { href: "/app/settings/modules", title: "Modules", note: "Turn parts, reports and more on or off." },
     { href: "/app/audit", title: "Audit log", note: "Every change, who and when." },
     { href: "/app/settings/account", title: "My account", note: "Your login, language and alerts." },
   ];
-  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/settings/modules" && can("garage.view")) || (t.href === "/app/catalogue" && (can("jobs.prices") || can("bills.view"))) || (t.href === "/app/staff" && can("staff.view")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
+  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" subtitle="Everything about how your garage runs, in one place."><Link href="/app/audit" className="text-sm font-semibold underline">See what changed lately</Link></PageHeader>

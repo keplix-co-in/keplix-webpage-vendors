@@ -18,8 +18,7 @@ export function can(perms: readonly string[] | null | undefined, perm: Permissio
 
 export type NavGroup = "Work" | "Finance" | "Stock" | "Grow" | "Reports" | "Team" | "Garage";
 export const NAV_GROUPS: NavGroup[] = ["Work", "Finance", "Stock", "Grow", "Reports", "Team", "Garage"];
-/** `mod`: the item shows only while that module is on (Settings → Modules). */
-export interface NavItem { href: string; label: string; any: Permission[]; group: NavGroup; tab?: boolean; mod?: string }
+export interface NavItem { href: string; label: string; any: Permission[]; group: NavGroup; tab?: boolean }
 
 /* Side menu groups, order, labels and icons follow the canvas board "Component · app side menu".
    Owner 2026-12-12: every built page stays in the menu, so pages the board leaves out (day book,
@@ -30,44 +29,36 @@ export interface NavItem { href: string; label: string; any: Permission[]; group
 export const NAV: NavItem[] = [
   { href: "/app/today", label: "Today", any: [], group: "Work", tab: true },
   { href: "/app/jobs", label: "Jobs board", any: ["jobs.view_all", "jobs.view_own"], group: "Work", tab: true },
-  { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work", mod: "appointments" },
+  { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work" },
   { href: "/app/customers", label: "Customers", any: ["customers.edit", "customers.phone"], group: "Work", tab: true },
   { href: "/app/workload", label: "Mechanic workload", any: ["jobs.assign"], group: "Work" },
   { href: "/app/bills", label: "Bills & payments", any: ["bills.view"], group: "Finance", tab: true },
-  { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Finance", mod: "udhaar" },
+  { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Finance" },
   { href: "/app/cash", label: "Daily hisab", any: ["cash.close", "expenses.view"], group: "Finance" },
-  { href: "/app/export", label: "Export for CA / Tally", any: ["reports.view"], group: "Finance", mod: "export" },
-  { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], group: "Stock", mod: "stock" },
-  { href: "/app/purchases/new", label: "Buy parts", any: ["purchases.manage", "suppliers.view"], group: "Stock", mod: "purchases" },
-  { href: "/app/suppliers", label: "Suppliers", any: ["suppliers.view"], group: "Stock", mod: "purchases" },
+  { href: "/app/export", label: "Export for CA / Tally", any: ["reports.view"], group: "Finance" },
+  { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], group: "Stock" },
+  { href: "/app/purchases/new", label: "Buy parts", any: ["purchases.manage", "suppliers.view"], group: "Stock" },
+  { href: "/app/suppliers", label: "Suppliers", any: ["suppliers.view"], group: "Stock" },
   { href: "/app/catalogue", label: "Services & prices", any: ["jobs.prices", "bills.view"], group: "Stock" },
-  { href: "/app/reminders", label: "Service reminders", any: ["appointments.manage"], group: "Grow", mod: "reminders" },
-  { href: "/app/reviews", label: "Reviews", any: ["appointments.manage"], group: "Grow", mod: "reviews" },
+  { href: "/app/reminders", label: "Service reminders", any: ["appointments.manage"], group: "Grow" },
+  { href: "/app/reviews", label: "Reviews", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/complaints", label: "Complaints", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/reports", label: "All reports", any: ["reports.view", "udhaar.view", "expenses.view"], group: "Reports" },
-  { href: "/app/reports/monthly", label: "Monthly report", any: ["reports.view"], group: "Reports", mod: "reports" },
-  { href: "/app/reports/profit", label: "Profit per job", any: ["money.view"], group: "Reports", mod: "reports" },
+  { href: "/app/reports/monthly", label: "Monthly report", any: ["reports.view"], group: "Reports" },
+  { href: "/app/reports/profit", label: "Profit per job", any: ["money.view"], group: "Reports" },
   { href: "/app/staff", label: "Staff", any: ["staff.view"], group: "Team" },
-  { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], group: "Team", mod: "attendance" },
-  { href: "/app/payroll", label: "Salary", any: ["attendance.manage"], group: "Team", mod: "attendance" },
-  // Settings home; the page hides what a role may not open. Mechanics keep the short canvas menu.
-  { href: "/app/settings", label: "Settings", any: ["garage.view"], group: "Garage" },
-  { href: "/app/settings/garage", label: "Garage profile", any: ["garage.view"], group: "Garage" },
-  { href: "/app/settings/roles", label: "Roles & permissions", any: ["roles.manage"], group: "Garage" },
-  { href: "/app/settings/booking", label: "Online booking", any: ["appointments.manage"], group: "Garage", mod: "appointments" },
-  { href: "/app/settings/modules", label: "Modules", any: ["roles.manage"], group: "Garage" },
-  { href: "/app/settings/plan", label: "Plan & billing", any: ["roles.manage"], group: "Garage" },
-  { href: "/app/settings/branches", label: "Branches", any: ["roles.manage"], group: "Garage", mod: "branches" },
-  { href: "/app/audit", label: "Audit log", any: ["audit.view"], group: "Garage" },
+  { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], group: "Team" },
+  { href: "/app/payroll", label: "Salary", any: ["attendance.manage"], group: "Team" },
+  // one door for the garage setup: everything else there is a tile on this page (owner 2026-12-14)
+  { href: "/app/settings", label: "Settings", any: ["garage.view", "roles.manage", "appointments.manage", "audit.view"], group: "Garage" },
 ];
 
-/** `modules` comes from /me; when it is missing (older backend) every module counts as on. */
-export function visibleNav(perms: readonly string[] | null | undefined, modules?: Record<string, boolean> | null): NavItem[] {
-  return NAV.filter((i) => (i.any.length === 0 || can(perms, i.any)) && (!i.mod || !modules || modules[i.mod] !== false));
+export function visibleNav(perms: readonly string[] | null | undefined): NavItem[] {
+  return NAV.filter((i) => (i.any.length === 0 || can(perms, i.any)));
 }
 
 /** Visible nav items bucketed by group, in sidebar order; empty groups are dropped. */
-export function groupedNav(perms: readonly string[] | null | undefined, modules?: Record<string, boolean> | null): { group: NavGroup; items: NavItem[] }[] {
-  const v = visibleNav(perms, modules);
+export function groupedNav(perms: readonly string[] | null | undefined): { group: NavGroup; items: NavItem[] }[] {
+  const v = visibleNav(perms);
   return NAV_GROUPS.map((group) => ({ group, items: v.filter((i) => i.group === group) })).filter((g) => g.items.length > 0);
 }

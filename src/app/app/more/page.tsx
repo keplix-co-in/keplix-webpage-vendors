@@ -13,14 +13,14 @@ const SUB: Record<string, string> = {
   "/app/udhaar": "Who owes you", "/app/cash": "Count cash, close the day", "/app/export": "Files for your CA and Tally",
   "/app/parts": "Parts, counts, what the shelf is worth", "/app/purchases/new": "Type a supplier bill, or send parts back",
   "/app/suppliers": "Who you buy from and what you owe", "/app/catalogue": "What you charge for each job", "/app/reports": "Profit per job, sales, parts, udhaar ageing",
-  "/app/staff": "Who can see what", "/app/attendance": "Present, absent, leave", "/app/settings/garage": "Name, GST, UPI", "/app/settings/roles": "What each role can do", "/app/audit": "Who changed what",
+  "/app/staff": "Who can see what", "/app/attendance": "Present, absent, leave", "/app/settings": "Garage, payments, roles and more",
 };
 
 export default function More() {
   const { data } = useMe();
   const router = useRouter();
   const qc = useQueryClient();
-  const items = visibleNav(data?.permissions, data?.modules).filter((n) => n.href !== "/app/today" && n.href !== "/app/jobs");
+  const items = visibleNav(data?.permissions).filter((n) => n.href !== "/app/today" && n.href !== "/app/jobs");
   const name = data?.user.name ?? "";
   const initials = name.split(/\s+/).filter(Boolean).map((s) => s[0]).slice(0, 2).join("").toUpperCase();
   return (
