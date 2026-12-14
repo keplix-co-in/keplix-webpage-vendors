@@ -50,6 +50,8 @@ export const NAV: NavItem[] = [
   { href: "/app/staff", label: "Staff", any: ["staff.view"], group: "Team" },
   { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], group: "Team", mod: "attendance" },
   { href: "/app/payroll", label: "Salary", any: ["attendance.manage"], group: "Team", mod: "attendance" },
+  // Settings home; the page hides what a role may not open. Mechanics keep the short canvas menu.
+  { href: "/app/settings", label: "Settings", any: ["garage.view"], group: "Garage" },
   { href: "/app/settings/garage", label: "Garage profile", any: ["garage.view"], group: "Garage" },
   { href: "/app/settings/roles", label: "Roles & permissions", any: ["roles.manage"], group: "Garage" },
   { href: "/app/settings/booking", label: "Online booking", any: ["appointments.manage"], group: "Garage", mod: "appointments" },

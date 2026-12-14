@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/hooks/useMe";
-import { can, groupedNav, visibleNav } from "@/lib/permissions";
+import { can, groupedNav, NAV, visibleNav } from "@/lib/permissions";
 import { getToken, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
@@ -37,7 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
   const nav = visibleNav(me.permissions, me.modules);
-  const active = (href: string) => path === href || path.startsWith(href + "/");
+  // "Settings" lights up for its own sub-pages only when no other menu item covers them
+  const under = (href: string) => path === href || path.startsWith(href + "/");
+  const active = (href: string) => under(href) && (href !== "/app/settings" || !NAV.some((n) => n.href !== href && n.href.startsWith(href) && under(n.href)));
   const logout = async () => { await signOut(); qc.clear(); router.replace("/login"); };
   const mechanicOnly = can(me.permissions, "jobs.view_own") && !can(me.permissions, "jobs.view_all");
   const labelOf = (n: { href: string; label: string }) => (n.href === "/app/jobs" && mechanicOnly ? "My jobs" : n.label);
@@ -130,6 +132,7 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/export": "M12 3v12M7 10l5 5 5-5M4 21h16",
   "/app/team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 12-4.9M16 19l2 2 4-4",
   "/app/payroll": "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4zM4 7l11-4v4M16 13h.01",
+  "/app/settings": "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1",
   "/app/settings/modules": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   "/app/settings/plan": "M3 6h18v12H3zM3 10h18M7 15h4",
   "/app/settings/branches": "M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",

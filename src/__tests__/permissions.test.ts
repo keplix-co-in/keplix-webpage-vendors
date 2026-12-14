@@ -24,3 +24,9 @@ describe("visibleNav", () => {
   });
   it("always keeps Today", () => { expect(labels([])).toEqual(["Today"]); });
 });
+
+it("shows Settings in the side menu with garage.view, not to a mechanic", async () => {
+  const { visibleNav } = await import("@/lib/permissions");
+  expect(visibleNav(["garage.view"]).map((n) => n.href)).toContain("/app/settings");
+  expect(visibleNav(["jobs.view_own"]).map((n) => n.href)).not.toContain("/app/settings");
+});
