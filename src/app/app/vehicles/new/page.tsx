@@ -32,7 +32,7 @@ function Inner() {
       if (docs.length) await apiC.vehicleDocs(v.id, docs);
       return v;
     },
-    onSuccess: (v) => r.push(go === "job" ? `/app/jobs/new?plate=${encodeURIComponent(v.plate)}` : `/app/vehicles/${v.id}`),
+    onSuccess: (v) => r.push(go === "job" ? `/app/jobs/new?q=${encodeURIComponent(v.plate)}` : `/app/vehicles/${v.id}`),
   });
   if (!can("customers.edit")) return <Page><NoAccess need="Add vehicles" role={me?.role.name} person={me?.user.name} /></Page>;
   const c = owner.data;

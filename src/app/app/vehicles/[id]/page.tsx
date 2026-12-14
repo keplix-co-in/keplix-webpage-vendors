@@ -39,7 +39,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
       {d.owner && <Back href={`/app/customers/${d.owner.id}`}>{d.owner.name}</Back>}
       <TitleBlock title={name} subtitle={[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && `${v.odometerKm.toLocaleString("en-IN")} km at last visit`].filter(Boolean).join(" · ") || "Everything done on this car, and what is due next."}>
         {ownerFull?.phone && !/x/i.test(ownerFull.phone) && <a href={`tel:+91${ownerFull.phone.replace(/\D/g, "").slice(-10)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call owner</a>}
-        {can("jobs.create") && <Link href={`/app/jobs/new?plate=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">New job for this vehicle</Link>}
+        {can("jobs.create") && <Link href={`/app/jobs/new?q=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">New job for this vehicle</Link>}
         {!can("jobs.create") && <Pill tone="grey">View only</Pill>}
       </TitleBlock>
       <div className="flex flex-wrap items-center gap-3"><Plate plate={v.plate} /></div>
