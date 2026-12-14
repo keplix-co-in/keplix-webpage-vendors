@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useT } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { teamApi } from "@/lib/team";
 import { team2 } from "@/lib/team2";
@@ -15,6 +16,7 @@ export default function SettingsHome() {
   const g = useQuery({ queryKey: ["garage-profile"], queryFn: teamApi.garage, enabled: owner });
   const plan = useQuery({ queryKey: ["plan"], queryFn: team2.plan, enabled: owner });
   const pay = useQuery({ queryKey: ["settings", "payment"], queryFn: () => team2.section<{ upiIds: unknown[] }>("payment"), enabled: owner });
+  const tr = useT();
   const can = (p: string) => !!me.data?.permissions?.includes(p);
   if (me.isLoading) return <Loading />;
   const gg = g.data;
@@ -36,11 +38,11 @@ export default function SettingsHome() {
   const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" subtitle="Everything about how your garage runs, in one place."><Link href="/app/audit" className="text-sm font-semibold underline">See what changed lately</Link></PageHeader>
+      <PageHeader title={tr("Settings")} subtitle={tr("Everything about how your garage runs, in one place.")}><Link href="/app/audit" className="text-sm font-semibold underline">{tr("See what changed lately")}</Link></PageHeader>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {show.map((t) => <Link key={t.href} href={t.href} className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-5 no-underline hover:bg-paper"><b className="text-[17px] text-ink">{t.title}</b><span className="text-sm text-ink-2">{t.note}</span>{t.line && <span className="mt-1 text-[13px] font-semibold text-ink">{t.line}</span>}</Link>)}
+        {show.map((t) => <Link key={t.href} href={t.href} className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-5 no-underline hover:bg-paper"><b className="text-[17px] text-ink">{tr(t.title)}</b><span className="text-sm text-ink-2">{tr(t.note)}</span>{t.line && <span className="mt-1 text-[13px] font-semibold text-ink">{t.line}</span>}</Link>)}
       </div>
-      <p className={FOOT}>Only the owner can edit settings. Every change is saved in the audit log.</p>
+      <p className={FOOT}>{tr("Only the owner can edit settings. Every change is saved in the audit log.")}</p>
     </div>
   );
 }

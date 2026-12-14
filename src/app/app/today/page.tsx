@@ -6,6 +6,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, agoText, carName, dayAge, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
+import { useT } from "@/lib/i18n";
 
 /** Today (Today board, desktop) and Ph-Today (phone). One data call: GET /today/summary, each block already scoped to the role. */
 
@@ -28,7 +29,6 @@ const COLS: { title: string; match: (j: TodayCard) => boolean }[] = [
 const PHONE_LABEL: Record<string, string> = { received: "Received", inspecting: "Received", estimate_sent: "Waiting", approved: "Approved", in_progress: "In work", qc: "In work", ready: "Ready", delivered: "Delivered" };
 const PHONE_TONE: Record<string, keyof typeof TONE> = { received: "grey", inspecting: "grey", estimate_sent: "amber", approved: "blue", in_progress: "blue", qc: "blue", ready: "green", delivered: "green" };
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const greeting = (d = new Date()) => { const h = d.getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const hoursSince = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)) : 0);
 const hText = (h: number) => (h < 1 ? "just now" : `${h} h`);
@@ -46,19 +46,23 @@ function Icon({ d, size = 20 }: { d: string; size?: number }) {
 }
 
 function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
+  const tr = useT();
   const waited = j.status === "estimate_sent" ? hoursSince(j.createdAt) : 0;
   return (
     <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
-      <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? "Not given"}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
-      {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">Waiting {hText(waited)}</span>}
+      <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
+      {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited) })}</span>}
     </Link>
   );
 }
 
 export default function Today() {
+  const tr = useT();
+  // "1 bill" / "2 bills": both wordings are looked up whole, so Hindi reads properly
+  const plural = (n: number, w: string) => tr(`{n} ${w}${n === 1 ? "" : "s"}`, { n });
   const { data: me } = useMe();
   const can = useCan();
   const q = useQuery({ queryKey: ["today", "summary"], queryFn: api.todaySummary, refetchInterval: 60_000 });
@@ -79,28 +83,28 @@ export default function Today() {
   const dateText = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
   const garage = me?.garage.name ?? "our garage";
 
-  const subtitle = isMech ? `${dateText} · ${plural(open.length, "job")} ${open.length === 1 ? "is" : "are"} given to you`
-    : counter ? `${dateText} · ${plural(open.length, "car")} in the garage${ready.length ? `, ${ready.length} ready to go` : ""}`
-      : `${dateText}${pays.length ? ` · ${plural(pays.length, "UPI payment")} ${pays.length === 1 ? "needs" : "need"} a check` : ""}`;
+  const subtitle = isMech ? `${dateText} · ${tr("{jobs} given to you", { jobs: plural(open.length, "job") })}`
+    : counter ? `${dateText} · ${tr("{cars} in the garage", { cars: plural(open.length, "car") })}${ready.length ? `, ${tr("{n} ready to go", { n: ready.length })}` : ""}`
+      : `${dateText}${pays.length ? ` · ${tr("{payments} to check", { payments: plural(pays.length, "UPI payment") })}` : ""}`;
 
   // ---- tiles (Today board: tileSets per role)
   const tiles: TileData[] = [];
   const names = (l: TodayCard[]) => l.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ");
   if (counter) {
-    tiles.push({ label: "Cars in the garage", phoneLabel: "Cars in garage", value: open.length, note: `${received.length + waiting.length} waiting, ${inWork.length} in work`, href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].createdAt))}` : "Nothing waiting", href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
-    tiles.push({ label: "Ready for pickup", phoneLabel: "Ready for pickup", value: ready.length, note: names(ready) || "No car is ready", href: "/app/jobs?status=ready", color: "#135c32" });
+    tiles.push({ label: "Cars in the garage", phoneLabel: "Cars in garage", value: open.length, note: tr("{a} waiting, {b} in work", { a: received.length + waiting.length, b: inWork.length }), href: "/app/jobs", color: "#17140f" });
+    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].createdAt))}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
+    tiles.push({ label: "Ready for pickup", phoneLabel: "Ready for pickup", value: ready.length, note: names(ready) || tr("No car is ready"), href: "/app/jobs?status=ready", color: "#135c32" });
   } else if (isMech) {
     const asks = d?.partAsks ?? [];
-    tiles.push({ label: "My jobs today", phoneLabel: "My jobs today", value: open.length, note: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", ") || "Nothing given yet", phoneNote: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", "), href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Parts I asked for", phoneLabel: "Parts I asked for", value: asks.length, note: asks[0] ? `${asks[0].part} · waiting` : "No part waiting", phoneNote: asks[0]?.part, href: "/app/jobs", color: "#7a4b05" });
-    if (d?.doneThisWeek !== undefined) tiles.push({ label: "Done this week", phoneLabel: "Done this week", value: d.doneThisWeek, note: "Jobs marked done", href: "/app/jobs", color: "#135c32" });
+    tiles.push({ label: "My jobs today", phoneLabel: "My jobs today", value: open.length, note: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", ") || tr("Nothing given yet"), phoneNote: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", "), href: "/app/jobs", color: "#17140f" });
+    tiles.push({ label: "Parts I asked for", phoneLabel: "Parts I asked for", value: asks.length, note: asks[0] ? tr("{part} · waiting", { part: asks[0].part }) : tr("No part waiting"), phoneNote: asks[0]?.part, href: "/app/jobs", color: "#7a4b05" });
+    if (d?.doneThisWeek !== undefined) tiles.push({ label: "Done this week", phoneLabel: "Done this week", value: d.doneThisWeek, note: tr("Jobs marked done"), href: "/app/jobs", color: "#135c32" });
   }
-  if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: `UPI ${formatPaise(money.upiPaise)} · cash ${formatPaise(money.cashPaise)}`, phoneNote: counter ? `UPI ${formatPaise(money.upiPaise)}, cash ${formatPaise(money.cashPaise)}` : "UPI + cash", href: "/app/cash", color: "#15803d" });
+  if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }), phoneNote: counter ? tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }) : "UPI + cash", href: "/app/cash", color: "#15803d" });
   if (!counter && !isMech) {
-    if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: "Customers typed a UTR", phoneNote: "Customers typed it", href: "/app/bills", color: "#7a4b05" });
+    if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: tr("Customers typed a UTR"), phoneNote: tr("Customers typed it"), href: "/app/bills", color: "#7a4b05" });
     if (ud) tiles.push({ label: "Udhaar outstanding", phoneLabel: "Udhaar due", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
-    if (d?.bills) tiles.push({ label: "Bills today", phoneLabel: "Bills today", value: d.bills.todayCount, note: d.bills.todayTotalPaise !== undefined ? `${formatPaise(d.bills.todayTotalPaise)} billed` : undefined, href: "/app/bills", color: "#17140f" });
+    if (d?.bills) tiles.push({ label: "Bills today", phoneLabel: "Bills today", value: d.bills.todayCount, note: d.bills.todayTotalPaise !== undefined ? tr("{amount} billed", { amount: formatPaise(d.bills.todayTotalPaise) }) : undefined, href: "/app/bills", color: "#17140f" });
   }
 
   // ---- needs you now
@@ -109,20 +113,20 @@ export default function Today() {
     for (const j of waiting.slice(0, 2)) {
       const h = hoursSince(j.createdAt);
       const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate for ${carName(j)} is ready at ${garage}. Please reply to approve.`);
-      needs.push({ key: `w${j.id}`, title: `${j.customerName ?? "The customer"} has not answered the ${j.complaint.toLowerCase().slice(0, 40)} estimate`, note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · sent ${hText(h)} ago`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: `${firstName(j.customerName) || "Customer"} has not replied`, phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h)} ago`, phoneCta: "Remind" });
+      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h)} ago`, phoneCta: "Remind" });
     }
   }
   if (counter && pays.length) {
-    needs.push({ key: "pays", title: `${plural(pays.length, "UPI payment")} to confirm`, note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/bills", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
+    needs.push({ key: "pays", title: tr("{payments} to check", { payments: plural(pays.length, "UPI payment") }), note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/bills", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
   }
   if (counter) {
     for (const a of (d?.partAsks ?? []).slice(0, 2)) {
-      needs.push({ key: `a${a.jobId}${a.part}`, title: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part}`, note: `For ${jobNo(a.number)} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
+      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `For ${jobNo(a.number)} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
     }
     if (ready.length) {
       const one = ready.length === 1 ? ready[0]! : null;
       const link = one ? wa(one.customerPhone, `Namaste ${one.customerName ?? ""}, your ${carName(one)} is ready at ${garage}.`) : null;
-      needs.push({ key: "ready", title: `${ready.length === 1 ? `${carName(ready[0]!)} is` : `${ready.slice(0, 3).map((j) => j.model ?? carName(j)).join(" and ")} are`} ready`, note: "Tell the customers their cars are ready", cta: "Send WhatsApp", href: link ?? "/app/jobs?status=ready", external: !!link, icon: "car", tone: "green", phoneNote: names(ready), phoneCta: "Open" });
+      needs.push({ key: "ready", title: tr("Ready: {cars}", { cars: ready.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ") }), note: tr("Tell the customers their cars are ready"), cta: "Send WhatsApp", href: link ?? "/app/jobs?status=ready", external: !!link, icon: "car", tone: "green", phoneNote: names(ready), phoneCta: "Open" });
     }
   }
   if (!counter && !isMech) {
@@ -171,16 +175,16 @@ export default function Today() {
       {/* ---------------------------------------------------------------- desktop / tablet */}
       <div className="hidden md:block">
         <Page>
-          <TitleBlock title={`${greeting()}${first ? `, ${first}` : ""}`} subtitle={subtitle}>
-            {money && !isMech && <ALink href="/app/cash"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>Close today’s hisab</ALink>}
+          <TitleBlock title={`${tr(greeting())}${first ? `, ${first}` : ""}`} subtitle={subtitle}>
+            {money && !isMech && <ALink href="/app/cash"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>{tr("Close today’s hisab")}</ALink>}
           </TitleBlock>
           {loading}
           <ErrorNote error={q.error} />
-          {tiles.length > 0 && <div className={TILE_GRID}>{tiles.map((t) => <Tile key={t.label} label={t.label} value={t.value} note={t.note} href={t.href} color={t.color} />)}</div>}
+          {tiles.length > 0 && <div className={TILE_GRID}>{tiles.map((t) => <Tile key={t.label} label={tr(t.label)} value={t.value} note={t.note} href={t.href} color={t.color} />)}</div>}
 
           {isMech && d?.jobs && (
             <section aria-labelledby="mine-h" className="flex flex-col gap-3.5">
-              <h2 id="mine-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">My jobs today</h2>
+              <h2 id="mine-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("My jobs today")}</h2>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(380px,100%),1fr))] gap-3.5">
                 {open.map((j) => (
                   <article key={j.id} className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-[18px]">
@@ -188,22 +192,22 @@ export default function Today() {
                     <div className="flex flex-col gap-1"><span className="font-heading text-xl font-bold">{carName(j)} · {jobNo(j.number)}</span><span className="text-[15px] text-ink-2">{j.complaint}</span></div>
                     {j.tasks.length > 0 && <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">{j.tasks.map((t) => <li key={t} className="flex items-center gap-2"><span aria-hidden className="size-[18px] flex-none rounded-[5px] border-[1.5px] border-muted" />{t}</li>)}</ul>}
                     <div className="flex flex-wrap gap-2">
-                      <ALink kind="primary" href={`/app/jobs/${j.id}`}>{["approved", "received"].includes(j.status) ? "Start work" : "Open job"}</ALink>
-                      <ALink href={`/app/jobs/${j.id}`}><Icon d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" size={18} />Photos</ALink>
-                      <ALink href={`/app/jobs/${j.id}`}>Ask for a part</ALink>
+                      <ALink kind="primary" href={`/app/jobs/${j.id}`}>{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</ALink>
+                      <ALink href={`/app/jobs/${j.id}`}><Icon d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" size={18} />{tr("Photos")}</ALink>
+                      <ALink href={`/app/jobs/${j.id}`}>{tr("Ask for a part")}</ALink>
                     </div>
                   </article>
                 ))}
               </div>
-              {q.data && open.length === 0 && <p className="m-0 text-sm text-muted">No jobs are given to you right now.</p>}
-              <p className="m-0 text-[13px] text-muted">You see only the jobs given to you. Prices and customer numbers are kept with the counter.</p>
+              {q.data && open.length === 0 && <p className="m-0 text-sm text-muted">{tr("No jobs are given to you right now.")}</p>}
+              <p className="m-0 text-[13px] text-muted">{tr("You see only the jobs given to you.")}</p>
             </section>
           )}
 
           {(!isMech && needs.length > 0) || showMoneyBlock ? (
             <div className="flex flex-wrap items-start gap-5">
               {!isMech && needs.length > 0 && (
-                <Section id="needs-h" title="Needs you now" aside={<span className="font-normal text-muted">{needs.length} things</span>} className="flex-[999_1_460px]">
+                <Section id="needs-h" title={tr("Needs you now")} aside={<span className="font-normal text-muted">{tr("{n} things", { n: needs.length })}</span>} className="flex-[999_1_460px]">
                   {needs.map((n) => {
                     const [bg, fg] = TONE[n.tone];
                     const btn = "inline-flex min-h-10 items-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper";
@@ -211,16 +215,16 @@ export default function Today() {
                       <div key={n.key} className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#efece5] bg-paper p-3">
                         <span aria-hidden className="grid size-10 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><Icon d={ICON[n.icon]} /></span>
                         <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5"><span className="text-[15px] font-semibold">{n.title}</span>{n.note && <span className="text-[13px] text-muted">{n.note}</span>}</div>
-                        {n.external ? <a href={n.href} target="_blank" rel="noreferrer" className={btn}>{n.cta}</a> : <Link href={n.href} className={btn}>{n.cta}</Link>}
+                        {n.external ? <a href={n.href} target="_blank" rel="noreferrer" className={btn}>{tr(n.cta)}</a> : <Link href={n.href} className={btn}>{tr(n.cta)}</Link>}
                       </div>
                     );
                   })}
                 </Section>
               )}
               {showMoneyBlock && (
-                <Section id="money-h" title="Money today" aside={<Link href="/app/cash">Daily hisab</Link>} className="flex-[1_1_320px] gap-2.5">
-                  {moneyRows.map((m) => <div key={m.k} className="flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]" style={{ fontWeight: m.w }}><span>{m.k}</span><span className="tabular-nums" style={{ color: m.color }}>{m.v}</span></div>)}
-                  <span className="text-[13px] text-muted">{d?.upiId ? `UPI goes straight to ${d.upiId}. ` : ""}KEPLIX takes ₹0.</span>
+                <Section id="money-h" title={tr("Money today")} aside={<Link href="/app/cash">{tr("Daily hisab")}</Link>} className="flex-[1_1_320px] gap-2.5">
+                  {moneyRows.map((m) => <div key={m.k} className="flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]" style={{ fontWeight: m.w }}><span>{tr(m.k)}</span><span className="tabular-nums" style={{ color: m.color }}>{m.v}</span></div>)}
+                  <span className="text-[13px] text-muted">{d?.upiId ? `UPI goes straight to ${d.upiId}. ` : ""}{tr("KEPLIX takes ₹0.")}</span>
                 </Section>
               )}
             </div>
@@ -228,14 +232,14 @@ export default function Today() {
 
           {counter && d?.jobs && (
             <section aria-labelledby="board-h" className="flex flex-col gap-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="board-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Cars in the garage</h2><Link href="/app/jobs" className="text-sm font-semibold">Open jobs board</Link></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="board-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Cars in the garage")}</h2><Link href="/app/jobs" className="text-sm font-semibold">{tr("Open jobs board")}</Link></div>
               <div className="overflow-x-auto pb-1">
                 <div className="grid min-w-[980px] grid-cols-5 gap-3">
                   {COLS.map((col) => {
                     const cards = jobs.filter(col.match);
                     return (
                       <div key={col.title} className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                        <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{col.title}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>
+                        <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{tr(col.title)}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>
                         {cards.map((j) => <BoardCard key={j.id} j={j} showAmt={showAmt} />)}
                       </div>
                     );
@@ -251,14 +255,14 @@ export default function Today() {
 
       {/* ---------------------------------------------------------------- phone (Ph-Today) */}
       <div className="flex flex-col gap-4 md:hidden">
-        <div className="flex flex-col gap-1"><span className="text-[13px] text-muted">{dateText}</span><h1 className="m-0 font-heading text-[26px] font-bold tracking-[-0.025em]">{greeting()}{first ? `, ${first}` : ""}</h1></div>
+        <div className="flex flex-col gap-1"><span className="text-[13px] text-muted">{dateText}</span><h1 className="m-0 font-heading text-[26px] font-bold tracking-[-0.025em]">{tr(greeting())}{first ? `, ${first}` : ""}</h1></div>
         {loading}
         <ErrorNote error={q.error} />
         {tiles.length > 0 && (
           <div className="grid grid-cols-2 gap-2.5">
             {tiles.slice(0, isMech ? 2 : 4).map((t) => (
               <Link key={t.label} href={t.href} className="box-border flex min-h-[92px] flex-col gap-1 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
-                <span className="text-[13px] font-semibold text-ink-2">{t.phoneLabel}</span>
+                <span className="text-[13px] font-semibold text-ink-2">{tr(t.phoneLabel)}</span>
                 <span className="font-heading text-[26px] font-bold tabular-nums" style={{ color: t.color }}>{t.value}</span>
                 <span className="text-xs text-ink-2">{t.phoneNote ?? t.note}</span>
               </Link>
@@ -267,25 +271,25 @@ export default function Today() {
         )}
         {isMech && (
           <section className="flex flex-col gap-2.5">
-            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">My jobs</h2>
+            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr("My jobs")}</h2>
             {open.map((j) => (
               <article key={j.id} className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5">
                 <div className="flex items-center justify-between"><Plate plate={j.plate} /><Chip status={j.status} /></div>
                 <span className="text-[15px] font-[650]">{carName(j)} · {jobNo(j.number)}</span>
                 <span className="text-sm text-ink-2">{j.complaint}</span>
-                <Link href={`/app/jobs/${j.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? "Start work" : "Open job"}</Link>
+                <Link href={`/app/jobs/${j.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</Link>
               </article>
             ))}
           </section>
         )}
         {!isMech && needs.length > 0 && (
           <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3.5">
-            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{!counter ? "UTRs to check" : "Needs you now"}</h2>
+            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr(!counter ? "UTRs to check" : "Needs you now")}</h2>
             {needs.map((n) => {
               const inner = (
                 <>
                   <span className="flex min-w-0 flex-col gap-0.5"><span className="text-sm font-semibold">{n.phoneTitle ?? n.title}</span><span className="text-xs text-ink-2">{n.phoneNote ?? n.note}</span></span>
-                  <span className="flex-none text-[13px] font-semibold text-accent">{n.phoneCta ?? n.cta}</span>
+                  <span className="flex-none text-[13px] font-semibold text-accent">{tr(n.phoneCta ?? n.cta)}</span>
                 </>
               );
               const cls = "flex min-h-[52px] items-center justify-between gap-2.5 border-t border-[#f0ece4] py-1.5 text-ink no-underline";
@@ -295,13 +299,13 @@ export default function Today() {
         )}
         {counter && open.length > 0 && (
           <section className="flex flex-col rounded-2xl border border-line bg-white pb-1 pt-3.5">
-            <div className="flex items-center justify-between px-3.5 pb-2.5"><h2 className="m-0 font-sans text-base font-[650] tracking-normal">Cars in the garage</h2><Link href="/app/jobs" className="inline-flex min-h-8 items-center text-[13px] font-semibold">See all</Link></div>
+            <div className="flex items-center justify-between px-3.5 pb-2.5"><h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr("Cars in the garage")}</h2><Link href="/app/jobs" className="inline-flex min-h-8 items-center text-[13px] font-semibold">{tr("See all")}</Link></div>
             {open.slice(0, 6).map((j) => {
               const [bg, fg] = TONE[PHONE_TONE[j.status] ?? "grey"];
               return (
                 <Link key={j.id} href={`/app/jobs/${j.id}`} className="flex min-h-14 items-center justify-between gap-2.5 border-t border-[#f0ece4] px-3 py-2 text-ink no-underline">
                   <span className="flex min-w-0 flex-col gap-1"><Plate plate={j.plate} size="sm" /><span className="truncate text-[13px] text-ink-2">{j.model ?? carName(j)} · {j.complaint}</span></span>
-                  <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{PHONE_LABEL[j.status] ?? j.status}</span>
+                  <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{tr(PHONE_LABEL[j.status] ?? j.status)}</span>
                 </Link>
               );
             })}

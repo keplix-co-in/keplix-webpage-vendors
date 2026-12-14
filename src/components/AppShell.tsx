@@ -5,6 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/hooks/useMe";
 import { can, groupedNav, visibleNav } from "@/lib/permissions";
+import { useT } from "@/lib/i18n";
+import { LangSwitch } from "@/components/LangSwitch";
 import { getToken, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
@@ -32,6 +34,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       signOut().then(() => { qc.clear(); router.replace("/login"); });
     } else if (error instanceof ApiError && error.code === NO_GARAGE) router.replace("/signup");
   }, [error, router, qc]);
+
+  const tr = useT();
 
   if (!checked || !hasToken || isLoading) return <div className="p-6"><Loading /></div>;
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
@@ -71,11 +75,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="flex flex-col gap-4">
           {groupedNav(me.permissions).map((g) => (
             <div key={g.group} role="group" aria-label={g.group} className="flex flex-col gap-0.5">
-              <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{g.group}</span>
+              <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{tr(g.group)}</span>
               {g.items.map((n) => (
                 <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
                   className={`flex min-h-[38px] items-center gap-2.5 rounded-[10px] px-2.5 text-sm ${active(n.href) ? "bg-night-text font-[650] text-night" : "font-medium text-night-text hover:bg-night-2"}`}>
-                  <NavIcon href={n.href} /><span className="flex-1">{labelOf(n)}</span>
+                  <NavIcon href={n.href} /><span className="flex-1">{tr(labelOf(n))}</span>
                 </Link>
               ))}
             </div>
@@ -92,7 +96,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Avatar name={me.user.name} size={32} />
             <div className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{me.user.name}</span><span className="truncate text-xs text-night-muted">{me.role.name}</span></div>
           </div>
-          <button onClick={logout} className="min-h-10 rounded-[10px] px-2.5 text-left text-sm text-night-text hover:bg-night-2">Log out</button>
+          <LangSwitch dark />
+          <button onClick={logout} className="min-h-10 rounded-[10px] px-2.5 text-left text-sm text-night-text hover:bg-night-2">{tr("Log out")}</button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -108,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className={`grid place-items-center rounded-xl ${t.mid ? "h-10 w-10 bg-accent text-white" : `h-[30px] w-[30px] ${on ? "bg-chip" : ""}`}`}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.icon} /></svg>
               </span>
-              <span>{t.label}</span>
+              <span>{tr(t.label)}</span>
             </Link>
           );
         })}
