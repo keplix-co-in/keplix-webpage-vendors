@@ -8,6 +8,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { ALink, Btn, FIELD_INPUT, FIELD_LABEL, FormSection, HINT, LField, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, FIELD_GRID, ASIDE_CARD, FORM_ASIDE, FORM_COLS, FORM_MAIN } from "@/components/work";
 import { Ico, ICON } from "@/components/steps";
+import { StockPicker } from "@/components/StockPicker";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { Lookup, type LookupState } from "@/components/jobflow/Lookup";
 import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
@@ -17,7 +18,7 @@ import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
 import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
 
-interface QLine { kind: "labour" | "part"; name: string; qty: number; unitPaise: number }
+interface QLine { kind: "labour" | "part"; name: string; qty: number; unitPaise: number; gstRate?: number; partId?: string }
 const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
@@ -27,6 +28,8 @@ function QuickJob() {
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [makeModel, setMakeModel] = useState("");
   const [lines, setLines] = useState<QLine[]>([]); const [item, setItem] = useState(""); const [kind, setKind] = useState<"labour" | "part">("labour"); const [qty, setQty] = useState("1"); const [price, setPrice] = useState("");
+  const [gst, setGst] = useState("18"); const [part, setPart] = useState<{ id: string; name: string } | null>(null);
+  const regular = me?.garage.gstType === "regular";
   const [mech, setMech] = useState(""); const [text, setText] = useState<SplitText>(ZERO); const [due, setDue] = useState("");
   const allowed = can(["bills.create"]) && can("jobs.create");
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: allowed && can("jobs.assign") && can("staff.view") });
@@ -50,13 +53,13 @@ function QuickJob() {
         complaint: lines.map((l) => l.name).join(", "), ...(mech ? { mechanicId: mech } : {}),
         ...(lk.customer ? { customerId: lk.customer.id } : { customer: { name, phone, type: "person" } }),
         ...(lk.vehicle ? { vehicleId: lk.vehicle.id } : { vehicle: { plate, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}) } }),
-        lines: lines.map((l) => ({ kind: l.kind, name: l.name, qty: l.qty, unitPaise: l.unitPaise })), payments,
+        lines: lines.map((l) => ({ kind: l.kind, name: l.name, qty: l.qty, unitPaise: l.unitPaise, ...(regular ? { gstRate: l.gstRate ?? 18 } : {}), ...(l.partId ? { partId: l.partId } : {}) })), payments,
       });
     },
     onSuccess: (r) => router.push(r?.bill?.id ? `/app/bills/${r.bill.id}` : "/app/jobs"),
   });
   if (!allowed) return <Page><NoAccess need="Create bills" role={me?.role.name} person={me?.user.name} phone="Quick jobs are for the owner and manager. Mechanics tell the counter when work is done." /></Page>;
-  const addLine = () => { const p = rupeesToPaise(price); const n = Number(qty); if (!item.trim() || p === null || !(n > 0)) return; setLines([...lines, { kind, name: item.trim(), qty: n, unitPaise: p }]); setItem(""); setPrice(""); setQty("1"); };
+  const addLine = () => { const p = rupeesToPaise(price); const n = Number(qty); if (!item.trim() || p === null || !(n > 0)) return; setLines([...lines, { kind, name: item.trim(), qty: n, unitPaise: p, gstRate: Number(gst), ...(kind === "part" && part?.name === item.trim() ? { partId: part.id } : {}) }]); setItem(""); setPrice(""); setQty("1"); setPart(null); };
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_32px]";
 
   return (
@@ -92,7 +95,14 @@ function QuickJob() {
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Price (₹)</span><input aria-label="Price" inputMode="decimal" className={FIELD_INPUT} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
               <Btn type="button" kind="secondary" onClick={addLine}><Ico d={ICON.plus} />Add a line</Btn>
             </div>
-            <span className={HINT}>Pick from your price list, or type an item and a price.</span>
+            {regular && <label className="flex w-32 flex-col gap-1.5"><span className={FIELD_LABEL}>GST in price</span><select aria-label="GST" className={FIELD_INPUT} value={gst} onChange={(e) => setGst(e.target.value)}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>}
+            {kind === "part" && can("stock.view") && <div className="grid grid-cols-2 md:grid-cols-6"><StockPicker onPick={(s) => {
+              const rate = s.gstRate ?? 18;
+              setPart({ id: s.id, name: s.name.trim() }); setItem(s.name.trim()); setGst(String(rate));
+              // the stock price is before GST; the price typed here includes it
+              setPrice(String(Math.round((s.sellPaise ?? 0) * (regular ? (100 + rate) / 100 : 1)) / 100));
+            }} /></div>}
+            <span className={HINT}>Type an item and a price, or pick a part from stock so its count goes down.</span>
             {staffQ.data && (
               <div className="flex flex-col gap-1.5"><span id="qm-l" className={FIELD_LABEL}>Mechanic (optional)</span>
                 <div role="group" aria-labelledby="qm-l" className="flex flex-wrap gap-2">{staffQ.data.filter((s) => s.active).map((s) => { const on = mech === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={() => setMech(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-sm font-[650] text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}><span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>{s.name}</button>; })}</div></div>
@@ -108,7 +118,7 @@ function QuickJob() {
             <span className="text-[17px] font-[650]">Bill summary</span>
             {[["Labour", sum("labour")], ["Parts", sum("part")]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{rupees(v as number)}</span></div>)}
             <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{rupees(total)}</span></div>
-            <span className="text-[13px] text-muted">Prices include GST. The bill number is given when you generate it. After that, lines and amounts are locked.</span>
+            <span className="text-[13px] text-muted">{regular ? "Prices include GST. " : ""}The bill number is given when you generate it. After that, lines and amounts are locked.</span>
             <ErrorNote error={run.error} />
             <Btn disabled={!ready || run.isPending} onClick={() => run.mutate()}><Ico d={ICON.check} />{run.isPending ? "Working…" : "Generate bill & close"}</Btn>
             <span className="text-sm font-semibold">{MONEY_LINE(split, total)}{total > 0 && balancePaise(total, split) === 0 ? " · matches the bill" : ""}</span>

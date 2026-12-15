@@ -47,7 +47,7 @@ const voucher = (type: string, date: string, no: string | number, party: string,
 export function toTallyXml(a: { sales: Row[]; receipts: Row[]; credit: Row[] }, n: TallyNames) {
   const msgs = [
     ...a.sales.filter((b) => b.status !== "cancelled").map((b) => voucher("Sales", String(b.date), b.number, String(b.customer || "Cash customer"),
-      entry(String(b.customer || "Cash customer"), true, b.totalPaise!) + entry(n.sales, false, b.subtotalPaise!) + (Number(b.cgstPaise) ? entry(n.cgst, false, b.cgstPaise!) : "") + (Number(b.sgstPaise) ? entry(n.sgst, false, b.sgstPaise!) : ""))),
+      entry(String(b.customer || "Cash customer"), true, b.totalPaise!) + entry(n.sales, false, b.subtotalPaise!) + (Number(b.cgstPaise) ? entry(n.cgst, false, b.cgstPaise!) : "") + (Number(b.sgstPaise) ? entry(n.sgst, false, b.sgstPaise!) : "") + (Number(b.igstPaise) ? entry(n.igst, false, b.igstPaise!) : ""))),
     ...a.receipts.map((p) => voucher("Receipt", String(p.date), p.billNumber ?? "", String(p.customer || "Cash customer"),
       entry(p.method === "cash" ? n.cash : n.bank, true, p.amountPaise!) + entry(String(p.customer || "Cash customer"), false, p.amountPaise!))),
     ...a.credit.map((c) => voucher("Credit Note", String(c.date), c.no ?? "", String(c.customer || "Cash customer"),

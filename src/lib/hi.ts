@@ -164,6 +164,7 @@ export const HI: Record<string, string> = {
   "UPI received": "UPI से मिला",
   "Cash received": "कैश मिला",
   "Expenses paid": "ख़र्च",
+  "{amount} waiting for check": "{amount} जाँच बाकी",
   "Cash in drawer": "गल्ले में कैश",
   "KEPLIX takes ₹0.": "KEPLIX ₹0 लेता है।",
   "Open jobs board": "जॉब बोर्ड खोलें",

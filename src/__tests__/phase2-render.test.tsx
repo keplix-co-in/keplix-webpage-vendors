@@ -70,7 +70,7 @@ describe("sidebar groups", () => {
     const g = groupedNav(["jobs.view_all", "appointments.view", "expenses.view", "stock.view", "stock.costs", "suppliers.view", "reports.view", "attendance.view"]);
     expect(g.map((x) => x.group)).toEqual(["Work", "Finance", "Stock", "Reports", "Team"]);
     expect(g.find((x) => x.group === "Work")!.items.map((i) => i.label)).toEqual(["Today", "Jobs board", "Appointments"]);
-    expect(g.find((x) => x.group === "Finance")!.items.map((i) => i.label)).toEqual(["Daily hisab", "Export for CA / Tally"]);
+    expect(g.find((x) => x.group === "Finance")!.items.map((i) => i.label)).toEqual(["Export for CA / Tally"]);
     expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Stock", "Buy parts", "Suppliers"]);
   });
   it("mechanic sees appointments and attendance but no stock pages, money or reports", () => {

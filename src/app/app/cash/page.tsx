@@ -14,11 +14,11 @@ const row = "flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15p
 
 export default function Cash() {
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
-  const allowed = can(["cash.close", "expenses.view"]);
+  const allowed = can(["cash.close", "money.view"]);
   const [date, setDate] = useState(todayIST());
   const [counted, setCounted] = useState(""); const [note, setNote] = useState(""); const [bank, setBank] = useState("");
   const day = useQuery({ queryKey: ["cash", "day", date], queryFn: () => api.cashDay(date), enabled: allowed });
-  const dbQ = useQuery({ queryKey: ["daybook", date], queryFn: () => api.daybook(date), enabled: allowed && can(["expenses.view", "cash.close", "reports.view"]) });
+  const dbQ = useQuery({ queryKey: ["daybook", date], queryFn: () => api.daybook(date), enabled: allowed });
   const expQ = useQuery({ queryKey: ["expenses", date, date], queryFn: () => api.expenses({ from: date, to: date }), enabled: can("expenses.view") });
   const close = useMutation({ mutationFn: () => api.closeCash({ date, countedPaise: rupeesToPaise(counted) ?? 0, ...(note ? { note } : {}) }), onSuccess: () => { setCounted(""); setNote(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
   if (!allowed) return <Page><NoAccess need="Daily closing" role={me?.role.name} person={me?.user.name} /></Page>;

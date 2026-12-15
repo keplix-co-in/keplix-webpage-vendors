@@ -122,6 +122,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           ) : (
             j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
           )}
+          {!isMech && j.status === "delivered" && !j.bill && !!j.cancelledBills?.length && canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>Make the bill again</ALink>}
+          {!isMech && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">Bill #{c.number} was cancelled{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
               <ALink href={`/app/jobs/${id}/print`}>Print job card</ALink>
           </RailCard>
           <Section id="cust-h" title="Customer and mechanic" className="gap-2.5">

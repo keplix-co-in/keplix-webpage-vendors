@@ -34,7 +34,7 @@ export const NAV: NavItem[] = [
   { href: "/app/workload", label: "Mechanic workload", any: ["jobs.assign"], group: "Work" },
   { href: "/app/bills", label: "Bills & payments", any: ["bills.view"], group: "Finance", tab: true },
   { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Finance" },
-  { href: "/app/cash", label: "Daily hisab", any: ["cash.close", "expenses.view"], group: "Finance" },
+  { href: "/app/cash", label: "Daily hisab", any: ["cash.close", "money.view"], group: "Finance" },
   { href: "/app/export", label: "Export for CA / Tally", any: ["reports.view"], group: "Finance" },
   { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], group: "Stock" },
   { href: "/app/purchases/new", label: "Buy parts", any: ["purchases.manage", "suppliers.view"], group: "Stock" },

@@ -74,7 +74,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         {b.status === "cancelled" && <div role="status" className="rounded-[14px] bg-[#fde4e1] px-4 py-3.5 font-bold text-bad">This bill was cancelled by the garage.</div>}
         {!paid && (sent || !!d.pendingPayment) && !fix && b.status !== "cancelled" && <PayDone d={d} confirmed={false} onFix={() => { setFix(true); setSent(false); }} t={t} />}
         <section className={card} aria-label="Bill">
-          <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{t("Tax invoice", "टैक्स इनवॉइस")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
+          <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{b.taxInvoice === false ? t("Bill of supply", "बिल ऑफ़ सप्लाई") : t("Tax invoice", "टैक्स इनवॉइस")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
           <div className="flex flex-wrap items-center gap-2.5">
             {d.vehicle && <Plate plate={d.vehicle.plate} size="lg" />}
             <span className="text-sm text-ink-2">{[d.customerName, car].filter(Boolean).join(" · ")}</span>
@@ -89,7 +89,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
           </ul>
           <dl className="m-0 flex flex-col gap-[3px] text-sm text-ink-2">
             <div className="flex justify-between"><dt>Taxable value</dt><dd className="m-0 tabular-nums">{formatPaise(b.subtotalPaise, { decimals: true })}</dd></div>
-            {hasTax ? <>
+            {b.interstate && b.taxPaise > 0 ? <div className="flex justify-between"><dt>IGST</dt><dd className="m-0 tabular-nums">{formatPaise(b.taxPaise, { decimals: true })}</dd></div> : hasTax ? <>
               <div className="flex justify-between"><dt>CGST</dt><dd className="m-0 tabular-nums">{formatPaise(b.cgstPaise, { decimals: true })}</dd></div>
               <div className="flex justify-between"><dt>SGST</dt><dd className="m-0 tabular-nums">{formatPaise(b.sgstPaise, { decimals: true })}</dd></div>
             </> : b.taxPaise > 0 && <div className="flex justify-between"><dt>Tax</dt><dd className="m-0 tabular-nums">{formatPaise(b.taxPaise, { decimals: true })}</dd></div>}

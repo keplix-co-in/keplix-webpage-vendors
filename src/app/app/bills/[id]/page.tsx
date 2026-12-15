@@ -12,7 +12,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, LField, NoAccess, Page, TitleBlock, btnClass, type Tone } from "@/components/work";
 import { fmtDate, fmtTime } from "@/lib/dates";
 import { formatPlate } from "@/lib/plate";
-import { amountInWords, billNo } from "@/lib/moneyUi";
+import { amountInWords, billNo, shownPhone } from "@/lib/moneyUi";
 
 const STATES: Record<string, string> = { "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "19": "West Bengal", "23": "Madhya Pradesh", "24": "Gujarat", "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana" };
 const COLS = "grid-cols-[minmax(0,2.4fr)_70px_44px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)]";
@@ -39,6 +39,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const b = q.data;
   if (!b) return <ErrorNote error={q.error ?? new Error("Not found")} />;
   const g = me?.garage;
+  const title = !g?.gstType || g.gstType === "regular" ? "Tax invoice" : "Bill of supply";
   const bal = b.balancePaise; const open = b.status === "issued"; const paid = open && bal <= 0;
   const st: [string, Tone] = !open ? ["Cancelled", "received"] : paid ? ["Paid", "done"] : b.paidPaise > 0 ? ["Part paid", "estimate"] : ["Unpaid", "estimate"];
   const no = billNo(b.number, b.issuedAt);
@@ -52,12 +53,12 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const icon = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
   return (
     <Page>
-      <TitleBlock title={`Tax invoice ${no}`} subtitle={`${b.customer?.name ?? "Customer"}${car ? ` · ${car}` : ""} · made ${fmtDate(b.issuedAt)}. This is what the customer gets.`}>
+      <TitleBlock title={`${title} ${no}`} subtitle={`${b.customer?.name ?? "Customer"}${car ? ` · ${car}` : ""} · made ${fmtDate(b.issuedAt)}. This is what the customer gets.`}>
         <ALink href="/app/bills">{icon("M15 6l-6 6 6 6")}All bills</ALink>
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-6">
         <div className="min-w-0 flex-[999_1_560px]">
-          <article aria-label={`Tax invoice ${no}`} className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
+          <article aria-label={`${title} ${no}`} className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <span className="font-heading text-[22px] font-bold">{g?.name ?? "Garage"}</span>
@@ -66,14 +67,14 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
                 {g?.upiId && <span className="text-sm text-ink-2">UPI {g.upiId}</span>}
               </div>
               <div className="flex flex-col gap-1 sm:text-right">
-                <span className="text-xs font-bold tracking-[.1em] text-ink-2">TAX INVOICE</span>
+                <span className="text-xs font-bold tracking-[.1em] text-ink-2">{title.toUpperCase()}{open ? "" : " · CANCELLED"}</span>
                 <span className="font-mono text-base font-semibold">{no}</span>
                 <span className="text-sm text-ink-2">Date {fmtDate(b.issuedAt)}</span>
                 {b.job && <Link href={`/app/jobs/${b.job.id}`} className="text-sm">Job J-{b.job.number}</Link>}
               </div>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 border-y border-line py-4">
-              <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">Bill to</span><span className="text-base font-semibold">{b.customer ? <Link href={`/app/customers/${b.customer.id}`} className="no-underline">{b.customer.name}</Link> : "—"}</span>{b.customer?.phone && <span className="text-sm text-ink-2">{b.customer.phone}</span>}{state && g?.gstin && <span className="text-sm text-ink-2">Place of supply: {state} ({g.gstin.slice(0, 2)})</span>}</div>
+              <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">Bill to</span><span className="text-base font-semibold">{b.customer ? <Link href={`/app/customers/${b.customer.id}`} className="no-underline">{b.customer.name}</Link> : "—"}</span>{b.buyerName && b.buyerName !== b.customer?.name && <span className="text-sm text-ink-2">{b.buyerName}</span>}{b.gstin && <span className="text-sm text-ink-2">GSTIN <span className="font-mono">{b.gstin}</span></span>}{shownPhone(b.customer?.phone) && <span className="text-sm text-ink-2">{b.customer?.phone}</span>}{state && g?.gstin && <span className="text-sm text-ink-2">Place of supply: {state} ({g.gstin.slice(0, 2)})</span>}</div>
               {v?.plate && <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">Vehicle</span><span className="font-mono text-base font-semibold">{formatPlate(v.plate)}</span><span className="text-sm text-ink-2">{[car, v.fuel, v.odometerKm ? `${v.odometerKm.toLocaleString("en-IN")} km` : null].filter(Boolean).join(" · ")}</span></div>}
             </div>
             <div role="table" aria-label="Invoice lines" className="overflow-x-auto">
@@ -93,7 +94,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
               </div>
               <dl className="m-0 flex w-full max-w-[300px] flex-col gap-1.5 text-[15px]">
                 <div className="flex justify-between"><dt>Taxable value</dt><dd className="m-0 tabular-nums">{money2(b.subtotalPaise)}</dd></div>
-                {(b.cgstPaise ?? 0) + (b.sgstPaise ?? 0) > 0 ? <>
+                {b.interstate && b.taxPaise > 0 ? <div className="flex justify-between"><dt>IGST {taxLabel ? `${taxLabel}%` : ""}</dt><dd className="m-0 tabular-nums">{money2(b.taxPaise)}</dd></div> : (b.cgstPaise ?? 0) + (b.sgstPaise ?? 0) > 0 ? <>
                   <div className="flex justify-between"><dt>CGST {taxLabel ? `${taxLabel / 2}%` : ""}</dt><dd className="m-0 tabular-nums">{money2(b.cgstPaise)}</dd></div>
                   <div className="flex justify-between"><dt>SGST {taxLabel ? `${taxLabel / 2}%` : ""}</dt><dd className="m-0 tabular-nums">{money2(b.sgstPaise)}</dd></div>
                 </> : b.taxPaise > 0 && <div className="flex justify-between"><dt>Tax</dt><dd className="m-0 tabular-nums">{money2(b.taxPaise)}</dd></div>}

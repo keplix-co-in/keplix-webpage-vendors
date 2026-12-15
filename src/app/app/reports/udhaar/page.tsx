@@ -51,6 +51,7 @@ export default function AgeingReport() {
         <>
           <section aria-labelledby="b-h" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-[18px]">
             <h2 id="b-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Udhaar by age</h2>
+            {!!d.pendingPaise && <p className="m-0 text-sm text-ink-2">{formatPaise(d.pendingPaise)} is waiting for check. It is still counted here until you confirm it.</p>}
             <div role="img" aria-label={`${d.buckets.map((b) => `${b.label}: ${formatPaise(b.totalPaise)}`).join(". ")}.`} className="grid grid-cols-4 items-end gap-4">
               {d.buckets.map((b) => (
                 <div key={b.key} aria-hidden="true" className="flex flex-col gap-2">

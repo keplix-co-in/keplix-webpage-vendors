@@ -28,7 +28,7 @@ function Bills() {
   const allowed = can("bills.view");
   const bq = useQuery({ queryKey: ["bills", "all"], queryFn: () => api.bills(), enabled: allowed });
   const today = todayIST();
-  const paidToday = useQuery({ queryKey: ["payments", "today", today], queryFn: () => api.payments({ status: "confirmed", from: today, to: today }), enabled: allowed && can("payments.view") });
+  const totals = useQuery({ queryKey: ["bills", "summary"], queryFn: () => api.billsSummary(), enabled: allowed });
   if (!allowed) return <Page><NoAccess need="View bills" role={me?.role.name} person={me?.user.name} /></Page>;
   const bills = bq.data ?? [];
   const m = monthIST();
@@ -39,7 +39,8 @@ function Bills() {
   const label: Record<Tab, string> = { all: "All", paid: "Paid", part: "Part paid", udhaar: "Udhaar", cancelled: "Cancelled" };
   const inTab = (b: BillRow, t: Tab) => t === "all" || kindOf(b) === t;
   const rows = found.filter((b) => inTab(b, tab));
-  const live = bills.filter((b) => b.status !== "cancelled"); const todays = live.filter((b) => istDay(b.issuedAt) === today);
+  const t = totals.data;
+  const money = (p?: number) => (p === undefined ? "—" : formatPaise(p));
   const groups = [...new Set(rows.map((b) => b.customer?.name ?? "—"))].map((name) => ({ name, list: rows.filter((b) => (b.customer?.name ?? "—") === name) }));
   const cta = (b: BillRow) => (kindOf(b) === "paid" || kindOf(b) === "cancelled" || !can("payments.record") ? "Open" : "Record payment");
   const href = (b: BillRow) => (cta(b) === "Open" ? `/app/bills/${b.id}` : `/app/bills/${b.id}?pay=1`);
@@ -62,9 +63,9 @@ function Bills() {
       </TitleBlock>
       {me?.role.key === "accountant" && <p role="note" className="m-0 rounded-xl bg-[#dde8fd] px-4 py-3 text-sm font-semibold text-[#1d3f99]">Accountant view. You can open every bill, record payments (cash, UPI, card, udhaar) and export. You cannot delete a payment, cancel a bill or change prices.</p>}
       <div className={TILE_GRID}>
-        <Tile label="Billed today" value={formatPaise(sum(todays, (b) => b.totalPaise))} note={`${todays.length} bills made today`} />
-        <Tile label="Collected today" value={formatPaise((paidToday.data ?? []).reduce((s, p) => s + p.amountPaise, 0))} note="UPI and cash, confirmed" color="#15803d" />
-        <Tile label="Udhaar outstanding" value={formatPaise(sum(live, (b) => b.balancePaise))} note={`${live.filter((b) => b.balancePaise > 0).length} bills still to be paid`} color="#b42318" />
+        <Tile label="Billed today" value={money(t?.todayBilledPaise)} note={`${t?.todayCount ?? 0} bills made today`} />
+        <Tile label="Collected today" value={money(t?.collectedTodayPaise)} note="Money received today, advances too" color="#15803d" />
+        <Tile label="Udhaar outstanding" value={money(t?.udhaarPaise)} note={`${t?.unpaidCount ?? 0} bills still to be paid${t?.pendingPaise ? ` · ${formatPaise(t.pendingPaise)} waiting for check` : ""}`} color="#b42318" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Status" className="flex flex-wrap gap-0.5 rounded-full border border-line bg-[#f2efe8] p-[3px]">

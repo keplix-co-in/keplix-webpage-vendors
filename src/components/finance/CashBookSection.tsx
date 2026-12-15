@@ -16,7 +16,7 @@ const signed = (p: number) => (p === 0 ? "₹0" : `${p > 0 ? "+" : "-"}${formatP
 
 export function CashBookSection({ onPick }: { onPick: (date: string) => void }) {
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
-  const allowed = can(["cash.close", "expenses.view"]);
+  const allowed = can(["cash.close", "money.view"]);
   const [month, setMonth] = useState(monthIST());
   const [adding, setAdding] = useState(false); const [amt, setAmt] = useState(""); const [slip, setSlip] = useState("");
   const q = useQuery({ queryKey: ["cash", "book", month], queryFn: () => api.cashBook(month), enabled: allowed });
@@ -41,7 +41,7 @@ export function CashBookSection({ onPick }: { onPick: (date: string) => void }) 
           <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))]">
             <Tile label={`Opening cash, ${first}`} value={formatPaise(d.openingPaise)} note="Last closing counted" />
             <Tile label="Cash in" value={formatPaise(d.cashInPaise)} note={`${first} to ${days.length ? new Date(`${days[days.length - 1]!.date}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}, cash payments only`} color="#15803d" />
-            <Tile label="Cash out" value={formatPaise(d.cashOutPaise)} note="Expenses paid from the drawer" color="#b42318" />
+            <Tile label="Cash out" value={formatPaise(d.cashOutPaise)} note="Paid from the drawer" color="#b42318" />
             <Tile label="Sent to bank" value={formatPaise(d.depositPaise)} note={`${d.depositCount ?? 0} deposit${d.depositCount === 1 ? "" : "s"}`} />
             <Tile label="Cash in drawer now" value={formatPaise(d.closingPaise)} note={cur ? "Expected, after today’s entries" : "At the end of the month"} />
           </div>

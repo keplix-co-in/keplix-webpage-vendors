@@ -40,7 +40,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <section className={`${card} gap-4`}>
-            <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-ink-2">Owes you</span><span className="font-heading text-[40px] font-bold leading-none tracking-[-0.02em] tabular-nums text-bad">{formatPaise(d.balancePaise)}</span><span className="text-sm text-ink-2">{d.balancePaise > 0 ? `Oldest bill is ${d.ageDays} days old · ` : ""}limit {formatPaise(d.limitPaise)} ({d.limitUsedPct}% used)</span></div>
+            <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-ink-2">Owes you</span><span className="font-heading text-[40px] font-bold leading-none tracking-[-0.02em] tabular-nums text-bad">{formatPaise(d.balancePaise)}</span><span className="text-sm text-ink-2">{d.balancePaise > 0 ? `Oldest bill is ${d.ageDays} days old · ` : ""}limit {formatPaise(d.limitPaise)} ({d.limitUsedPct}% used){d.pendingPaise ? ` · ${formatPaise(d.pendingPaise)} waiting for check` : ""}</span></div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece4] pt-3">
               {d.vehicle ? <div className="flex flex-wrap items-center gap-3"><Plate plate={d.vehicle.plate} /><span className="text-sm text-ink-2">{car}</span></div> : <span />}
               {d.customer.phone && <span className="inline-flex items-center gap-1.5 text-sm font-semibold">{ico("M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z")}{d.customer.phone}</span>}

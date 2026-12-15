@@ -34,7 +34,7 @@ export const team2 = {
   pay: (id: string, month: string, mode: "upi" | "cash" | "bank") => request<{ ok: boolean }>(`/payroll/${id}/pay`, { method: "POST", body: body({ month, mode }) }),
   payslip: (id: string, month: string) => request<PayRow & { garage: string; workingDays: number; month: string }>(`/payroll/${id}/payslip${qs({ month })}`),
   advances: (month?: string) => request<{ advances: Advance[] }>(`/advances${qs({ month })}`).then((r) => r.advances),
-  addAdvance: (b: { membershipId: string; amountPaise: number; takenOn?: string; deductMonth?: string; note?: string }) => request<{ id: string }>("/advances", { method: "POST", body: body(b) }),
+  addAdvance: (b: { membershipId: string; amountPaise: number; takenOn?: string; deductMonth?: string; note?: string; mode?: "upi" | "cash" | "bank" }) => request<{ id: string }>("/advances", { method: "POST", body: body(b) }),
   incentives: (month?: string) => request<{ month: string; rules: Rules; rows: IncRow[]; totals: { jobs: number; totalPaise: number } }>(`/incentives${qs({ month })}`),
   saveRules: (r: Partial<Rules>) => request<Rules>("/incentives/rules", { method: "PUT", body: body(r) }),
   overrides: (id: string) => request<{ role: { id: string; name: string; permissions: string[] }; overrides: { permission: string; granted: boolean; setBy: string | null; setAt: string }[] }>(`/staff/${id}/overrides`),

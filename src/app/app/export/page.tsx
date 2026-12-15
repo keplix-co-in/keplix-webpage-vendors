@@ -53,7 +53,7 @@ export default function ExportForCa() {
       need("sales") ? api.billsExport({ from, to }) : [], need("receipts") ? api.payments({ status: "confirmed", from, to }) : [], need("credit") ? api.creditNotes() : [],
       sel.udhaar ? api.udhaarPage() : null, sel.cash ? Promise.all(months.map((m) => api.cashBook(m))) : [],
     ]);
-    const sales = (bills as Row[]).map((b) => ({ number: b.number, date: b.date, customer: b.customer, plate: b.plate, status: b.status, subtotalPaise: b.subtotalPaise, cgstPaise: b.cgstPaise, sgstPaise: b.sgstPaise, totalPaise: b.totalPaise, paidPaise: b.paidPaise, balancePaise: b.balancePaise }) as Row);
+    const sales = (bills as Row[]).map((b) => ({ number: b.number, date: b.date, customer: b.customer, plate: b.plate, status: b.status, subtotalPaise: b.subtotalPaise, cgstPaise: b.cgstPaise, sgstPaise: b.sgstPaise, igstPaise: b.igstPaise ?? 0, totalPaise: b.totalPaise, paidPaise: b.paidPaise, balancePaise: b.balancePaise }) as Row);
     const receipts = pays.map((p) => ({ date: (p.createdAt ?? "").slice(0, 10), billNumber: p.bill?.number ?? "", customer: p.bill?.customer?.name ?? "", method: p.method, utr: p.utr ?? "", amountPaise: p.amountPaise }) as Row);
     const credit = notes.filter((n) => n.createdAt.slice(0, 10) >= from && n.createdAt.slice(0, 10) <= to).map((n) => ({ date: n.createdAt.slice(0, 10), no: n.no, billNumber: n.billNumber, customer: n.customerName, reason: n.reason, taxablePaise: n.taxablePaise, cgstPaise: n.cgstPaise, sgstPaise: n.sgstPaise, totalPaise: n.totalPaise }) as Row);
     const sets: Dataset[] = [];
@@ -62,8 +62,8 @@ export default function ExportForCa() {
     if (sel.credit) sets.push({ name: "Credit notes", rows: credit });
     if (sel.udhaar && ud) sets.push({ name: "Udhaar ledger", rows: ud.customers.flatMap((c) => c.bills.map((b) => ({ customer: c.customer.name, billNumber: b.number, balancePaise: b.balancePaise, ageDays: c.ageDays }) as Row)) });
     if (sel.cash) sets.push({ name: "Cash book", rows: (book as { days?: { date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; depositPaise: number; closingPaise: number }[] }[]).flatMap((b) => (b.days ?? []).map((d) => ({ date: d.date, openingPaise: d.openingPaise, cashInPaise: d.cashInPaise, cashOutPaise: d.cashOutPaise, depositPaise: d.depositPaise, closingPaise: d.closingPaise }) as Row)) });
-    if (sel.gst) sets.push({ name: "GSTR-1", rows: ds.flatMap((r) => r.gstr1.map((g) => ({ month: r.month, type: g.type, invoices: g.invoices, taxablePaise: g.taxablePaise, cgstPaise: g.cgstPaise, sgstPaise: g.sgstPaise, taxPaise: g.taxPaise }) as Row)) });
-    if (sel.hsn) sets.push({ name: "HSN-SAC summary", rows: ds.flatMap((r) => r.hsn.map((h) => ({ month: r.month, code: h.code, what: h.what, rate: h.rate, taxablePaise: h.taxablePaise, cgstPaise: h.cgstPaise, sgstPaise: h.sgstPaise, taxPaise: h.taxPaise }) as Row)) });
+    if (sel.gst) sets.push({ name: "GSTR-1", rows: ds.flatMap((r) => r.gstr1.map((g) => ({ month: r.month, type: g.type, invoices: g.invoices, taxablePaise: g.taxablePaise, cgstPaise: g.cgstPaise, sgstPaise: g.sgstPaise, igstPaise: g.igstPaise ?? 0, taxPaise: g.taxPaise }) as Row)) });
+    if (sel.hsn) sets.push({ name: "HSN-SAC summary", rows: ds.flatMap((r) => r.hsn.map((h) => ({ month: r.month, code: h.code, what: h.what, rate: h.rate, taxablePaise: h.taxablePaise, cgstPaise: h.cgstPaise, sgstPaise: h.sgstPaise, igstPaise: h.igstPaise ?? 0, taxPaise: h.taxPaise }) as Row)) });
     return { sets, raw: { sales, receipts, credit } };
   }
   async function download() {
@@ -88,13 +88,13 @@ export default function ExportForCa() {
       {tab === "GST summary" && <>
         <div className={TILE_GRID}>
           <Tile label="Taxable sales" value={formatPaise(sum((r) => r.taxableSalesPaise))} note={`After credit notes · ${sum((r) => r.invoiceCount)} invoices`} />
-          <Tile label="GST collected" value={formatPaise(sum((r) => r.gstCollectedPaise))} note={`CGST ${formatPaise(sum((r) => r.cgstPaise))} + SGST ${formatPaise(sum((r) => r.sgstPaise))}`} />
+          <Tile label="GST collected" value={formatPaise(sum((r) => r.gstCollectedPaise))} note={`CGST ${formatPaise(sum((r) => r.cgstPaise))} + SGST ${formatPaise(sum((r) => r.sgstPaise))}${sum((r) => r.igstPaise ?? 0) ? ` + IGST ${formatPaise(sum((r) => r.igstPaise ?? 0))}` : ""}`} />
           <Tile label="Input credit" value={formatPaise(sum((r) => r.inputCreditPaise))} note="From purchases" />
           <Tile label="To pay" value={formatPaise(sum((r) => r.toPayPaise))} note="Collected minus input credit" />
         </div>
         <TableShell label="HSN and SAC summary" minW={640}>
-          <div role="row" className={`${TABLE_HEAD} grid-cols-[80px_2fr_60px_repeat(3,1fr)]`}><span role="columnheader">Code</span><span role="columnheader">What</span><span role="columnheader" className="text-right">Rate</span><span role="columnheader" className="text-right">Taxable</span><span role="columnheader" className="text-right">CGST</span><span role="columnheader" className="text-right">SGST</span></div>
-          {ds.flatMap((r) => r.hsn).map((h, i) => <div role="row" key={i} className={`${TABLE_ROW} grid-cols-[80px_2fr_60px_repeat(3,1fr)] tabular-nums`}><span role="cell" className="font-mono">{h.code}</span><span role="cell">{h.what}</span><span role="cell" className="text-right">{h.rate}%</span><span role="cell" className="text-right">{formatPaise(h.taxablePaise)}</span><span role="cell" className="text-right">{formatPaise(h.cgstPaise)}</span><span role="cell" className="text-right">{formatPaise(h.sgstPaise)}</span></div>)}
+          <div role="row" className={`${TABLE_HEAD} grid-cols-[80px_2fr_60px_repeat(4,1fr)]`}><span role="columnheader">Code</span><span role="columnheader">What</span><span role="columnheader" className="text-right">Rate</span><span role="columnheader" className="text-right">Taxable</span><span role="columnheader" className="text-right">CGST</span><span role="columnheader" className="text-right">SGST</span><span role="columnheader" className="text-right">IGST</span></div>
+          {ds.flatMap((r) => r.hsn).map((h, i) => <div role="row" key={i} className={`${TABLE_ROW} grid-cols-[80px_2fr_60px_repeat(4,1fr)] tabular-nums`}><span role="cell" className="font-mono">{h.code}</span><span role="cell">{h.what}</span><span role="cell" className="text-right">{h.rate}%</span><span role="cell" className="text-right">{formatPaise(h.taxablePaise)}</span><span role="cell" className="text-right">{formatPaise(h.cgstPaise)}</span><span role="cell" className="text-right">{formatPaise(h.sgstPaise)}</span><span role="cell" className="text-right">{formatPaise(h.igstPaise ?? 0)}</span></div>)}
         </TableShell>
         <button type="button" className={btnClass("primary", "w-fit")} onClick={() => { setFmt("GSTR-1 JSON"); setTab("Export"); }}>Choose GSTR-1 JSON to download</button>
       </>}

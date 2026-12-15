@@ -149,6 +149,7 @@ export default function Today() {
 
   const udhaarCard = ud && ud.rows.length > 0 && (
     <Section id="udhaar-h" title={<>{tr("Udhaar due")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all udhaar")}</Link>} className="gap-1">
+      {!!ud.pendingPaise && <p className="m-0 text-[13px] text-muted">{tr("{amount} waiting for check", { amount: formatPaise(ud.pendingPaise) })}</p>}
       <div role="table" aria-label="Udhaar due" className="flex flex-col">
         <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Action")}</span></div>
         {ud.rows.map((u) => {

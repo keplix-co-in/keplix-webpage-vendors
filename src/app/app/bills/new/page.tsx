@@ -31,7 +31,6 @@ export default function BillNew() {
     mutationFn: async () => {
       const r = await api.createCounterBill({ customerName: name || undefined, phone: phone || undefined, businessName: b2b ? biz || undefined : undefined, gstin: b2b ? gstin.toUpperCase() : undefined, interstate, discountPaise: discP, payMode: pay, note: note || undefined,
         lines: lines.filter((l) => l.name.trim() && rupeesToPaise(l.rate) !== null).map((l) => ({ name: l.name, hsn: l.hsn || undefined, qty: Number(l.qty) || 1, unitPaise: rupeesToPaise(l.rate) ?? 0, gstRate: Number(l.gst) || 0, partId: l.partId })) });
-      if (pay === "cash") await api.recordPayment(r.bill.id, { method: "cash", amountPaise: r.bill.totalPaise });
       return r.bill;
     },
     onSuccess: (b) => { localStorage.removeItem(DRAFT); router.push(pay === "upi" ? `/app/bills/${b.id}?pay=1` : `/app/bills/${b.id}`); },

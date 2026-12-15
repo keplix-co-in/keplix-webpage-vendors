@@ -60,6 +60,9 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
   const t = bill ? { labour: 0, parts: 0, discount: 0, taxable: bill.subtotalPaise, cgst: bill.cgstPaise ?? 0, sgst: bill.sgstPaise ?? 0, roundOff: 0, total: bill.totalPaise } : billTotals(j.lines ?? [], estQ.data?.estimate?.discountPaise ?? 0, regular);
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)]";
   const money = (p: number) => rupees(p);
+  // advance already with the garage is put on the bill by the server, so only the rest is collected here
+  const advance = bill ? 0 : Math.min(j.advanceUnappliedPaise ?? 0, t.total);
+  const toCollect = t.total - advance;
 
   return (
     <Page>
@@ -70,9 +73,13 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
           <RailCard next={bill ? "Hand the car over." : "Take the payment, then generate the bill."}>
             {([["Labour", t.labour], ["Parts", t.parts], ["Discount", t.discount], ["Taxable value", t.taxable], ...(regular ? [["CGST", t.cgst], ["SGST", t.sgst]] : []), ["Round-off", t.roundOff]] as [string, number][]).filter(([k, v]) => !(bill && (k === "Labour" || k === "Parts" || k === "Discount") && !v)).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{money(v)}</span></div>)}
             <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{money(t.total)}</span></div>
+            {advance > 0 && <>
+              <div className="flex justify-between gap-3 text-[15px]"><span>Advance already paid</span><span className="tabular-nums">−{money(advance)}</span></div>
+              <div className="flex justify-between gap-3 text-[15px] font-bold"><span>Collect now</span><span className="tabular-nums">{money(toCollect)}</span></div>
+            </>}
             <span className="text-[13px] leading-[1.45] text-muted">The bill number is given when you generate it. After that, lines and amounts are locked. A change later needs a credit note.</span>
             <div className="flex flex-col gap-2.5">
-              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad} onClick={() => gen.mutate(t.total)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
+              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad} onClick={() => gen.mutate(toCollect)}><Ico d={ICON.check} />{gen.isPending ? "Generating…" : "Generate bill"}</Btn>}
               {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>Go to handover<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>Go to handover</span>}
               <span className="text-[13px] text-muted">First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or put on Udhaar.</span>
             </div>
@@ -94,7 +101,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             </Section>
           ) : (
             <Section id="bill-pay" title="Payment" aside={<span className="font-normal text-ink-2">Part payment is fine. Leave a box at 0 if it was not used</span>}>
-              <MoneySplit text={text} onChange={setText} total={t.total} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} problem={problem} />
+              <MoneySplit text={text} onChange={setText} total={toCollect} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} problem={problem} />
               {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
               <span className="text-[13px] text-muted">Example: part UPI and the rest on Udhaar. The job can only close when the bill is fully paid or put on Udhaar.</span>
             </Section>

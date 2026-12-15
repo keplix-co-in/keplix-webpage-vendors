@@ -10,6 +10,9 @@ export function fyLabel(iso: string | null | undefined): string {
 /** Board bill number: GOS/26-27/0412. */
 export const billNo = (n: number | undefined | null, issuedAt?: string | null) => `GOS/${fyLabel(issuedAt)}/${String(n ?? 0).padStart(4, "0")}`;
 
+/** Walk-in customers without a phone are stored with a 0000 placeholder number: never show it. */
+export const shownPhone = (p: string | null | undefined) => (p && !p.startsWith("0000") ? p : "");
+
 const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 function below1000(n: number): string {

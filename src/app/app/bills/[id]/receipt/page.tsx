@@ -28,10 +28,11 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
       <div className="no-print flex flex-wrap items-center justify-between gap-3"><Link href={`/app/bills/${id}`} className="text-sm font-semibold">Back to bill</Link><button type="button" className="min-h-10 rounded-full bg-ink px-5 text-sm font-semibold text-paper" onClick={() => window.print()}>Print receipt</button></div>
       <article aria-label="Receipt" className="mx-auto flex w-[302px] flex-col gap-1 bg-white p-3 font-mono text-[12px] leading-snug text-black shadow-sm">
         <div className="text-center"><b className="text-[14px]">{(g?.name ?? "").toUpperCase()}</b><br />{g?.address ?? g?.city}<br />{g?.gstin ? `GSTIN ${g.gstin}` : ""}<br />{g?.phone}</div>
-        <div className="border-y border-dashed border-black py-1 text-center font-bold">TAX INVOICE / RECEIPT</div>
+        <div className="border-y border-dashed border-black py-1 text-center font-bold">{g?.gstType === "regular" ? "TAX INVOICE" : "BILL OF SUPPLY"} / RECEIPT</div>
+        {b.status === "cancelled" && <div className="text-center text-[16px] font-bold">CANCELLED</div>}
         <Row a="Bill no" b={billNo(b.number, b.issuedAt)} /><Row a="Date" b={stamp} />{b.job && <Row a="Job" b={`J-${b.job.number}`} />}<Row a="Customer" b={b.customer?.name ?? ""} />{v?.plate && <Row a="Vehicle" b={`${formatPlate(v.plate)} ${[v.make, v.model].filter(Boolean).join(" ")}`} />}
         <div className="flex flex-col gap-1 border-y border-dashed border-black py-1">{(b.lines ?? []).map((l, i) => <div key={l.id ?? i}><Row a={l.name} b={n2(l.totalPaise ?? 0)} /><span className="text-[11px]">{l.hsn ?? (l.kind === "labour" ? "SAC 9987" : "")}</span></div>)}</div>
-        <Row a="Taxable value" b={n2(b.subtotalPaise)} /><Row a="CGST" b={n2(b.cgstPaise ?? 0)} /><Row a="SGST" b={n2(b.sgstPaise ?? 0)} /><Row a="Round-off" b="0.00" />
+        <Row a="Taxable value" b={n2(b.subtotalPaise)} />{b.interstate ? <Row a="IGST" b={n2(b.taxPaise)} /> : <><Row a="CGST" b={n2(b.cgstPaise ?? 0)} /><Row a="SGST" b={n2(b.sgstPaise ?? 0)} /></>}<Row a="Round-off" b="0.00" />
         <Row bold a="TOTAL (incl. GST)" b={`₹${n2(b.totalPaise)}`} />
         {paid.map((p) => <div key={p.id}><Row a={`PAID BY ${p.method.toUpperCase()}`} b={`₹${n2(p.amountPaise)}`} />{p.utr && <span className="text-[11px]">UTR {p.utr}</span>}</div>)}
         <Row a="Balance due" b={`₹${n2(Math.max(0, b.balancePaise))}`} />

@@ -22,6 +22,7 @@ export function PhUdhaar() {
       <div className="flex flex-col gap-1"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">Udhaar</h1><p className="m-0 text-sm text-ink-2">Who owes the garage, and for how long.</p></div>
       {d && rows.length > 0 && (<>
         <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4"><span className="text-[13px] font-semibold text-ink-2">Outstanding</span><span className="font-heading text-4xl font-bold tabular-nums text-[#b42318]">{formatPaise(d.totalPaise)}</span>
+          {!!d.pendingPaise && <span className="text-[13px] text-muted">{formatPaise(d.pendingPaise)} waiting for check</span>}
           <div aria-hidden className="flex h-3 overflow-hidden rounded-full bg-[#efece5]">{d.buckets.map((b, i) => b.totalPaise > 0 && <span key={b.key} style={{ width: `${(b.totalPaise / d.totalPaise) * 100}%`, background: ["#15803d", "#b7791f", "#c2410c", "#b42318"][i] ?? "#b42318" }} />)}</div>
           <div className="flex justify-between text-[13px] text-ink-2"><span>{rows.length} customers</span>{d.oldest && <span>Oldest: {d.oldest.ageDays} days</span>}</div></section>
         <div className="flex gap-2 text-[13px] font-semibold"><span className="rounded-full bg-[#efece5] px-3 py-1.5">All {rows.length}</span><span className="rounded-full bg-[#fde0dc] px-3 py-1.5 text-[#9b1c1c]">Over 30 days {late.length}</span></div>
