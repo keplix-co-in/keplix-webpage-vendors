@@ -28,7 +28,7 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
   if (!can(["jobs.view_all", "jobs.view_own", "bills.view"])) return <Page><NoAccess need="Print job cards" /></Page>;
   return (
     <Page>
-      <style>{"@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}}"}</style>
+      <style>{"@page{size:A4;margin:10mm}@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}}"}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link href={`/app/jobs/${id}`} className="text-sm font-semibold">Back to the job</Link>
         <div className="flex items-center gap-3">
@@ -62,19 +62,40 @@ function EstimateSummary({ id }: { id: string }) {
   );
 }
 
+/** What else was taken down at check-in: address, second contact, the voice note and the photos. */
+function More({ id }: { id: string }) {
+  const can = useCan();
+  const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
+  const cid = job.data?.customer?.id;
+  const cust = useQuery({ queryKey: ["customer", cid], queryFn: () => api.customer(cid!), enabled: !!cid && can("customers.view"), retry: false });
+  const photos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin"), retry: false });
+  const c = cust.data as J | undefined;
+  const address = [c?.street, c?.city, c?.pincode].filter(Boolean).join(", ");
+  const second = [c?.contactName, c?.contactPhone].filter(Boolean).join(" · ");
+  const note = (job.data as J | undefined)?.notes;
+  const shots: J[] = photos.data?.photos ?? [];
+  return (
+    <>
+      {(address || second) && <Block title="More about the customer">{address && <KV k="Address" v={address} />}{second && <KV k="Second contact" v={second} />}</Block>}
+      {note && <Block title="Note from the counter"><span className="whitespace-pre-wrap text-[15px]">{note}</span></Block>}
+      {shots.length > 0 && <Block title="Photos at check-in"><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.dataUrl} alt={p.label ?? p.slot ?? "Photo"} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
+    </>
+  );
+}
+
 function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
   const j = d.job; const ci = d.checkIn ?? {}; const v = j.vehicle ?? {}; const prices = d.estimatePaise !== undefined;
   const marks: J[] = ci.marks ?? []; const belong: string[] = ci.belongings ?? [];
   const phone = j.customer?.phone && !/x/i.test(j.customer.phone) ? j.customer.phone : null;
   const cols = prices ? "grid-cols-[44px_minmax(0,1fr)_90px_120px_70px]" : "grid-cols-[44px_minmax(0,1fr)_90px_70px]";
   return (
-    <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)]">
+    <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)] print:gap-3 print:p-0 print:shadow-none">
       {/* a div, not <header>: the print CSS hides every header */}
       <div className="flex flex-wrap items-start justify-between gap-6 border-b-[3px] border-ink pb-[18px]">
         <div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>GSTIN <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}Phone {d.garage?.phone}</span></div>
         <div className="flex flex-col items-end gap-1.5"><span className="font-heading text-[30px] font-bold tracking-[.04em]">JOB CARD</span><span className="rounded-md border-2 border-ink px-3.5 py-0.5 font-mono text-[30px] font-semibold">J-{j.number}</span></div>
       </div>
-      <div className="grid gap-3.5 md:grid-cols-3">
+      <div className="grid gap-3.5 md:grid-cols-3 print:grid-cols-3">
         <Block title="Dates"><KV k="Date in" v={stamp(j.createdAt)} /><KV k="Promised" v={stamp(j.promisedAt)} /><KV k="Mechanic" v={j.assignedTo?.name ?? "—"} /></Block>
         <Block title="Customer"><KV k="Name" v={j.customer?.name} />{phone && <KV k="Phone" v={phone} />}<KV k="Customer type" v={d.repeat ? "Walk-in, repeat" : "Walk-in, first visit"} />{prices && ci.advancePaise != null && <KV k="Advance taken" v={`${inr(ci.advancePaise)}${ci.advanceMode ? ` (${ci.advanceMode.toUpperCase()})` : ""}`} />}{!prices && ci.advancePaise === undefined && ci.id && <KV k="Advance taken" v="Yes" />}</Block>
         <Block title="Vehicle"><KV k="Car" v={[v.make, v.model].filter(Boolean).join(" ")} /><KV k="Number" v={formatPlate(v.plate)} /></Block>
@@ -86,7 +107,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
         {d.lines.map((l: J) => <div key={l.n} className={`grid items-center gap-3 border-t border-[#f0ece4] px-4 py-3 text-[15px] ${cols}`}><span>{l.n}</span><span className="font-[650]">{l.name}</span><span>{l.qty}</span>{prices && <span className="tabular-nums">{inr(Math.round(l.qty * l.unitPaise))}</span>}<span><span className="inline-block size-[18px] border-[1.5px] border-ink" /></span></div>)}
         {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">Approved lines before GST and discount. Extra lines added during the job are listed here too.</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
       </section>
-      <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr]">
+      <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr] print:grid-cols-[170px_1fr_1fr]">
         <Block title="Marks on the body">
           <svg width="150" viewBox="0 0 200 400" className="block max-w-full self-center" role="img" aria-label="Top view of the car with numbered damage marks">
             <g fill="#fff" stroke="#17140f" strokeWidth="2.5" strokeLinejoin="round"><rect x="38" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="38" y="272" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="272" width="14" height="52" rx="5" fill="#3b362f" /><path d="M60 34 Q100 16 140 34 L152 118 L152 300 L142 372 Q100 388 58 372 L48 300 L48 118 Z" /></g>
@@ -97,13 +118,14 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
         <Block title="Marks list"><ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-[1.4]">{marks.map((m) => <li key={m.n}>{m.place}: {m.note}</li>)}{marks.length === 0 && <li className="list-none">No marks noted.</li>}</ol><span className="text-[13px] text-ink-2">Photos: {d.photosTaken} taken and saved with the job.</span></Block>
         <Block title="Things left in the car"><div className="flex flex-col gap-[9px]">{belong.map((b) => <div key={b} className="flex items-center gap-2.5 text-[15px]"><span className="grid size-4 flex-none place-items-center border-[1.5px] border-ink"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M5 12l5 5 9-10" /></svg></span>{b}</div>)}{belong.length === 0 && <div className="text-[15px]">Nothing noted.</div>}</div></Block>
       </div>
+      <More id={j.id} />
       {summary}
       <Block title="Terms"><ol className="m-0 flex list-decimal flex-col gap-0.5 pl-5 text-[13px] leading-[1.55] text-ink-2">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol></Block>
-      <div className="grid gap-14 pt-2 md:grid-cols-2">
+      <div className="grid gap-14 pt-2 md:grid-cols-2 print:grid-cols-2">
         <Sign who="Customer signature" line={`${ci.signedByName ?? j.customer?.name} · I agree with the marks, photos and items listed above.`} drawn={d.signature} />
         <Sign who="Service advisor signature" line={d.garage?.name} />
       </div>
-      <footer className="flex justify-between text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from KEPLIX</span><span>Page 1 of 1</span></footer>
+      <footer className="flex justify-between text-xs text-ink-2"><span>Printed {stamp(d.printedAt)} from KEPLIX</span></footer>
     </article>
   );
 }

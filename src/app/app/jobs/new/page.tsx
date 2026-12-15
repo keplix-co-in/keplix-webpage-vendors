@@ -157,13 +157,15 @@ function NewJob() {
                       <LField id="ccompany" label="Company name"><input id="ccompany" required value={company} onChange={(e) => setCompany(e.target.value)} className={FIELD_INPUT} /></LField>
                       <LField id="cgstin" label="GSTIN" hint="Optional. It goes on the tax invoice."><input id="cgstin" value={gstin} onChange={(e) => setGstin(e.target.value)} maxLength={15} className={`${FIELD_INPUT} uppercase`} /></LField>
                     </>}
+                  </>}
+                  <LField id="cmake" label="Make and model"><input id="cmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder="e.g. Maruti Baleno" className={FIELD_INPUT} /></LField>
+                  <LField id="cyear" label="Year and fuel (optional)"><input id="cyear" value={yearFuel} onChange={(e) => setYearFuel(e.target.value)} placeholder="e.g. 2020 petrol" className={FIELD_INPUT} /></LField>
+                  {!preset && lk.addCar && <LField id="cplate" label="Number plate"><input id="cplate" readOnly value={formatPlate(plateTyped)} className={FIELD_INPUT} /></LField>}
+                  {!preset && lk.isNew && <>
                     {([["street", "Address", "House, street, area"], ["city", "City", ""], ["pincode", "Pincode", "6 digits"], ["contactName", "Second contact name", "Family member or driver"], ["contactPhone", "Second contact phone", ""]] as const).map(([k, label, ph]) => (
                       <LField key={k} id={`c-${k}`} label={label} hint={k === "street" ? "Optional. Ask only for what the customer is happy to give." : "Optional"}><input id={`c-${k}`} value={extra[k]} placeholder={ph} inputMode={k === "pincode" || k === "contactPhone" ? "numeric" : undefined} pattern={k === "pincode" ? "[0-9]{6}" : undefined} onChange={(e) => setExtra({ ...extra, [k]: e.target.value })} className={FIELD_INPUT} /></LField>
                     ))}
                   </>}
-                  <LField id="cmake" label="Make and model"><input id="cmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder="e.g. Maruti Baleno" className={FIELD_INPUT} /></LField>
-                  <LField id="cyear" label="Year and fuel"><input id="cyear" value={yearFuel} onChange={(e) => setYearFuel(e.target.value)} placeholder="e.g. 2020 petrol" className={FIELD_INPUT} /></LField>
-                  {!preset && lk.addCar && <LField id="cplate" label="Number plate"><input id="cplate" readOnly value={formatPlate(plateTyped)} className={FIELD_INPUT} /></LField>}
                 </div>
               )}
             </FormSection>
