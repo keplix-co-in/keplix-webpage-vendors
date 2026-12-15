@@ -12,7 +12,7 @@ export interface Monthly {
   month: string; garageName: string; upiId: string | null;
   tiles: { billedPaise: number; billedChangePct: number | null; jobs: number; jobsChange: number; avgBillPaise: number; avgBillChangePct: number | null; expensesPaise: number; expensesChangePct: number | null; udhaarPaise: number; udhaarChangePaise: number };
   weeks: { label: string; billedPaise: number }[]; labourPaise: number; partsPaise: number; beforeGstPaise: number; upiPaise: number; cashPaise: number; paidOnDayPaise: number;
-  udhaar: { openingPaise: number; newPaise: number; recoveredPaise: number; closingPaise: number };
+  udhaar: { openingPaise: number; newPaise: number; recoveredPaise: number; closingPaise: number; waitingForCheckPaise?: number };
   gst: { cgstPaise: number; sgstPaise: number; totalPaise: number; taxablePaise: number };
   topServices: { name: string; jobs: number; amountPaise: number }[]; expenses: { categoryId: string; name: string; amountPaise: number }[]; expensesTotalPaise: number;
   compare: { prevMonth: string; rows: { key: string; label: string; prev: number; cur: number; changePct: number | null }[] };

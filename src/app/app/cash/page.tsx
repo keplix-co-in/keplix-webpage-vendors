@@ -8,6 +8,7 @@ import { fmtDate, monthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote, Loading, Money } from "@/components/ui";
 import { CashBookSection } from "@/components/finance/CashBookSection";
+import { CashAdjust } from "@/components/finance/CashAdjust";
 import { Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, FOOT_NOTE, LField, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 
 const row = "flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]";
@@ -48,6 +49,7 @@ export default function Cash() {
               <div className="flex flex-col">
                 <div className={row}><span>Opening cash</span><Money paise={d.openingPaise} /></div>
                 <div className={row}><span>Cash received</span><Money paise={d.cashInPaise} className="text-ok-bright" /></div>
+                {(d.adjustPaise ?? 0) !== 0 && <div className={row}><span>Your own entries (put in / took out)</span><span className="font-mono tabular-nums">{sign(d.adjustPaise ?? 0)}</span></div>}
                 <div className={row}><span>Cash paid out</span><span className="font-mono tabular-nums text-bad">− <Money paise={d.cashOutPaise} className="text-bad" /></span></div>
                 <div className={`${row} border-b-0 font-bold`}><span>Should be in the drawer</span><Money paise={d.expectedPaise} /></div>
               </div>
@@ -60,6 +62,7 @@ export default function Cash() {
                 </div>
               ) : <p className="m-0 text-sm text-ink-2">Not closed yet.</p>}
             </Section>
+            <CashAdjust date={date} day={d} />
             {dbQ.data && (
               <Section id="s2" title="2. UPI against the bank" className="p-5">
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] items-end gap-3.5">

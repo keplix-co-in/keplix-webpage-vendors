@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { showPhone } from "@/lib/phone";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -77,7 +78,7 @@ function SearchInner() {
                 <Link key={c.id} href={`/app/customers/${c.id}`} data-result className={ROW}>
                   <span aria-hidden className="inline-grid size-9 flex-none place-items-center rounded-full bg-[#efece5] text-xs font-bold">{c.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{c.name}</span><span className="truncate text-[13px] text-muted">{c.vehicles.length} {c.vehicles.length === 1 ? "car" : "cars"}{c.vehicles[0] ? ` · ${c.vehicles.map((v) => v.model ?? v.plate).join(", ")}` : ""}</span></span>
-                  <span className="text-sm tabular-nums text-ink-2">{c.phone}</span>
+                  <span className="text-sm tabular-nums text-ink-2">{showPhone(c.phone)}</span>
                   {chev}
                 </Link>
               ))}

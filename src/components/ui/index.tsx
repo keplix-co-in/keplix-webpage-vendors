@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { showPhone } from "@/lib/phone";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { formatPlate } from "@/lib/plate";
 import { formatPaise } from "@/lib/money";
@@ -110,7 +111,7 @@ export function Money({ paise, className = "" }: { paise: number | null | undefi
 
 /** Phone that may be masked or absent. */
 export function Phone({ value }: { value: string | null | undefined }) {
-  return <span className="font-mono">{value ? value : "—"}</span>;
+  return <span className="font-mono">{showPhone(value, "No phone")}</span>;
 }
 
 export const STATUS_LABEL: Record<string, string> = {

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { callablePhone } from "@/lib/phone";
 import { useQuery } from "@tanstack/react-query";
 import { team2, monthName, type CustRow } from "@/lib/team2";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -53,7 +54,7 @@ export default function CustomerReport() {
       <RSection id="lq-h" title="Not seen in 6 months">
         <DataTable<CustRow> label="Customers not seen in 6 months" min={760} rows={d.lapsed} rowKey={(c) => c.customer.id} empty="Nobody has gone quiet. Good."
           cols={[{ header: "Customer", w: "minmax(0,1.5fr)", cell: (c) => name(c) }, { header: "Vehicle", w: "minmax(0,1.3fr)", cell: (c) => <span className="flex flex-col"><span>{c.car}</span><PlateChip plate={c.plate} /></span> }, { header: "Last visit", w: "110px", cell: (c) => fd(c.last) }, { header: "Months away", right: true, w: "100px", cell: (c) => c.monthsAway }, { header: "Spent before", right: true, w: "110px", cell: (c) => formatPaise(c.spentPaise) },
-            { header: "", w: "110px", cell: (c) => (d.canSend && c.customer.phone && !c.customer.phone.includes("X") ? <a className="text-sm font-semibold underline" target="_blank" rel="noopener noreferrer" href={waLink(c.customer.phone, `Namaste ${c.customer.name.split(" ")[0]}, we have not seen you in a while. Your car is welcome back for a check-up.`)}>Send a hello</a> : null) }]} />
+            { header: "", w: "110px", cell: (c) => (d.canSend && callablePhone(c.customer.phone) ? <a className="text-sm font-semibold underline" target="_blank" rel="noopener noreferrer" href={waLink(c.customer.phone, `Namaste ${c.customer.name.split(" ")[0]}, we have not seen you in a while. Your car is welcome back for a check-up.`)}>Send a hello</a> : null) }]} />
         <span className="text-[13px] text-muted">Showing {d.lapsed.length} of {d.lapsedTotal} customers. Last-visit dates are the date of their last bill.</span>
       </RSection>
       <p className="text-[13px] text-muted">Only the Owner sends messages. Accountant can see this list. Service reminders are set up in <Link href="/app/reminders" className="font-semibold underline">Reminders</Link>.</p>

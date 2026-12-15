@@ -59,6 +59,7 @@ export default function MonthlyReport() {
         </RSection>
         <RSection id="ud-h" title="Udhaar this month">
           {[["Owed on 1 " + mn, r.udhaar.openingPaise, ""], ["New udhaar given", r.udhaar.newPaise, "+ "], ["Recovered", r.udhaar.recoveredPaise, "− "]].map(([k, v, p]) => <div key={k as string} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{p}{formatPaise(v as number)}</span></div>)}
+          {(r.udhaar.waitingForCheckPaise ?? 0) > 0 && <div className="flex justify-between text-[15px] text-[#7a4b05]"><span>Waiting for check (UPI not confirmed yet)</span><span className="tabular-nums">{formatPaise(r.udhaar.waitingForCheckPaise ?? 0)}</span></div>}
           <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Owed at month end</span><span className="tabular-nums">{formatPaise(r.udhaar.closingPaise)}</span></div>
           <span className="text-[13px] text-muted">Udhaar {t.udhaarChangePaise >= 0 ? "grew" : "came down"} by {formatPaise(Math.abs(t.udhaarChangePaise))}. <Link href="/app/reports/udhaar" className="font-semibold underline">See the ageing report</Link>.</span>
         </RSection>

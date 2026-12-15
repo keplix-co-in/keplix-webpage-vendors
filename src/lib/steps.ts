@@ -1,4 +1,5 @@
 import { body, request } from "./api";
+import { callablePhone } from "./phone";
 
 /** Job-flow endpoints (canvas page 6, contract: docs/garage-os/JOB_FLOW_V2.md). 4 steps: new job and check-in, estimate and work, bill, handover. */
 export type J = any;
@@ -38,7 +39,7 @@ export const STEP_LABELS: Record<string, string> = { new: "New job & check-in", 
 export const inr = (paise: number | null | undefined) => (paise == null ? "" : "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 export const toPaise = (s: string) => { const n = Number(s.replace(/[₹,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
 export const waLink = (phone: string | undefined | null, text: string) => {
-  const d = (phone ?? "").replace(/\D/g, "");
-  if (!d || /x/i.test(phone ?? "")) return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const d = callablePhone(phone);
+  if (!d) return `https://wa.me/?text=${encodeURIComponent(text)}`;
   return `https://wa.me/${d.length === 10 ? "91" + d : d}?text=${encodeURIComponent(text)}`;
 };

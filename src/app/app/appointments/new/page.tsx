@@ -1,4 +1,5 @@
 "use client";
+import { showPhone } from "@/lib/phone";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -158,7 +159,7 @@ export default function NewAppointmentPage() {
           {newCustomer && !canAdd && <p role="alert" className="m-0 text-sm font-semibold text-bad">Your role cannot add new customers. Ask the owner or manager.</p>}
           {cust && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#d8f3e1] px-3.5 py-3">
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{cust.name}</span><span className="text-[13px] text-ink-2">{cust.phone}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{cust.name}</span><span className="text-[13px] text-ink-2">{showPhone(cust.phone)}</span></span>
               <button type="button" className="cursor-pointer border-0 bg-transparent text-sm font-semibold underline" onClick={reset}>Change</button>
             </div>
           )}

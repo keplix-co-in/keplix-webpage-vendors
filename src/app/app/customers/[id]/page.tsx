@@ -10,6 +10,7 @@ import { ALink, Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, 
 import { Back } from "@/components/work/crm";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
+import { callablePhone, isPlaceholderPhone } from "@/lib/phone";
 
 const VG = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]";
 const TABS = ["Jobs", "Bills & Udhaar", "Complaints", "Reminders"] as const;
@@ -33,13 +34,13 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   if (!c) return <ErrorNote error={q.error ?? new Error("Not found")} />;
   const jobs = c.jobs ?? []; const bills = c.bills ?? []; const cars = c.vehicles ?? [];
   const company = (d?.type ?? c.type) === "company"; const first = c.name.split(/\s+/)[0];
-  const cur = d ?? { type: c.type ?? "person", name: c.name, phone: c.phone ?? "", companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "", street: c.street ?? "", city: c.city ?? "", state: c.state ?? "", pincode: c.pincode ?? "" };
-  const digits = (c.phone ?? "").replace(/\D/g, "").slice(-10); const wa = digits.length === 10 && !/x/i.test(c.phone ?? "");
+  const cur = d ?? { type: c.type ?? "person", name: c.name, phone: isPlaceholderPhone(c.phone) ? "" : (c.phone ?? ""), companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "", street: c.street ?? "", city: c.city ?? "", state: c.state ?? "", pincode: c.pincode ?? "" };
+  const digits = callablePhone(c.phone).slice(-10); const wa = digits.length === 10;
   const lastJob = (vid: string) => jobs.find((j) => j.vehicleId === vid);
   const due = (vid: string) => (rem.data?.rows as { vehicleId: string; svc: string; dueText: string }[] | undefined)?.find((r) => r.vehicleId === vid);
   const consent = c.whatsappOk !== false;
   const setF = (p: Partial<NonNullable<typeof d>>) => setD({ ...cur, ...p });
-  const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (c.phone ?? "") ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
+  const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (isPlaceholderPhone(c.phone) ? "" : (c.phone ?? "")) ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
   const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, j.status.replace("_", " ")])
     : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? "Paid in full" : b.paidPaise > 0 ? `${formatPaise(b.totalPaise - b.paidPaise)} left` : "Not paid yet", formatPaise(b.totalPaise)])
     : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, x.status])

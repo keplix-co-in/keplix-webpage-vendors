@@ -33,6 +33,8 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
   const [reason, setReason] = useState("");
   const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
+  const [reverseId, setReverseId] = useState<string | null>(null); const [why, setWhy] = useState("");
+  const reverse = useMutation({ mutationFn: () => api.reversePayment(reverseId ?? "", why), onSuccess: () => { setReverseId(null); setWhy(""); for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash"]) void qc.invalidateQueries({ queryKey: [k] }); } });
   const cancel = useMutation({ mutationFn: () => api.cancelBill(id, reason), onSuccess: () => { for (const k of ["bill", "bills", "payments", "udhaar"]) void qc.invalidateQueries({ queryKey: [k] }); } });
   if (!allowed) return <Page><NoAccess need="View bills" phone="Bills are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
@@ -124,7 +126,24 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
           <section aria-labelledby="pay-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
             <h2 id="pay-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">Payments on this bill</h2>
             {(b.payments ?? []).length === 0 && <span className="text-sm text-ink-2">No payment yet. Until it is paid this bill shows as udhaar.</span>}
-            {(b.payments ?? []).map((p) => <div key={p.id} className="flex items-start justify-between gap-3 border-t border-[#f0ece4] pt-2.5"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.status === "pending" ? " · UTR to check" : p.status === "rejected" ? " · rejected" : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? ` · UTR ${p.utr}` : ""}</span></div><span className="font-bold tabular-nums">{formatPaise(p.amountPaise)}</span></div>)}
+            {(b.payments ?? []).map((p) => {
+              const undone = (b.payments ?? []).some((x) => x.reversalOf === p.id);
+              const canReverse = can("bills.cancel") && open && p.status === "confirmed" && p.amountPaise > 0 && !p.reversalOf && !undone;
+              return (
+                <div key={p.id} className="flex flex-col gap-2 border-t border-[#f0ece4] pt-2.5">
+                  <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.reversalOf ? " · money taken back" : undone ? " · reversed" : p.status === "pending" ? " · UTR to check" : p.status === "rejected" ? " · rejected" : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? ` · UTR ${p.utr}` : ""}{p.reason ? ` · ${p.reason}` : ""}</span></div><span className={`font-bold tabular-nums ${undone ? "text-muted line-through" : ""}`}>{formatPaise(p.amountPaise)}</span></div>
+                  {canReverse && reverseId !== p.id && (p.fromAdvance ? <span className="text-[13px] text-muted">This came from the advance. To undo it, refund the advance on the job.</span> : <button type="button" className="self-start text-[13px] font-semibold text-bad underline" onClick={() => { setReverseId(p.id); setWhy(""); }}>Reverse this payment</button>)}
+                  {reverseId === p.id && (
+                    <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); reverse.mutate(); }}>
+                      <LField id="reverse-reason" label="Why? (wrong amount, wrong customer, bounced)"><input id="reverse-reason" required minLength={3} value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD_INPUT} /></LField>
+                      <span className="text-[13px] text-muted">The payment stays on record. The bill goes back to unpaid, and the cash book shows this money going out today.</span>
+                      <ErrorNote error={reverse.error} />
+                      <div className="flex gap-2"><Btn type="submit" kind="danger" disabled={reverse.isPending || why.trim().length < 3}>Reverse payment</Btn><button type="button" className={btnClass("secondary")} onClick={() => setReverseId(null)}>Keep it</button></div>
+                    </form>
+                  )}
+                </div>
+              );
+            })}
             <div className="flex justify-between border-t border-ink pt-2 text-sm font-[650]"><span>Paid so far</span><span className="tabular-nums">{formatPaise(b.paidPaise)}</span></div>
             <div className={`flex justify-between text-sm font-[650] ${bal > 0 ? "text-bad" : ""}`}><span>Balance</span><span className="tabular-nums">{formatPaise(bal)}</span></div>
           </section>

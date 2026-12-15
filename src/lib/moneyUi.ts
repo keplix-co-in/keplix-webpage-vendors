@@ -1,3 +1,4 @@
+import { callablePhone } from "./phone";
 /** Shared helpers for the money pages (bill numbers, amount in words, CSV). */
 
 /** Financial year label for a date: Apr-Mar, e.g. 9 Dec 2026 -> "26-27". */
@@ -55,7 +56,7 @@ export function downloadCsv(name: string, rows: Record<string, string | number>[
 
 /** wa.me link; digits only, India country code added to 10-digit numbers. Masked numbers fall back to the contact picker. */
 export function waLink(phone: string | null | undefined, text: string) {
-  const d = (phone ?? "").replace(/\D/g, "");
+  const d = callablePhone(phone);
   const num = /^\d{10}$/.test(d) ? `91${d}` : "";
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 import { use, useState } from "react";
+import { callablePhone } from "@/lib/phone";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -86,7 +87,7 @@ function More({ id }: { id: string }) {
 function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
   const j = d.job; const ci = d.checkIn ?? {}; const v = j.vehicle ?? {}; const prices = d.estimatePaise !== undefined;
   const marks: J[] = ci.marks ?? []; const belong: string[] = ci.belongings ?? [];
-  const phone = j.customer?.phone && !/x/i.test(j.customer.phone) ? j.customer.phone : null;
+  const phone = callablePhone(j.customer?.phone) ? j.customer?.phone ?? null : null;
   const cols = prices ? "grid-cols-[44px_minmax(0,1fr)_90px_120px_70px]" : "grid-cols-[44px_minmax(0,1fr)_90px_70px]";
   return (
     <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)] print:gap-3 print:p-0 print:shadow-none">

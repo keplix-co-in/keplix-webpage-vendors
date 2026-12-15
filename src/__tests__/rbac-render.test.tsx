@@ -16,7 +16,7 @@ describe("RBAC-missing fields", () => {
     const { rerender } = render(<Phone value="98xxxxxx12" />);
     expect(screen.getByText("98xxxxxx12")).toBeInTheDocument();
     rerender(<Phone value={undefined} />);
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("No phone")).toBeInTheDocument();
   });
   it("plate chip tolerates a missing plate", () => {
     render(<PlateChip plate={undefined} />);

@@ -7,8 +7,10 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, FIELD_INPUT, FIELD_LABEL, HINT, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
+import type { PayMethod } from "@/lib/api";
 import { fmtDate, todayIST } from "@/lib/dates";
 import { billNo, waLink } from "@/lib/moneyUi";
+import { callablePhone, showPhone } from "@/lib/phone";
 
 const GRID = "grid-cols-[90px_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
 const card = "flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]";
@@ -18,11 +20,19 @@ const day = (iso: string) => fmtDate(iso).replace(/ \d{4}$/, "");
 export default function Ledger({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
-  const allowed = can("udhaar.view"); const owner = can("roles.manage"); const manage = can("udhaar.manage");
+  const allowed = can("udhaar.view"); const ownerMoney = can("bills.cancel"); const owner = can("roles.manage"); const manage = can("udhaar.manage");
   const q = useQuery({ queryKey: ["udhaar", "ledger", id], queryFn: () => api.udhaarLedger(id), enabled: allowed });
   const [date, setDate] = useState(""); const [lim, setLim] = useState<string | null>(null);
+  const [form, setForm] = useState<null | "pay" | "opening" | "writeoff">(null);
+  const [amt, setAmt] = useState(""); const [method, setMethod] = useState<PayMethod>("cash"); const [utr, setUtr] = useState(""); const [why, setWhy] = useState(""); const [when, setWhen] = useState("");
+  const closeForm = () => { setForm(null); setAmt(""); setUtr(""); setWhy(""); setWhen(""); };
   const refresh = () => qc.invalidateQueries({ queryKey: ["udhaar"] });
   const remind = useMutation({ mutationFn: () => api.udhaarRemind(id, "whatsapp"), onSuccess: refresh });
+  const money = rupeesToPaise(amt);
+  const done = { onSuccess: () => { closeForm(); void refresh(); for (const k of ["bills", "bill", "payments", "customers", "today"]) void qc.invalidateQueries({ queryKey: [k] }); } };
+  const pay = useMutation({ mutationFn: () => api.udhaarPay(id, { amountPaise: money ?? 0, method, utr: method === "upi" && utr ? utr : undefined }), ...done });
+  const opening = useMutation({ mutationFn: () => api.udhaarOpening(id, { amountPaise: money ?? 0, date: when || undefined, note: why || undefined }), ...done });
+  const writeOff = useMutation({ mutationFn: () => api.udhaarWriteOff(id, { amountPaise: money ?? 0, reason: why }), ...done });
   const promise = useMutation({ mutationFn: () => api.udhaarPromise(id, date), onSuccess: refresh });
   const limit = useMutation({ mutationFn: (p: number) => api.udhaarLimit(id, p), onSuccess: refresh });
   if (!allowed) return <Page><NoAccess need="View udhaar" role={me?.role.name} person={me?.user.name} /></Page>;
@@ -40,10 +50,10 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <section className={`${card} gap-4`}>
-            <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-ink-2">Owes you</span><span className="font-heading text-[40px] font-bold leading-none tracking-[-0.02em] tabular-nums text-bad">{formatPaise(d.balancePaise)}</span><span className="text-sm text-ink-2">{d.balancePaise > 0 ? `Oldest bill is ${d.ageDays} days old · ` : ""}limit {formatPaise(d.limitPaise)} ({d.limitUsedPct}% used){d.pendingPaise ? ` · ${formatPaise(d.pendingPaise)} waiting for check` : ""}</span></div>
+            <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-ink-2">Owes you</span><span className="font-heading text-[40px] font-bold leading-none tracking-[-0.02em] tabular-nums text-bad">{formatPaise(d.balancePaise)}</span><span className="text-sm text-ink-2">{d.balancePaise > 0 ? `Oldest amount is ${d.ageDays} days old · ` : ""}{d.openingPaise ? `${formatPaise(d.openingPaise)} is an old balance · ` : ""}limit {formatPaise(d.limitPaise)} ({d.limitUsedPct}% used){d.pendingPaise ? ` · ${formatPaise(d.pendingPaise)} waiting for check` : ""}</span></div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0ece4] pt-3">
               {d.vehicle ? <div className="flex flex-wrap items-center gap-3"><Plate plate={d.vehicle.plate} /><span className="text-sm text-ink-2">{car}</span></div> : <span />}
-              {d.customer.phone && <span className="inline-flex items-center gap-1.5 text-sm font-semibold">{ico("M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z")}{d.customer.phone}</span>}
+              {callablePhone(d.customer.phone) && <span className="inline-flex items-center gap-1.5 text-sm font-semibold">{ico("M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z")}{showPhone(d.customer.phone)}</span>}
             </div>
           </section>
           <TableShell label="Ledger" minW={640}>
@@ -69,8 +79,27 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
           <section className={card}>
             <h2 className={h2}>Actions</h2>
             <a target="_blank" rel="noreferrer" href={waLink(d.customer.phone, stmt)} onClick={() => manage && remind.mutate()} className={btnClass("primary")}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}Send statement on WhatsApp</a>
-            {can("payments.record") && <Link href={d.openBillIds[0] ? `/app/bills/${d.openBillIds[0]}?pay=1` : "/app/bills"} className={btnClass("secondary")}>{ico("M3 7h18v10H3zM12 10v4")}Record payment</Link>}
+            {can("payments.record") && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("pay"); }}>{ico("M3 7h18v10H3zM12 10v4")}Receive money</button>}
+            {ownerMoney && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("opening"); }}>{ico("M12 5v14M5 12h14")}Add old balance</button>}
+            {ownerMoney && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("writeoff"); }}>{ico("M6 6l12 12M18 6L6 18")}Write off</button>}
             {manage && <button type="button" className={btnClass("secondary")} disabled={remind.isPending} onClick={() => remind.mutate()}>{ico("M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")}{remind.isSuccess ? "Reminder logged" : "Send reminder now"}</button>}
+            {form && (
+              <form className="flex flex-col gap-2.5 rounded-xl border border-line bg-[#faf8f3] p-3" onSubmit={(e) => { e.preventDefault(); (form === "pay" ? pay : form === "opening" ? opening : writeOff).mutate(); }}>
+                <h3 className="m-0 font-sans text-[15px] font-[650]">{form === "pay" ? "Receive money" : form === "opening" ? "Add old balance" : "Write off udhaar"}</h3>
+                <span className={HINT}>{form === "pay" ? "It goes to the oldest bill first, then the old balance. You cannot take more than they owe." : form === "opening" ? "What this customer already owed you before you started using this app." : "Use this only when the money will never come. It is counted as a loss, not as income."}</span>
+                <label htmlFor="u-amt" className={FIELD_LABEL}>Amount (₹)</label>
+                <input id="u-amt" required inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} className={FIELD_INPUT} />
+                {form === "pay" && <>
+                  <label htmlFor="u-method" className={FIELD_LABEL}>How did they pay?</label>
+                  <select id="u-method" value={method} onChange={(e) => setMethod(e.target.value as PayMethod)} className={FIELD_INPUT}><option value="cash">Cash</option>{can("payments.confirm") && <><option value="upi">UPI</option><option value="card">Card</option><option value="bank">Bank transfer</option></>}</select>
+                  {method === "upi" && <><label htmlFor="u-utr" className={FIELD_LABEL}>UTR (12 digits, optional)</label><input id="u-utr" inputMode="numeric" maxLength={12} value={utr} onChange={(e) => setUtr(e.target.value)} className={FIELD_INPUT} /></>}
+                </>}
+                {form === "opening" && <><label htmlFor="u-when" className={FIELD_LABEL}>Since (date, optional)</label><input id="u-when" type="date" max={todayIST()} value={when} onChange={(e) => setWhen(e.target.value)} className={FIELD_INPUT} /></>}
+                {form !== "pay" && <><label htmlFor="u-why" className={FIELD_LABEL}>{form === "writeoff" ? "Why (required)" : "Note (optional)"}</label><input id="u-why" required={form === "writeoff"} minLength={form === "writeoff" ? 3 : undefined} value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD_INPUT} /></>}
+                <ErrorNote error={(form === "pay" ? pay : form === "opening" ? opening : writeOff).error} />
+                <div className="flex gap-2"><button type="submit" className={btnClass("primary")} disabled={!money || (form === "writeoff" && why.trim().length < 3) || pay.isPending || opening.isPending || writeOff.isPending}>Save</button><button type="button" className={btnClass("secondary")} onClick={closeForm}>Cancel</button></div>
+              </form>
+            )}
             <span className={HINT}>The statement is a WhatsApp message with your UPI ID, so they can pay the same minute.</span>
           </section>
           <section className={card}>

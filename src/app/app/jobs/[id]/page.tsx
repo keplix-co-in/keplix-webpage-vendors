@@ -14,6 +14,8 @@ import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, type Approval } from "@/lib/jobflow";
 import { WorkDoneActions } from "@/components/jobflow/Actions";
+import { callablePhone } from "@/lib/phone";
+import { RefundAdvance } from "@/components/finance/RefundAdvance";
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const SEC_GAP = "gap-3.5";
@@ -75,7 +77,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const counts = (["whatsapp", "call", "pending", "declined"] as Approval[]).map((a) => lines.filter((l) => approvalOf(l) === a).length);
   const waiting = lines.filter((l) => approvalOf(l) === "pending");
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.4fr)]";
-  const wa = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "");
+  const wa = callablePhone(j.customer?.phone);
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
   const isExtra = billable.length > 0;
@@ -98,6 +100,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
       <StepHeader job={j} active="work" chip={<Chip status={j.status} />} actions={!can("jobs.edit") && <Chip tone="received">View only</Chip>}
         sub={[j.vehicle?.fuel, j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null, j.createdAt ? `came in ${hhmm(j.createdAt)}` : null, j.promisedAt ? `promised by ${new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null].filter(Boolean).join(" · ")} />
       <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error ?? tick.error ?? addPhoto.error} />
+      {!isMech && <RefundAdvance jobId={id} unappliedPaise={j.advanceUnappliedPaise} />}
       {saveWarn && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{saveWarn}</p>}
 
       <JobColumns rail={<>

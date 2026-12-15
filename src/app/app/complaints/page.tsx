@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { callablePhone, showPhone } from "@/lib/phone";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiC, apiE } from "@/lib/groupE";
@@ -69,7 +70,7 @@ export default function ComplaintsPage() {
         <Card className="flex-[1_1_320px]">
           {cur ? <>
             <span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{cur.workType ?? "Other"} · opened {day(cur.createdAt)}</span>
-            <h2 className="m-0 text-[17px] font-[650]">{cur.customer}</h2><span className="text-sm text-ink-2">{cur.phone}</span>
+            <h2 className="m-0 text-[17px] font-[650]">{cur.customer}</h2><span className="text-sm text-ink-2">{showPhone(cur.phone)}</span>
             <p className="m-0 text-[15px] leading-relaxed">{cur.text}</p>
             <div className="flex flex-wrap gap-3 text-sm font-semibold">{cur.jobLabel && <span>{cur.jobLabel}</span>}<Link href={`/app/customers/${cur.customerId}`}>Open customer</Link></div>
             <span className="text-xs font-[650] uppercase tracking-wide text-ink-2">Status</span>
@@ -81,7 +82,7 @@ export default function ComplaintsPage() {
             <label htmlFor="cmsg" className="text-sm font-semibold">Follow-up message</label>
             <textarea id="cmsg" rows={5} value={msg} onChange={(e) => setEdits({ ...edits, [cur.id]: e.target.value })} className={FIELD_TEXTAREA} />
             <span className="text-[13px] text-muted">Change the words if you like. WhatsApp opens with this message ready. You press send there.</span>
-            {ph.length === 10 && !/x/i.test(cur.phone) && <a href={`https://wa.me/91${ph}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">Send on WhatsApp</a>}
+            {ph.length === 10 && !!callablePhone(cur.phone) && <a href={`https://wa.me/91${ph}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">Send on WhatsApp</a>}
           </> : <><h2 className="m-0 text-[17px] font-[650]">Complaint</h2><p className="m-0 text-sm text-ink-2">Pick a complaint from the list to see it, give it to someone and send a follow-up.</p></>}
         </Card>
       </div>

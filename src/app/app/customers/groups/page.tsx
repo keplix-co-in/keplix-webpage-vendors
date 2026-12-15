@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { showPhone } from "@/lib/phone";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiC } from "@/lib/groupE";
@@ -67,7 +68,7 @@ function GroupMembers({ gkey }: { gkey: string }) {
   if (!m.data) return <ErrorNote error={m.error} />;
   return (
     <ul className="m-0 flex max-h-64 list-none flex-col gap-1.5 overflow-auto p-0 text-sm">
-      {m.data.members.map((c) => <li key={c.id} className="flex justify-between gap-3 border-t border-[#f0ece4] pt-1.5"><Link href={`/app/customers/${c.id}`} className="font-semibold">{c.name}</Link><span className="text-muted">{c.phone} · {c.vehicles} car{c.vehicles === 1 ? "" : "s"}</span></li>)}
+      {m.data.members.map((c) => <li key={c.id} className="flex justify-between gap-3 border-t border-[#f0ece4] pt-1.5"><Link href={`/app/customers/${c.id}`} className="font-semibold">{c.name}</Link><span className="text-muted">{showPhone(c.phone)} · {c.vehicles} car{c.vehicles === 1 ? "" : "s"}</span></li>)}
       {m.data.members.length === 0 && <li className="text-ink-2">Nobody yet.</li>}
     </ul>
   );

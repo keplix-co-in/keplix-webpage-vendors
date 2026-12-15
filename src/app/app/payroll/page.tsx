@@ -7,6 +7,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { monthIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { waLink } from "@/lib/team";
+import { StaffAdvance } from "@/components/finance/StaffAdvance";
 import { Button, DataTable, ErrorNote, ErrorState, Loading, NoAccess, PageHeader, StatTile, TileGrid } from "@/components/ui";
 
 const MODES = [["upi", "UPI"], ["cash", "Cash"], ["bank", "Bank transfer"]] as const;
@@ -50,6 +51,7 @@ export default function Payroll() {
         <div role="group" aria-label="Paying by" className="flex gap-2">{MODES.map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${mode === k ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{l}</button>)}</div>
       </div>
       {pay.error && <ErrorNote error={pay.error} />}
+      {owner && <StaffAdvance rows={s.rows} month={month} />}
       <DataTable<PayRow> label="Salary sheet" min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty="Nobody has a salary set yet. Add it on the staff page."
         cols={[
           { header: "Staff", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span> },

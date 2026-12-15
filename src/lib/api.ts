@@ -1,5 +1,6 @@
 import type { ExportBill, ExportNote } from "./exportFiles";
 import { getToken, setStaffToken } from "./session";
+import { idemDone, idemKey, isMoneyPost } from "./idem";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
@@ -62,7 +63,7 @@ export interface Job extends JobSummary {
 export interface BillLine { id?: string; hsn?: string | null; kind: string; name: string; qty: number; unitPaise?: number | null; totalPaise?: number | null; gstRate?: number; taxPaise?: number | null; partId?: string | null }
 export interface Payment {
   id: string; billId: string; method: PayMethod; amountPaise: number; utr?: string | null;
-  status: "pending"|"confirmed"|"rejected"; createdAt?: string;
+  status: "pending"|"confirmed"|"rejected"; createdAt?: string; fromAdvance?: boolean; reversalOf?: string | null; reason?: string | null;
   bill?: { id: string; number: number; invoiceNo?: string; totalPaise: number; customer?: { id: string; name: string; phone?: string | null } };
 }
 export interface Bill {
@@ -92,10 +93,10 @@ export interface GstReport { month: string; from: string; to: string; gstin: str
 export interface CounterBillInput { customerId?: string; customerName?: string; phone?: string; gstin?: string; businessName?: string; interstate?: boolean; lines: { name: string; hsn?: string; qty: number; unitPaise: number; gstRate: number; partId?: string }[]; discountPaise: number; payMode: "upi" | "cash" | "udhaar" | "card"; note?: string }
 export interface UdhaarPage { customers: UdhaarCustomer[]; totalPaise: number; pendingPaise?: number; buckets: { key: string; label: string; totalPaise: number; names: string[] }[]; settings: UdhaarSettings; oldest: { name: string; ageDays: number } | null }
 export interface BillsSummary { todayCount: number; unpaidCount: number; todayBilledPaise?: number; udhaarPaise?: number; pendingPaise?: number; collectedTodayPaise?: number }
-export interface LedgerEntry2 { at: string; kind: "bill" | "payment"; id: string; ref: string; invoiceNo?: string; what: string; note: string; debitPaise: number; creditPaise: number; balancePaise: number }
+export interface LedgerEntry2 { at: string; kind: "bill" | "payment" | "opening" | "writeoff" | "receipt"; id: string; ref: string; invoiceNo?: string; what: string; note: string; debitPaise: number; creditPaise: number; balancePaise: number }
 export interface UdhaarLedger {
   customer: { id: string; name: string; phone?: string | null }; vehicle: { plate: string; make?: string | null; model?: string | null } | null;
-  balancePaise: number; pendingPaise?: number; openBillIds: string[]; ageDays: number; limitPaise: number; limitUsedPct: number; limitIsCustom: boolean; entries: LedgerEntry2[];
+  balancePaise: number; openingPaise?: number; writtenOffPaise?: number; pendingPaise?: number; openBillIds: string[]; ageDays: number; limitPaise: number; limitUsedPct: number; limitIsCustom: boolean; entries: LedgerEntry2[];
   reminders: { at: string; channel?: string; note?: string | null }[]; promise: { at: string; date: string; note?: string | null } | null;
 }
 export interface UdhaarBill { id: string; number: number; totalPaise: number; paidPaise: number; balancePaise: number; issuedAt: string }
@@ -218,7 +219,7 @@ export interface ExpenseList { expenses: Expense[]; totalPaise: number; month?: 
 export interface DailyClosing { id?: string; date: string; openingPaise: number; expectedPaise: number; countedPaise: number; differencePaise: number; note?: string | null; closedById?: string | null }
 export interface CashMovement { at: string; type: "payment_in"|"advance"|"expense"|"supplier_payment"; id: string; label: string; amountPaise: number }
 export interface CashDay {
-  date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; depositPaise?: number; expectedPaise: number;
+  date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; depositPaise?: number; adjustPaise?: number; adjustments?: { id: string; kind: string; amountPaise: number; note: string | null; at: string }[]; expectedPaise: number;
   closing: (DailyClosing & { closedByName?: string | null }) | null; movements: CashMovement[];
   summary?: { collectedPaise: number; upiPaise: number; upiCount: number; cashCount: number; billedPaise: number; billCount: number; udhaarAddedPaise: number; expensesPaise: number; pendingUtrCount: number };
   expenses?: { id: string; category: string; note?: string | null; paidTo?: string | null; paidFrom: string; amountPaise: number }[];
@@ -295,6 +296,9 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     if (t) headers.Authorization = `Bearer ${t}`;
   }
   const sent = !!headers.Authorization;
+  // money posts carry an Idempotency-Key, so a double click or a retry cannot post twice (see lib/idem.ts)
+  const keyed = isMoneyPost(init.method, path);
+  if (keyed) headers["Idempotency-Key"] = idemKey(path, init.body);
   const res = await fetch(`${API_URL}/v1${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
@@ -309,6 +313,7 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the screen shows the fresh plan numbers
     window.location.href = "/app/settings/limit-reached";
   }
+  if (keyed && res.ok) idemDone(path, init.body);
   if (!res.ok) {
     throw new ApiError(data?.error?.code ?? "error", data?.error?.message ?? res.statusText, res.status, data?.error?.details);
   }
@@ -365,6 +370,10 @@ export const api = {
   /** Tile totals over every bill (the list only carries the latest 100). Money fields depend on the role. */
   billsSummary: () => request<BillsSummary>("/bills-summary"),
   bills: (p: { status?: string; unpaid?: string } = {}) => request<{ bills: BillRow[] }>(`/bills${qs(p)}`).then((r) => r.bills),
+  /** One page of bills (100), newest first. Pass the last page's nextCursor for "Load more"; from/to are IST dates. */
+  billsPage: (p: { from?: string; to?: string; cursor?: string } = {}) => request<{ bills: BillRow[]; nextCursor: string | null }>(`/bills${qs(p)}`),
+  /** Tab counts over ALL bills in the date range. */
+  billCounts: (p: { from?: string; to?: string } = {}) => request<{ counts: { all: number; paid: number; part: number; udhaar: number; cancelled: number } }>(`/bills/counts${qs(p)}`).then((r) => r.counts),
   billsExport: (p: { from?: string; to?: string } = {}) => request<{ bills: ExportBill[]; creditNotes: ExportNote[] }>(`/bills/export${qs(p)}`),
   gstr1: (month: string) => request<{ file: Record<string, unknown>; problems: string[] }>(`/reports/gstr1?month=${month}`),
   bill: (id: string) => request<{ bill: Bill }>(`/bills/${id}`).then((r) => r.bill),
@@ -382,6 +391,10 @@ export const api = {
   udhaarLedger: (id: string) => request<UdhaarLedger>(`/udhaar/customers/${id}`),
   udhaarRemind: (id: string, channel: "whatsapp" | "call" = "whatsapp", note?: string) => request<{ ok: boolean }>(`/udhaar/customers/${id}/remind`, { method: "POST", body: body({ channel, note }) }),
   udhaarPromise: (id: string, date: string, note?: string) => request<{ date: string }>(`/udhaar/customers/${id}/promise`, { method: "POST", body: body({ date, note }) }),
+  udhaarOpening: (id: string, b: { amountPaise: number; date?: string; note?: string }) => request<{ entry: { id: string } }>(`/udhaar/customers/${id}/opening`, { method: "POST", body: body(b) }),
+  udhaarWriteOff: (id: string, b: { amountPaise: number; reason: string }) => request<{ entry: { id: string } | null; writtenOffPaise: number; remainingPaise: number }>(`/udhaar/customers/${id}/write-off`, { method: "POST", body: body(b) }),
+  udhaarPay: (id: string, b: { amountPaise: number; method: PayMethod; utr?: string }) => request<{ paidPaise: number; parts: { billId: string; billNumber: number; amountPaise: number }[]; openingPaise: number; remainingPaise: number }>(`/udhaar/customers/${id}/pay`, { method: "POST", body: body(b) }),
+  reversePayment: (id: string, reason: string) => request<{ payment: Payment }>(`/payments/${id}/reverse`, { method: "POST", body: body({ reason }) }).then((r) => r.payment),
   udhaarLimit: (id: string, limitPaise: number) => request<{ limitPaise: number }>(`/udhaar/customers/${id}/limit`, { method: "PUT", body: body({ limitPaise }) }),
   udhaarSettings: (b: Partial<UdhaarSettings>) => request<UdhaarSettings>("/udhaar/settings", { method: "PUT", body: body(b) }),
   udhaarRemindOver: (minDays: number) => request<{ customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; ageDays: number }[] }>("/udhaar/remind-over", { method: "POST", body: body({ minDays }) }),
@@ -413,7 +426,7 @@ export const api = {
   paySupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; purchaseBillId?: string; tdsPaise?: number; paidOn?: string; note?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
   purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
   purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
-  createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[] }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
+  createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[]; purchaseBillId?: string }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number; creditPaise?: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
   createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
   expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
   /** Full form: may answer pendingApproval (manager above the limit) instead of an expense. */
@@ -426,6 +439,12 @@ export const api = {
   saveTallyLedgers: (l: Record<string, string>) => request<{ ledgers: Record<string, string> }>("/reports/tally-ledgers", { method: "PUT", body: body(l) }).then((r) => r.ledgers),
   exportHistory: () => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export").then((r) => r.history),
   logExport: (b: { month: string; formats: string[]; by: string; kind?: "download" | "share"; email?: string }) => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export/log", { method: "POST", body: body(b) }),
+  /** Opening cash float / owner put money in / owner took money out. cash.close only; a closed day is refused. */
+  addCashAdjustment: (b: { kind: "opening" | "owner_in" | "owner_out"; amountPaise: number; date?: string; note?: string }) => request<{ adjustment: { id: string } }>("/cash/adjustments", { method: "POST", body: body(b) }),
+  /** Give back unused job advance money. */
+  refundAdvance: (jobId: string, b: { amountPaise: number; method: PayMethod; note?: string }) => request<{ advance: { id: string } }>(`/jobs/${jobId}/advance/refund`, { method: "POST", body: body(b) }),
+  /** Owner only: cancel a wrong purchase bill (nothing paid on it). */
+  cancelPurchase: (id: string) => request<{ purchase: { id: string; status: string } }>(`/purchases/${id}/cancel`, { method: "POST" }),
   addDeposit: (b: { amountPaise: number; slip?: string; date?: string }) => request<{ deposit: { date: string } }>("/cash/deposits", { method: "POST", body: body(b) }),
   cashDay: (date?: string) => request<CashDay>(`/cash/day${qs({ date })}`),
   closeCash: (b: { date?: string; countedPaise: number; note?: string }) => request<{ closing: DailyClosing }>("/cash/close", { method: "POST", body: body(b) }).then((r) => r.closing),

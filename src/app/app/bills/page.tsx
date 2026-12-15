@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, type BillRow } from "@/lib/api";
 import { FIELD_INPUT, FIELD_LABEL } from "@/components/work";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -17,7 +17,6 @@ const GRID = "grid-cols-[minmax(0,1.5fr)_70px_minmax(0,1.3fr)_minmax(0,.9fr)_min
 const CHIP: Record<Exclude<Tab, "all">, [string, Tone]> = { cancelled: ["Cancelled", "received"], paid: ["Paid", "done"], part: ["Part paid", "estimate"], udhaar: ["Udhaar", "bad"] };
 const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
 const DATES = ["This month", "Today", "Last month", "All time"] as const;
-const istDay = (iso?: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10) : "");
 const kindOf = (b: BillRow): Exclude<Tab, "all"> => b.status === "cancelled" ? "cancelled" : b.balancePaise <= 0 ? "paid" : b.paidPaise > 0 ? "part" : "udhaar";
 const sum = (l: BillRow[], f: (b: BillRow) => number) => l.reduce((s, b) => s + f(b), 0);
 
@@ -26,15 +25,24 @@ function Bills() {
   const can = useCan(); const { data: me } = useMe();
   const [tab, setTab] = useState<Tab>("all"); const [view, setView] = useState<View>("bill"); const [q, setQ] = useState(""); const [range, setRange] = useState<(typeof DATES)[number]>("This month"); const [open, setOpen] = useState<Record<string, boolean>>({});
   const allowed = can("bills.view");
-  const bq = useQuery({ queryKey: ["bills", "all"], queryFn: () => api.bills(), enabled: allowed });
   const today = todayIST();
+  const m = monthIST();
+  // the date range is asked of the server, so the list pages ("Load more") and the tab counts cover ALL bills in it
+  const span = (r: (typeof DATES)[number]): { from?: string; to?: string } => {
+    if (r === "All time") return {};
+    if (r === "Today") return { from: today, to: today };
+    const mm = r === "This month" ? m : shiftMonth(m, -1);
+    const [y, mo] = mm.split("-").map(Number) as [number, number];
+    return { from: `${mm}-01`, to: `${mm}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}` };
+  };
+  const sp = span(range);
+  const bq = useInfiniteQuery({ queryKey: ["bills", "page", sp.from, sp.to], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api.billsPage({ ...sp, cursor: pageParam }), getNextPageParam: (l) => l.nextCursor ?? undefined, enabled: allowed });
+  const cq = useQuery({ queryKey: ["bills", "counts", sp.from, sp.to], queryFn: () => api.billCounts(sp), enabled: allowed });
   const totals = useQuery({ queryKey: ["bills", "summary"], queryFn: () => api.billsSummary(), enabled: allowed });
   if (!allowed) return <Page><NoAccess need="View bills" role={me?.role.name} person={me?.user.name} /></Page>;
-  const bills = bq.data ?? [];
-  const m = monthIST();
-  const inRange = (b: BillRow) => { const d = istDay(b.issuedAt); return range === "All time" || (range === "Today" ? d === today : d.slice(0, 7) === (range === "This month" ? m : shiftMonth(m, -1))); };
+  const bills = (bq.data?.pages ?? []).flatMap((p) => p.bills);
   const needle = q.trim().toLowerCase();
-  const found = bills.filter((b) => inRange(b) && (!needle || [billNo(b.number, b.issuedAt, b.invoiceNo), b.customer?.name, b.vehicle?.plate].some((x) => x?.toLowerCase().includes(needle))));
+  const found = bills.filter((b) => (!needle || [billNo(b.number, b.issuedAt, b.invoiceNo), b.customer?.name, b.vehicle?.plate].some((x) => x?.toLowerCase().includes(needle))));
   const names: Tab[] = ["all", "paid", "part", "udhaar", "cancelled"];
   const label: Record<Tab, string> = { all: "All", paid: "Paid", part: "Part paid", udhaar: "Udhaar", cancelled: "Cancelled" };
   const inTab = (b: BillRow, t: Tab) => t === "all" || kindOf(b) === t;
@@ -69,7 +77,7 @@ function Bills() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Status" className="flex flex-wrap gap-0.5 rounded-full border border-line bg-[#f2efe8] p-[3px]">
-          {names.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`min-h-10 cursor-pointer rounded-full border-0 px-4 text-sm font-[650] ${tab === t ? "bg-ink text-paper" : "bg-transparent text-ink"}`}>{label[t]}<span className="ml-1.5 font-medium tabular-nums opacity-75">{found.filter((b) => inTab(b, t)).length}</span></button>)}
+          {names.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`min-h-10 cursor-pointer rounded-full border-0 px-4 text-sm font-[650] ${tab === t ? "bg-ink text-paper" : "bg-transparent text-ink"}`}>{label[t]}<span className="ml-1.5 font-medium tabular-nums opacity-75">{cq.data ? cq.data[t] : found.filter((b) => inTab(b, t)).length}</span></button>)}
         </div>
         <div role="group" aria-label="View" className="flex gap-0.5 rounded-full border border-line bg-[#f2efe8] p-[3px]">
           {([["bill", "By bill"], ["customer", "By customer"]] as const).map(([v, l]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-10 cursor-pointer rounded-full border-0 px-4 text-sm font-[650] ${view === v ? "bg-ink text-paper" : "bg-transparent text-ink"}`}>{l}</button>)}
@@ -99,6 +107,7 @@ function Bills() {
           {groups.length === 0 && !bq.isLoading && <div className="rounded-2xl border border-line bg-white px-4 py-8 text-center text-[15px] text-ink-2">Nothing here. Nice.</div>}
         </div>
       )}
+      {bq.hasNextPage && <div className="flex justify-center"><button type="button" disabled={bq.isFetchingNextPage} onClick={() => void bq.fetchNextPage()} className={btnClass("secondary")}>{bq.isFetchingNextPage ? "Loading…" : "Load more bills"}</button></div>}
       <p className={FOOT_NOTE}>A dashed amber chip is a UPI payment you have not confirmed in your bank app yet. Cancelled bills stay in the list: a bill is a tax record and is never deleted. Customer balances are on the Udhaar page.</p>
     </Page>
   );
