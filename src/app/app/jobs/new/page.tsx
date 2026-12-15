@@ -44,6 +44,8 @@ function NewJob() {
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [type, setType] = useState<"person" | "company">("person");
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [company, setCompany] = useState(""); const [gstin, setGstin] = useState("");
+  const [extra, setExtra] = useState({ street: "", city: "", pincode: "", contactName: "", contactPhone: "" });
+  const extraFilled = () => Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
   const [makeModel, setMakeModel] = useState(""); const [yearFuel, setYearFuel] = useState("");
   const [complaint, setComplaint] = useState(sp.get("complaint") ?? ""); const [voice, setVoice] = useState("");
   const [marks, setMarks] = useState<Mark[]>([]); const [photos, setPhotos] = useState<Record<string, string>>({}); const [belong, setBelong] = useState<string[]>([]);
@@ -91,7 +93,7 @@ function NewJob() {
       const fuel = FUELS.find((f) => yearFuel.toLowerCase().includes(f));
       const body = {
         complaint, ...(apptId && can("appointments.manage") ? { appointmentId: apptId } : {}), ...(separate ? { allowSeparate: true } : {}), ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
-        ...(customerId ? { customerId } : { customer: { name, phone, type, ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
+        ...(customerId ? { customerId } : { customer: { name, phone, type, ...extraFilled(), ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
         ...(vehicleId ? { vehicleId } : { vehicle: { plate: plateTyped, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}), ...(fuel ? { fuel } : {}) } }),
       };
       const job = await api.createJob(body);
@@ -155,6 +157,9 @@ function NewJob() {
                       <LField id="ccompany" label="Company name"><input id="ccompany" required value={company} onChange={(e) => setCompany(e.target.value)} className={FIELD_INPUT} /></LField>
                       <LField id="cgstin" label="GSTIN" hint="Optional. It goes on the tax invoice."><input id="cgstin" value={gstin} onChange={(e) => setGstin(e.target.value)} maxLength={15} className={`${FIELD_INPUT} uppercase`} /></LField>
                     </>}
+                    {([["street", "Address", "House, street, area"], ["city", "City", ""], ["pincode", "Pincode", "6 digits"], ["contactName", "Second contact name", "Family member or driver"], ["contactPhone", "Second contact phone", ""]] as const).map(([k, label, ph]) => (
+                      <LField key={k} id={`c-${k}`} label={label} hint={k === "street" ? "Optional. Ask only for what the customer is happy to give." : "Optional"}><input id={`c-${k}`} value={extra[k]} placeholder={ph} inputMode={k === "pincode" || k === "contactPhone" ? "numeric" : undefined} pattern={k === "pincode" ? "[0-9]{6}" : undefined} onChange={(e) => setExtra({ ...extra, [k]: e.target.value })} className={FIELD_INPUT} /></LField>
+                    ))}
                   </>}
                   <LField id="cmake" label="Make and model"><input id="cmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder="e.g. Maruti Baleno" className={FIELD_INPUT} /></LField>
                   <LField id="cyear" label="Year and fuel"><input id="cyear" value={yearFuel} onChange={(e) => setYearFuel(e.target.value)} placeholder="e.g. 2020 petrol" className={FIELD_INPUT} /></LField>

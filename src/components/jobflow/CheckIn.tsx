@@ -101,7 +101,14 @@ export function SignPad({ name, value, onChange }: { name: string; value: Signat
   );
 }
 
-type Rec = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
+type Rec = { lang: string; continuous: boolean; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null; start(): void; stop(): void };
+const VOICE_ERRORS: Record<string, string> = {
+  "not-allowed": "The microphone is blocked. Click the lock icon next to the address, allow Microphone, then try again.",
+  "service-not-allowed": "This browser does not allow voice typing. Use Chrome, or type it in the box.",
+  "audio-capture": "No microphone was found on this device.",
+  network: "Voice typing needs internet and did not get through. It works in Chrome; other browsers may block it.",
+  "no-speech": "Nothing was heard. Try again, closer to the microphone.",
+};
 /** Voice note: speak (Hindi) or type. Only the words are kept, never the sound (DPDP: text only). */
 export function VoiceNote({ value, onChange }: { value: string; onChange: (t: string) => void }) {
   const [rec, setRec] = useState(false); const [msg, setMsg] = useState("");
@@ -111,10 +118,12 @@ export function VoiceNote({ value, onChange }: { value: string; onChange: (t: st
     const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (rec) { r.current?.stop(); return; }
     if (!C) { setMsg("This browser cannot listen. Type it in the box instead."); return; }
-    const x = new C(); x.lang = "hi-IN"; x.continuous = true; x.interimResults = false; let heard = "";
-    x.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i]![0]!.transcript + " "; heard = t.trim(); };
-    x.onend = () => { setRec(false); if (heard) onChange(value ? `${value} ${heard}` : heard); else setMsg("Nothing was heard. Try again."); };
-    r.current = x; setMsg(""); x.start(); setRec(true);
+    const x = new C(); x.lang = "hi-IN"; x.continuous = true; x.interimResults = true; const before = value; let heard = ""; let failed = false;
+    x.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i]![0]!.transcript + " "; heard = t.trim(); onChange(before ? `${before} ${heard}` : heard); };
+    x.onerror = (e) => { failed = true; setMsg(VOICE_ERRORS[e.error] ?? "Voice typing stopped. Type it in the box instead."); };
+    x.onend = () => { setRec(false); if (!heard && !failed) setMsg("Nothing was heard. Try again."); };
+    r.current = x; setMsg("");
+    try { x.start(); setRec(true); } catch { setMsg("Voice typing could not start. Try again."); }
   };
   return (
     <div className="flex flex-col gap-1.5">
