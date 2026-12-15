@@ -8,43 +8,69 @@ export const BELONGINGS = ["Spare wheel", "Jack and wheel spanner", "Tool kit", 
 export const PHOTO_SLOTS = ["Front", "Rear", "Left side", "Right side", "Dashboard", "Interior", "Extra 1", "Extra 2"];
 const KINDS = ["Scratch", "Dent", "Chip", "Crack", "Other"];
 
-/** Board "3. Marks on the body": tap the car to drop a numbered pin, or add one by typing. */
+/** Car seen from above, front at the top. Each part has a fixed spot so the printed pins still land on it. */
+const PARTS: [string, number, number][] = [
+  ["", 0, 0], ["Front bumper", 50, 7], ["", 0, 0],
+  ["Left headlight", 24, 13], ["Bonnet", 50, 20], ["Right headlight", 76, 13],
+  ["Left front fender", 24, 27], ["Front glass", 50, 35], ["Right front fender", 76, 27],
+  ["Left front door", 24, 44], ["Roof", 50, 53], ["Right front door", 76, 44],
+  ["Left rear door", 24, 60], ["Rear glass", 50, 70], ["Right rear door", 76, 60],
+  ["Left rear fender", 24, 76], ["Boot", 50, 83], ["Right rear fender", 76, 76],
+  ["", 0, 0], ["Rear bumper", 50, 93], ["", 0, 0],
+];
+
+/** "3. Marks on the body": tap the part of the car, tap the kind of damage. No pop-ups. */
 export function BodyMarks({ marks, onChange }: { marks: Mark[]; onChange: (m: Mark[]) => void }) {
+  const [part, setPart] = useState<[string, number, number] | null>(null);
+  const [note, setNote] = useState(""); const [other, setOther] = useState("");
   const renumber = (m: Mark[]) => m.map((x, i) => ({ ...x, n: i + 1 }));
-  const ask = (x: number, y: number) => {
-    const place = window.prompt("Where on the car? (for example: Front bumper, left)") ?? ""; if (!place.trim()) return;
-    const note = window.prompt("What does it look like? (for example: 8 cm scratch, paint only)") ?? "";
-    const kind = KINDS.find((k) => note.toLowerCase().includes(k.toLowerCase())) ?? "Scratch";
-    onChange([...marks, { n: marks.length + 1, side: "front", x, y, place: place.trim().slice(0, 80), note: note.trim().slice(0, 200), kind }]);
+  const add = (kind: string) => {
+    if (!part) return;
+    const [place, x, y] = part;
+    onChange([...marks, { n: marks.length + 1, side: "front", x, y, place: place.slice(0, 80), note: (note.trim() || kind).slice(0, 200), kind }]);
+    setPart(null); setNote("");
   };
-  const pin = (e: React.MouseEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); ask(Math.round(((e.clientX - r.left) / r.width) * 100), Math.round(((e.clientY - r.top) / r.height) * 100)); };
   return (
-    <div className="flex flex-wrap items-start gap-6">
-      <div className="flex flex-none flex-col items-center gap-2 rounded-2xl border border-line bg-[#faf8f4] p-4">
-        <span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">Front</span>
-        <svg width="190" viewBox="0 0 200 400" className="block max-w-full cursor-crosshair" role="img" aria-label="Top view of the car with numbered damage marks" onClick={pin}>
-          <g fill="#fff" stroke="#17140f" strokeWidth="2.5" strokeLinejoin="round"><rect x="38" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="38" y="272" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="272" width="14" height="52" rx="5" fill="#3b362f" /><path d="M60 34 Q100 16 140 34 L152 118 L152 300 L142 372 Q100 388 58 372 L48 300 L48 118 Z" /></g>
-          <g fill="#f2efe8" stroke="#17140f" strokeWidth="2" strokeLinejoin="round"><path d="M66 124 Q100 112 134 124 L130 166 L70 166 Z" /><rect x="70" y="166" width="60" height="96" rx="6" fill="#fff" /><path d="M70 262 L130 262 L134 296 Q100 306 66 296 Z" /></g>
-          <path d="M60 52 Q100 40 140 52M62 352 Q100 364 138 352" fill="none" stroke="#17140f" strokeWidth="2" />
-          {marks.map((m) => <g key={m.n}><circle cx={m.x * 2} cy={m.y * 4} r="11" fill="#b42318" stroke="#fff" strokeWidth="2" /><text x={m.x * 2} y={m.y * 4 + 4} textAnchor="middle" fontFamily="Geist, sans-serif" fontSize="12" fontWeight="700" fill="#fff">{m.n}</text></g>)}
-        </svg>
-        <span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">Back</span>
-        <span className="text-[13px] text-ink-2">Tap the car to drop the next pin.</span>
+    <div className="flex flex-wrap items-start gap-5">
+      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 rounded-2xl bg-[#17140f] p-4">
+        <span className="text-center text-xs font-[650] uppercase tracking-[.08em] text-white/70">Front of the car</span>
+        <div role="group" aria-label="Parts of the car" className="grid grid-cols-3 gap-1.5">
+          {PARTS.map((p, i) => {
+            if (!p[0]) return <span key={i} />;
+            const count = marks.filter((m) => m.place === p[0]).length; const on = part?.[0] === p[0];
+            return (
+              <button key={p[0]} type="button" aria-pressed={on} onClick={() => setPart(on ? null : p)} className={`relative min-h-12 cursor-pointer rounded-xl border-2 px-1.5 text-[13px] font-[650] leading-tight ${on ? "border-[#ffb38a] bg-[#c2410c] text-white" : count ? "border-[#b42318] bg-[#fde0dc] text-[#9b1c1c]" : "border-transparent bg-white text-ink"}`}>
+                {p[0]}{count > 0 && <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-[#b42318] text-[11px] font-bold text-white">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-center text-xs font-[650] uppercase tracking-[.08em] text-white/70">Back</span>
       </div>
-      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2.5">
+      <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-3">
+        {part ? (
+          <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-[#c2410c] p-3.5">
+            <span className="text-[17px] font-bold">{part[0]}: what is wrong?</span>
+            <input aria-label="Short note" className={FIELD_INPUT} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional note, e.g. 8 cm long" maxLength={200} />
+            <div className="flex flex-wrap gap-2">{[...KINDS.filter((k) => k !== "Other"), "Broken", "Other"].map((k) => <button key={k} type="button" onClick={() => add(k)} className="min-h-11 cursor-pointer rounded-xl border-0 bg-ink px-4 text-sm font-bold text-white">{k}</button>)}</div>
+          </div>
+        ) : <span className="rounded-2xl bg-[#f2efe8] p-3.5 text-sm font-semibold">Tap the damaged part on the car.</span>}
         <ol aria-label="Marks list" className="m-0 flex list-none flex-col gap-2 p-0">
           {marks.map((m, i) => (
             <li key={i} className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3 py-1.5">
               <span className="grid size-6 flex-none place-items-center rounded-full bg-[#b42318] text-xs font-bold text-white">{m.n}</span>
               <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm font-[650]">{m.place}</span><span className="text-[13px] text-ink-2">{m.note}</span></span>
               <Chip tone="received">{m.kind}</Chip>
-              <button type="button" aria-label={`Remove mark ${m.n}`} className="min-h-8 min-w-8 text-bad" onClick={() => onChange(renumber(marks.filter((_, k) => k !== i)))}>×</button>
+              <button type="button" aria-label={`Remove mark ${m.n}`} className="min-h-8 min-w-8 text-bad" onClick={() => onChange(renumber(marks.filter((_, x) => x !== i)))}>×</button>
             </li>
           ))}
           {marks.length === 0 && <li className="text-sm text-ink-2">No marks yet.</li>}
         </ol>
-        <button type="button" onClick={() => ask(50, 50)} className={btnClass("secondary")}><Ico d={ICON.plus} />Add a mark by typing</button>
-        <span className={HINT}>Customer sees the same list and numbers in the copy sent on WhatsApp.</span>
+        <div className="flex gap-2">
+          <input aria-label="Another place" className={FIELD_INPUT} value={other} onChange={(e) => setOther(e.target.value)} placeholder="Another place, e.g. side mirror" maxLength={80} />
+          <button type="button" disabled={!other.trim()} onClick={() => { setPart([other.trim(), 50, 50]); setOther(""); }} className={btnClass("secondary")}><Ico d={ICON.plus} />Add</button>
+        </div>
+        <span className={HINT}>These marks are printed on the job card.</span>
       </div>
     </div>
   );

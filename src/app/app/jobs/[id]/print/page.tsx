@@ -2,6 +2,9 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { useMe } from "@/hooks/useMe";
+import { approvalOf, billTotals } from "@/lib/jobflow";
 import { Btn, NoAccess, Page } from "@/components/work";
 import { LoadGate } from "@/components/steps";
 import { useCan } from "@/hooks/useMe";
@@ -33,12 +36,33 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
           <Btn onClick={() => window.print()}>Print</Btn>
         </div>
       </div>
-      <LoadGate q={q}>{(d) => <Card d={d} />}</LoadGate>
+      <LoadGate q={q}>{(d) => <Card d={d} summary={prices && money ? <EstimateSummary id={id} /> : null} />}</LoadGate>
     </Page>
   );
 }
 
-function Card({ d }: { d: J }) {
+/** The money at the end of the job card: the same sum the job card screen shows. */
+function EstimateSummary({ id }: { id: string }) {
+  const me = useMe().data;
+  const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
+  const est = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false });
+  const lines = job.data?.lines ?? [];
+  if (!lines.length) return <Block title="Estimate"><span className="text-[15px]">Not made yet. It is added after check-in; print again then.</span></Block>;
+  const regular = me?.garage.gstType === "regular";
+  const t = billTotals(lines, est.data?.estimate?.discountPaise ?? 0, regular);
+  const waiting = lines.filter((l) => approvalOf(l) === "pending").reduce((a, l) => a + (l.totalPaise ?? 0), 0);
+  return (
+    <Block title="Estimate">
+      <KV k="Labour" v={inr(t.labour)} /><KV k="Parts" v={inr(t.parts)} />
+      {t.discount > 0 && <KV k="Discount" v={`−${inr(t.discount)}`} />}
+      {regular && <><KV k="CGST" v={inr(t.cgst)} /><KV k="SGST" v={inr(t.sgst)} /></>}
+      <div className="flex justify-between gap-3 border-t-2 border-ink pt-2 text-[20px] font-bold"><span>Total the customer agreed</span><span className="tabular-nums">{inr(t.total)}</span></div>
+      {waiting > 0 && <KV k="Not yet agreed (before tax)" v={inr(waiting)} />}
+    </Block>
+  );
+}
+
+function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
   const j = d.job; const ci = d.checkIn ?? {}; const v = j.vehicle ?? {}; const prices = d.estimatePaise !== undefined;
   const marks: J[] = ci.marks ?? []; const belong: string[] = ci.belongings ?? [];
   const phone = j.customer?.phone && !/x/i.test(j.customer.phone) ? j.customer.phone : null;
@@ -73,6 +97,7 @@ function Card({ d }: { d: J }) {
         <Block title="Marks list"><ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-[1.4]">{marks.map((m) => <li key={m.n}>{m.place}: {m.note}</li>)}{marks.length === 0 && <li className="list-none">No marks noted.</li>}</ol><span className="text-[13px] text-ink-2">Photos: {d.photosTaken} taken and saved with the job.</span></Block>
         <Block title="Things left in the car"><div className="flex flex-col gap-[9px]">{belong.map((b) => <div key={b} className="flex items-center gap-2.5 text-[15px]"><span className="grid size-4 flex-none place-items-center border-[1.5px] border-ink"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M5 12l5 5 9-10" /></svg></span>{b}</div>)}{belong.length === 0 && <div className="text-[15px]">Nothing noted.</div>}</div></Block>
       </div>
+      {summary}
       <Block title="Terms"><ol className="m-0 flex list-decimal flex-col gap-0.5 pl-5 text-[13px] leading-[1.55] text-ink-2">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol></Block>
       <div className="grid gap-14 pt-2 md:grid-cols-2">
         <Sign who="Customer signature" line={`${ci.signedByName ?? j.customer?.name} · I agree with the marks, photos and items listed above.`} drawn={d.signature} />
