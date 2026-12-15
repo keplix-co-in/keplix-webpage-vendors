@@ -46,7 +46,7 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
       <button type="button" aria-label="Close panel" onClick={onClose} className="flex-1 cursor-pointer border-0 bg-[rgba(23,20,15,.35)]" />
       <aside role="dialog" aria-label="Record payment" className="flex w-[420px] max-w-full flex-col gap-3.5 overflow-y-auto bg-paper p-6 shadow-[-12px_0_32px_-18px_rgba(23,20,15,.4)]">
         <div className="flex items-center justify-between gap-2"><h2 className="m-0 font-heading text-[22px] font-bold">Record payment</h2><button type="button" onClick={onClose} className={btnClass("secondary")}>Close</button></div>
-        <span className="text-sm text-ink-2">Bill {billNo(bill.number, bill.issuedAt)} · balance <b>{formatPaise(bill.balancePaise)}</b></span>
+        <span className="text-sm text-ink-2">Bill {billNo(bill.number, bill.issuedAt, bill.invoiceNo)} · balance <b>{formatPaise(bill.balancePaise)}</b></span>
         {pending.map((p) => (
           <div key={p.id} className="flex flex-col gap-2 rounded-xl bg-[#fdf0c8] p-3.5 text-[#7a4b05]">
             <span className="text-sm font-semibold">{bill.customer?.name} typed UTR <span className="font-mono">{p.utr}</span> for {formatPaise(p.amountPaise)}. Check it in your bank app.</span>

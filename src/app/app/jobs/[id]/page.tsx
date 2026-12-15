@@ -42,14 +42,14 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: () => { setDisc(null); refresh(); void qc.invalidateQueries({ queryKey: ["estimate", id] }); } });
   const yesOnCall = useMutation({ mutationFn: (ids: string[]) => steps.approveByCall(id, ids), onSuccess: refresh });
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
-  const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", gst: "", partId: "" });
+  const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", gst: "18", partId: "" });
   const add = useMutation({
     mutationFn: async () => {
       const unitPaise = line.price.trim() ? rupeesToPaise(line.price) : null;
       if (unitPaise === null) throw new Error("Enter a valid price in rupees.");
-      return api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise, gstRate: Number(line.gst) || 0, ...(line.partId ? { partId: line.partId } : {}) });
+      return api.addLine(id, { kind: line.kind, name: line.name, qty: Number(line.qty), unitPaise, gstRate: line.gst === "" ? 18 : Number(line.gst), ...(line.partId ? { partId: line.partId } : {}) });
     },
-    onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
+    onSuccess: () => { setLine({ ...line, name: "", price: "", gst: "18", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
   const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id), retry: false });
@@ -203,7 +203,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               {can("jobs.prices") && (
                 <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr]">
-                    {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate), partId: p.id })} />}
+                    {can("stock.view") && <StockPicker onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), gst: String(p.gstRate ?? 18), partId: p.id })} />}
                     <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className="text-[13px] font-semibold text-ink-2">Item</span><input aria-label="Name" required placeholder="e.g. Rear brake pads" value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={FIELD_INPUT} /></label>
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Type</span><select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="part">Part</option><option value="labour">Labour</option></select></label>
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Qty</span><input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} /></label>

@@ -95,7 +95,7 @@ function QuickJob() {
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Price (₹)</span><input aria-label="Price" inputMode="decimal" className={FIELD_INPUT} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
               <Btn type="button" kind="secondary" onClick={addLine}><Ico d={ICON.plus} />Add a line</Btn>
             </div>
-            {regular && <label className="flex w-32 flex-col gap-1.5"><span className={FIELD_LABEL}>GST in price</span><select aria-label="GST" className={FIELD_INPUT} value={gst} onChange={(e) => setGst(e.target.value)}>{["0", "5", "12", "18", "28"].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>}
+            {regular && <label className="flex w-32 flex-col gap-1.5"><span className={FIELD_LABEL}>GST in price</span><select aria-label="GST" className={FIELD_INPUT} value={gst} onChange={(e) => setGst(e.target.value)}>{[...new Set(["0", "5", "18", "40", gst])].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>}
             {kind === "part" && can("stock.view") && <div className="grid grid-cols-2 md:grid-cols-6"><StockPicker onPick={(s) => {
               const rate = s.gstRate ?? 18;
               setPart({ id: s.id, name: s.name.trim() }); setItem(s.name.trim()); setGst(String(rate));

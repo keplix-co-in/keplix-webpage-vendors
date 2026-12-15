@@ -21,7 +21,7 @@ function PayDone({ d, confirmed, onFix, t }: { d: PublicBill; confirmed: boolean
       <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm"><dt className="text-ink-2">Amount</dt><dd className="m-0 text-right font-semibold tabular-nums">{amount}</dd>
         {p?.utrLast4 && <><dt className="text-ink-2">UTR</dt><dd className="m-0 text-right font-mono">ending {p.utrLast4}</dd></>}
         {at && <><dt className="text-ink-2">{confirmed ? "Confirmed" : "Sent"}</dt><dd className="m-0 text-right">{at}</dd></>}
-        <dt className="text-ink-2">Bill</dt><dd className="m-0 text-right font-mono">{billNo(d.bill.number, d.bill.issuedAt)}</dd>
+        <dt className="text-ink-2">Bill</dt><dd className="m-0 text-right font-mono">{billNo(d.bill.number, d.bill.issuedAt, d.bill.invoiceNo)}</dd>
         <dt className="text-ink-2">Status</dt><dd className="m-0 text-right"><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${confirmed ? "bg-[#d8f3e1] text-ok" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{confirmed ? "Paid" : "Waiting"}</span></dd></dl>
       {!confirmed && <><div className="flex flex-col gap-1 border-t border-[#f0ece4] pt-3 text-sm text-ink-2"><span className="font-semibold text-ink">What happens next</span><span>1. The garage checks its bank for {amount} with this UTR.</span><span>2. They tap confirm. You get a WhatsApp message.</span><span>3. This page turns to Paid. Nothing more for you to do.</span></div>
         <button type="button" onClick={onFix} className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-ink underline">I typed the wrong UTR. Fix it</button></>}
@@ -74,7 +74,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         {b.status === "cancelled" && <div role="status" className="rounded-[14px] bg-[#fde4e1] px-4 py-3.5 font-bold text-bad">This bill was cancelled by the garage.</div>}
         {!paid && (sent || !!d.pendingPayment) && !fix && b.status !== "cancelled" && <PayDone d={d} confirmed={false} onFix={() => { setFix(true); setSent(false); }} t={t} />}
         <section className={card} aria-label="Bill">
-          <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{b.taxInvoice === false ? t("Bill of supply", "बिल ऑफ़ सप्लाई") : t("Tax invoice", "टैक्स इनवॉइस")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
+          <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{b.taxInvoice !== false ? t("Tax invoice", "टैक्स इनवॉइस") : b.gstType === "unregistered" ? t("Bill", "बिल") : t("Bill of supply", "बिल ऑफ़ सप्लाई")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt, b.invoiceNo)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
           <div className="flex flex-wrap items-center gap-2.5">
             {d.vehicle && <Plate plate={d.vehicle.plate} size="lg" />}
             <span className="text-sm text-ink-2">{[d.customerName, car].filter(Boolean).join(" · ")}</span>

@@ -1,3 +1,4 @@
+import type { ExportBill, ExportNote } from "./exportFiles";
 import { getToken, setStaffToken } from "./session";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -62,10 +63,12 @@ export interface BillLine { id?: string; hsn?: string | null; kind: string; name
 export interface Payment {
   id: string; billId: string; method: PayMethod; amountPaise: number; utr?: string | null;
   status: "pending"|"confirmed"|"rejected"; createdAt?: string;
-  bill?: { id: string; number: number; totalPaise: number; customer?: { id: string; name: string; phone?: string | null } };
+  bill?: { id: string; number: number; invoiceNo?: string; totalPaise: number; customer?: { id: string; name: string; phone?: string | null } };
 }
 export interface Bill {
   id: string; number: number; status: "issued"|"cancelled"; jobId?: string | null;
+  /** Invoice number as issued, and the GST type the bill was issued under. */
+  invoiceNo?: string; gstType?: "regular"|"composition"|"unregistered";
   customerId?: string; customer?: { id: string; name: string; phone?: string | null };
   job?: { id: string; number: number; vehicle?: Vehicle } | null;
   /** List only: plate of the job vehicle (null when the bill has no job). */
@@ -89,7 +92,7 @@ export interface GstReport { month: string; from: string; to: string; gstin: str
 export interface CounterBillInput { customerId?: string; customerName?: string; phone?: string; gstin?: string; businessName?: string; interstate?: boolean; lines: { name: string; hsn?: string; qty: number; unitPaise: number; gstRate: number; partId?: string }[]; discountPaise: number; payMode: "upi" | "cash" | "udhaar" | "card"; note?: string }
 export interface UdhaarPage { customers: UdhaarCustomer[]; totalPaise: number; pendingPaise?: number; buckets: { key: string; label: string; totalPaise: number; names: string[] }[]; settings: UdhaarSettings; oldest: { name: string; ageDays: number } | null }
 export interface BillsSummary { todayCount: number; unpaidCount: number; todayBilledPaise?: number; udhaarPaise?: number; pendingPaise?: number; collectedTodayPaise?: number }
-export interface LedgerEntry2 { at: string; kind: "bill" | "payment"; id: string; ref: string; what: string; note: string; debitPaise: number; creditPaise: number; balancePaise: number }
+export interface LedgerEntry2 { at: string; kind: "bill" | "payment"; id: string; ref: string; invoiceNo?: string; what: string; note: string; debitPaise: number; creditPaise: number; balancePaise: number }
 export interface UdhaarLedger {
   customer: { id: string; name: string; phone?: string | null }; vehicle: { plate: string; make?: string | null; model?: string | null } | null;
   balancePaise: number; pendingPaise?: number; openBillIds: string[]; ageDays: number; limitPaise: number; limitUsedPct: number; limitIsCustom: boolean; entries: LedgerEntry2[];
@@ -135,7 +138,7 @@ export interface AuditEntry {
 export interface PublicBill {
   garage: { name: string; phone?: string; city?: string; address?: string | null };
   bill: {
-    id: string; number: number; status: string; issuedAt: string; subtotalPaise: number; taxPaise: number;
+    id: string; number: number; invoiceNo?: string; gstType?: string; status: string; issuedAt: string; subtotalPaise: number; taxPaise: number;
     totalPaise: number; paidPaise: number; balancePaise: number; lines: BillLine[]; cgstPaise?: number; sgstPaise?: number; interstate?: boolean; taxInvoice?: boolean;
   };
   customerName: string; declined?: string[];
@@ -362,7 +365,8 @@ export const api = {
   /** Tile totals over every bill (the list only carries the latest 100). Money fields depend on the role. */
   billsSummary: () => request<BillsSummary>("/bills-summary"),
   bills: (p: { status?: string; unpaid?: string } = {}) => request<{ bills: BillRow[] }>(`/bills${qs(p)}`).then((r) => r.bills),
-  billsExport: (p: { from?: string; to?: string } = {}) => request<{ bills: Record<string, string | number>[] }>(`/bills/export${qs(p)}`).then((r) => r.bills),
+  billsExport: (p: { from?: string; to?: string } = {}) => request<{ bills: ExportBill[]; creditNotes: ExportNote[] }>(`/bills/export${qs(p)}`),
+  gstr1: (month: string) => request<{ file: Record<string, unknown>; problems: string[] }>(`/reports/gstr1?month=${month}`),
   bill: (id: string) => request<{ bill: Bill }>(`/bills/${id}`).then((r) => r.bill),
   cancelBill: (id: string, reason: string) => request<{ bill: Bill }>(`/bills/${id}/cancel`, { method: "POST", body: body({ reason }) }).then((r) => r.bill),
   recordPayment: (id: string, b: { method: PayMethod | "udhaar"; amountPaise: number; utr?: string; ref?: string; promiseBy?: string; dueDate?: string }) => request<{ payment: Payment }>(`/bills/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),

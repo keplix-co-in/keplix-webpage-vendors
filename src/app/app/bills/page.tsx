@@ -34,7 +34,7 @@ function Bills() {
   const m = monthIST();
   const inRange = (b: BillRow) => { const d = istDay(b.issuedAt); return range === "All time" || (range === "Today" ? d === today : d.slice(0, 7) === (range === "This month" ? m : shiftMonth(m, -1))); };
   const needle = q.trim().toLowerCase();
-  const found = bills.filter((b) => inRange(b) && (!needle || [billNo(b.number, b.issuedAt), b.customer?.name, b.vehicle?.plate].some((x) => x?.toLowerCase().includes(needle))));
+  const found = bills.filter((b) => inRange(b) && (!needle || [billNo(b.number, b.issuedAt, b.invoiceNo), b.customer?.name, b.vehicle?.plate].some((x) => x?.toLowerCase().includes(needle))));
   const names: Tab[] = ["all", "paid", "part", "udhaar", "cancelled"];
   const label: Record<Tab, string> = { all: "All", paid: "Paid", part: "Part paid", udhaar: "Udhaar", cancelled: "Cancelled" };
   const inTab = (b: BillRow, t: Tab) => t === "all" || kindOf(b) === t;
@@ -46,7 +46,7 @@ function Bills() {
   const href = (b: BillRow) => (cta(b) === "Open" ? `/app/bills/${b.id}` : `/app/bills/${b.id}?pay=1`);
   const row = (b: BillRow) => { const k = kindOf(b); return (
     <div role="row" key={b.id} className={`${TABLE_ROW} ${GRID} text-[15px]`}>
-      <span role="cell"><Link href={`/app/bills/${b.id}`} className="font-mono text-sm font-semibold no-underline">{billNo(b.number, b.issuedAt)}</Link><span className="block text-xs text-muted">{b.vehicle?.plate ? <Plate plate={b.vehicle.plate} size="sm" /> : "B2C"}</span></span>
+      <span role="cell"><Link href={`/app/bills/${b.id}`} className="font-mono text-sm font-semibold no-underline">{billNo(b.number, b.issuedAt, b.invoiceNo)}</Link><span className="block text-xs text-muted">{b.vehicle?.plate ? <Plate plate={b.vehicle.plate} size="sm" /> : "B2C"}</span></span>
       <span role="cell" className="text-sm text-ink-2">{fmtDate(b.issuedAt).replace(/ \d{4}$/, "")}</span>
       <span role="cell" className="font-semibold">{b.customer?.name ?? "—"}</span>
       <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(b.totalPaise)}</span>

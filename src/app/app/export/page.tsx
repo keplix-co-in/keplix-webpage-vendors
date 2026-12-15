@@ -5,7 +5,7 @@ import { api, type GstReport } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ASIDE_CARD, FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, HINT, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TILE_GRID, Tile, TitleBlock, btnClass } from "@/components/work";
-import { FORMATS, toCsv, toExcelXml, toJson, toPrintHtml, toTallyXml, type Dataset, type FormatKey, type Row, type TallyNames } from "@/lib/exportFiles";
+import { FORMATS, creditRows, inRupees, salesRows, toCsv, toExcelXml, toJson, toPrintHtml, toTallyXml, type Dataset, type ExportBill, type ExportNote, type FormatKey, type Row, type TallyNames } from "@/lib/exportFiles";
 import { formatPaise } from "@/lib/money";
 import { monthIST, shiftMonth } from "@/lib/dates";
 
@@ -22,6 +22,7 @@ type ItemKey = (typeof ITEMS)[number]["key"];
 const LEDGERS: [keyof TallyNames, string][] = [["sales", "Sales ledger"], ["cgst", "CGST"], ["sgst", "SGST"], ["igst", "IGST"], ["cash", "Cash"], ["bank", "Bank / UPI"], ["roundoff", "Round off"], ["debtors", "Sundry debtors group"]];
 const mLong = (m: string) => new Date(`${m}-01T00:00:00+05:30`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const save = (name: string, type: string, text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
+const istDay = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10) : "");
 const lastDay = (m: string) => `${m}-${String(new Date(Number(m.slice(0, 4)), Number(m.slice(5)), 0).getDate()).padStart(2, "0")}`;
 
 /** Finance board "Export for CA / Tally": period, items, format, Tally ledger names, share with the CA, last exports. Owner and accountant. */
@@ -31,7 +32,7 @@ export default function ExportForCa() {
   const cur = monthIST();
   const [tab, setTab] = useState<"Export" | "GST summary">("Export"); const [per, setPer] = useState<"Month" | "Quarter">("Month"); const [month, setMonth] = useState(shiftMonth(cur, -1));
   const [sel, setSel] = useState<Record<ItemKey, boolean>>({ sales: true, receipts: true, credit: true, udhaar: true, cash: false, gst: true, hsn: true });
-  const [fmt, setFmt] = useState<FormatKey>("Tally XML"); const [email, setEmail] = useState(""); const [draft, setDraft] = useState<Record<string, string> | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
+  const [fmt, setFmt] = useState<FormatKey>("Tally XML"); const [email, setEmail] = useState(""); const [draft, setDraft] = useState<Record<string, string> | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null); const [problems, setProblems] = useState<string[]>([]);
   const months = per === "Month" ? [month] : [shiftMonth(month, -2), shiftMonth(month, -1), month];
   const from = `${months[0]}-01`; const to = lastDay(months[months.length - 1]!);
   const label = per === "Month" ? mLong(month) : `${mLong(months[0]!)} to ${mLong(month)}`;
@@ -47,19 +48,18 @@ export default function ExportForCa() {
   const chosen = ITEMS.filter((i) => sel[i.key]);
 
   /** Pulls only what was ticked, so an accountant's file holds exactly what the page says. */
-  async function build(): Promise<{ sets: Dataset[]; raw: { sales: Row[]; receipts: Row[]; credit: Row[] } }> {
+  async function build(): Promise<{ sets: Dataset[]; raw: { sales: ExportBill[]; receipts: Row[]; credit: ExportNote[] } }> {
     const need = (k: ItemKey) => sel[k] || fmt === "Tally XML" && (k === "sales" || k === "receipts" || k === "credit");
-    const [bills, pays, notes, ud, book] = await Promise.all([
-      need("sales") ? api.billsExport({ from, to }) : [], need("receipts") ? api.payments({ status: "confirmed", from, to }) : [], need("credit") ? api.creditNotes() : [],
+    const [exp, pays, ud, book] = await Promise.all([
+      need("sales") || need("credit") ? api.billsExport({ from, to }) : { bills: [], creditNotes: [] }, need("receipts") ? api.payments({ status: "confirmed", from, to }) : [],
       sel.udhaar ? api.udhaarPage() : null, sel.cash ? Promise.all(months.map((m) => api.cashBook(m))) : [],
     ]);
-    const sales = (bills as Row[]).map((b) => ({ number: b.number, date: b.date, customer: b.customer, plate: b.plate, status: b.status, subtotalPaise: b.subtotalPaise, cgstPaise: b.cgstPaise, sgstPaise: b.sgstPaise, igstPaise: b.igstPaise ?? 0, totalPaise: b.totalPaise, paidPaise: b.paidPaise, balancePaise: b.balancePaise }) as Row);
-    const receipts = pays.map((p) => ({ date: (p.createdAt ?? "").slice(0, 10), billNumber: p.bill?.number ?? "", customer: p.bill?.customer?.name ?? "", method: p.method, utr: p.utr ?? "", amountPaise: p.amountPaise }) as Row);
-    const credit = notes.filter((n) => n.createdAt.slice(0, 10) >= from && n.createdAt.slice(0, 10) <= to).map((n) => ({ date: n.createdAt.slice(0, 10), no: n.no, billNumber: n.billNumber, customer: n.customerName, reason: n.reason, taxablePaise: n.taxablePaise, cgstPaise: n.cgstPaise, sgstPaise: n.sgstPaise, totalPaise: n.totalPaise }) as Row);
+    const sales = exp.bills; const credit = exp.creditNotes;
+    const receipts = pays.map((p) => ({ date: istDay(p.createdAt ?? ""), billNumber: p.bill?.invoiceNo ?? p.bill?.number ?? "", customer: p.bill?.customer?.name ?? "", method: p.method, utr: p.utr ?? "", amountPaise: p.amountPaise }) as Row);
     const sets: Dataset[] = [];
-    if (sel.sales) sets.push({ name: "Sales register", rows: sales });
+    if (sel.sales) sets.push({ name: "Sales register", rows: salesRows(sales) });
     if (sel.receipts) sets.push({ name: "Receipts", rows: receipts });
-    if (sel.credit) sets.push({ name: "Credit notes", rows: credit });
+    if (sel.credit) sets.push({ name: "Credit notes", rows: creditRows(credit) });
     if (sel.udhaar && ud) sets.push({ name: "Udhaar ledger", rows: ud.customers.flatMap((c) => c.bills.map((b) => ({ customer: c.customer.name, billNumber: b.number, balancePaise: b.balancePaise, ageDays: c.ageDays }) as Row)) });
     if (sel.cash) sets.push({ name: "Cash book", rows: (book as { days?: { date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; depositPaise: number; closingPaise: number }[] }[]).flatMap((b) => (b.days ?? []).map((d) => ({ date: d.date, openingPaise: d.openingPaise, cashInPaise: d.cashInPaise, cashOutPaise: d.cashOutPaise, depositPaise: d.depositPaise, closingPaise: d.closingPaise }) as Row)) });
     if (sel.gst) sets.push({ name: "GSTR-1", rows: ds.flatMap((r) => r.gstr1.map((g) => ({ month: r.month, type: g.type, invoices: g.invoices, taxablePaise: g.taxablePaise, cgstPaise: g.cgstPaise, sgstPaise: g.sgstPaise, igstPaise: g.igstPaise ?? 0, taxPaise: g.taxPaise }) as Row)) });
@@ -67,15 +67,20 @@ export default function ExportForCa() {
     return { sets, raw: { sales, receipts, credit } };
   }
   async function download() {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setProblems([]);
     try {
+      if (fmt === "GSTR-1 JSON") {
+        // the portal takes one file per month
+        const found: string[] = [];
+        for (const m of months) { const g = await api.gstr1(m); found.push(...g.problems); save(`gstr1-${m}.json`, "application/json", JSON.stringify(g.file)); }
+        setProblems(found); log.mutate({ formats: [fmt] }); return;
+      }
       const { sets, raw } = await build(); const base = `keplix-${months[0]}${months.length > 1 ? `-${month}` : ""}`;
-      if (fmt === "CSV") save(`${base}.csv`, "text/csv", toCsv(sets));
+      if (fmt === "CSV") save(`${base}.csv`, "text/csv", toCsv(inRupees(sets)));
       else if (fmt === "JSON") save(`${base}.json`, "application/json", toJson(sets, { garage: me?.garage.name, period: label }));
-      else if (fmt === "Excel") save(`${base}.xls`, "application/vnd.ms-excel", toExcelXml(sets));
+      else if (fmt === "Excel") save(`${base}.xls`, "application/vnd.ms-excel", toExcelXml(inRupees(sets)));
       else if (fmt === "Tally XML") save(`${base}-tally.xml`, "application/xml", toTallyXml(raw, names));
-      else if (fmt === "GSTR-1 JSON") save(`gstr1-${base}.json`, "application/json", JSON.stringify({ gstin: ds[0]?.gstin, period: label, gstr1: ds.map((r) => ({ month: r.month, summary: r.gstr1 })), hsn: ds.flatMap((r) => r.hsn) }, null, 2));
-      else { const w = window.open("", "_blank"); if (w) { w.document.write(toPrintHtml(`${me?.garage.name ?? "KEPLIX"} · ${label}`, sets)); w.document.close(); w.focus(); w.print(); } }
+      else { const w = window.open("", "_blank"); if (w) { w.document.write(toPrintHtml(`${me?.garage.name ?? "KEPLIX"} · ${label}`, inRupees(sets))); w.document.close(); w.focus(); w.print(); } }
       log.mutate({ formats: [fmt] });
     } catch (e) { setErr(e); } finally { setBusy(false); }
   }
@@ -114,7 +119,7 @@ export default function ExportForCa() {
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-2.5">{FORMATS.map((f) => <button key={f.key} type="button" aria-pressed={fmt === f.key} onClick={() => setFmt(f.key)} className={`flex min-h-16 cursor-pointer flex-col gap-[3px] rounded-xl border-[1.5px] px-3.5 py-3 text-left ${fmt === f.key ? "border-ink bg-white" : "border-line bg-paper"}`}><span className="text-[15px] font-[650]">{f.key}</span><span className="text-[13px] leading-snug text-ink-2">{f.note}</span></button>)}</div></section>
             {fmt === "Tally XML" && (
               <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">Tally setup</h2>
-                <p className="m-0 text-sm text-ink-2">Tally only accepts a ledger if the name matches what is in your Tally company. Type your own ledger names here once. KEPLIX remembers them.</p>
+                <p className="m-0 text-sm text-ink-2">The file creates any ledger your Tally company does not have. To post into ledgers you already have, type their exact names here once. KEPLIX remembers them.</p>
                 <div className="grid gap-2.5 sm:grid-cols-2">{LEDGERS.map(([k, l]) => <div key={k} className="flex flex-col gap-1.5"><label htmlFor={`led-${k}`} className={FIELD_LABEL}>{l}</label><input id={`led-${k}`} disabled={!owner} value={names[k] ?? ""} onChange={(e) => setDraft({ ...(ledgersQ.data ?? {}), ...(draft ?? {}), [k]: e.target.value })} className={FIELD_INPUT} /></div>)}</div>
                 {owner ? <button type="button" className={btnClass("secondary", "w-fit")} disabled={!draft || saveNames.isPending} onClick={() => draft && saveNames.mutate({ ...(ledgersQ.data ?? {}), ...draft })}>Save ledger names</button> : <span className={HINT}>Only the owner changes ledger names.</span>}
                 <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-[#f2efe8] p-4 pl-9 text-sm leading-normal"><li>Download the Tally XML file from here.</li><li>In TallyPrime: Import, then Transactions, then choose this file.</li><li>Set “Behaviour of import” to “Combine opening balance” or “Ignore duplicates”, then accept.</li><li>Check the count Tally shows against the number of records here.</li></ol></section>
@@ -128,6 +133,7 @@ export default function ExportForCa() {
             <section className={`${ASIDE_CARD} gap-2.5`}><h2 className="m-0 font-sans text-[17px] font-[650]">Your export</h2>
               {([["Period", per === "Month" ? label : label], ["Contains", chosen.length ? `${chosen.length} items` : "Nothing picked"], ["Format", fmt]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-sm"><span className="text-ink-2">{k}</span><span className="text-right font-[650]">{v}</span></div>)}
               <button type="button" className={btnClass("primary")} disabled={busy || (chosen.length === 0 && fmt !== "GSTR-1 JSON")} onClick={() => void download()}>{busy ? "Preparing…" : `Download ${fmt}`}</button>
+              {problems.length > 0 && <div role="alert" className="flex flex-col gap-1 text-sm"><b>Fix these before filing:</b>{problems.map((p) => <span key={p}>{p}</span>)}</div>}
               <span className={FOOT_NOTE}>Every export is saved in the audit log with who made it.</span></section>
             <span className="text-[13px] leading-normal text-ink-2">{me?.role.key === "accountant" ? "Accountant view: you can make and download exports and record payments. You cannot change bills, prices or the ledger names." : "Only the Owner and the Accountant can make exports."}</span>
           </aside>

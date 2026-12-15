@@ -71,7 +71,7 @@ export default function BillNew() {
                   <input aria-label="HSN or SAC" value={l.hsn} onChange={(e) => set(i, { hsn: e.target.value })} className={FIELD_INPUT} />
                   <input aria-label="Quantity" inputMode="decimal" value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} className={FIELD_INPUT} />
                   <input aria-label="Rate" inputMode="decimal" value={l.rate} onChange={(e) => set(i, { rate: e.target.value })} className={FIELD_INPUT} />
-                  <select aria-label="GST" value={l.gst} onChange={(e) => set(i, { gst: e.target.value })} className={FIELD_INPUT}>{["0", "5", "12", "18", "28"].map((g) => <option key={g} value={g}>{g}%</option>)}</select>
+                  <select aria-label="GST" value={l.gst} onChange={(e) => set(i, { gst: e.target.value })} className={FIELD_INPUT}>{[...new Set(["0", "5", "18", "40", l.gst])].map((g) => <option key={g} value={g}>{g}%</option>)}</select>
                   <span className="text-right font-semibold tabular-nums">{formatPaise(amt)}</span>
                   <button type="button" aria-label="Remove item" className="text-lg text-ink-2" onClick={() => setLines(lines.length > 1 ? lines.filter((_, k) => k !== i) : [blank()])}>×</button>
                 </div>); })}
@@ -96,7 +96,7 @@ export default function BillNew() {
             {interstate ? <div className={row("")}><span>IGST</span><span className="tabular-nums">{formatPaise(tax)}</span></div> : <><div className={row("")}><span>CGST</span><span className="tabular-nums">{formatPaise(Math.floor(tax / 2))}</span></div><div className={row("")}><span>SGST</span><span className="tabular-nums">{formatPaise(tax - Math.floor(tax / 2))}</span></div></>}
             <div className={row("")}><span>Round-off</span><span className="tabular-nums">₹0.00</span></div>
             <div className={row("border-t border-line pt-2.5 text-lg font-bold")}><span>Total to pay</span><span className="tabular-nums">{formatPaise(taxable + tax)}</span></div>
-            <span className={HINT}>Bill number is given when you create it. Series: GOS/. A draft has no number.</span></section>
+            <span className={HINT}>Bill number is given when you create it. Series: INV/. A draft has no number.</span></section>
           <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">What you can do here</h2><span className="text-sm">Owner: everything. Manager: create bills, discount up to 10%. Accountant and Mechanic cannot create bills.</span></section>
           <span className="text-sm">Want a bill for a job instead? <Link href="/app/jobs" className="font-semibold">Open the job card</Link>.</span>
         </aside>

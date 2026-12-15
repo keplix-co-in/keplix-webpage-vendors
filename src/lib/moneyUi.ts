@@ -7,8 +7,15 @@ export function fyLabel(iso: string | null | undefined): string {
   const y = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
   return `${String(y).slice(2)}-${String(y + 1).slice(2)}`;
 }
-/** Board bill number: GOS/26-27/0412. */
-export const billNo = (n: number | undefined | null, issuedAt?: string | null) => `GOS/${fyLabel(issuedAt)}/${String(n ?? 0).padStart(4, "0")}`;
+/** The invoice number as the server issued it (garage prefix included); the plain series is only a fallback. */
+export const billNo = (n: number | undefined | null, issuedAt?: string | null, invoiceNo?: string | null) => invoiceNo || `INV/${fyLabel(issuedAt)}/${String(n ?? 0).padStart(4, "0")}`;
+
+/** What the paper is called: only a Regular GST garage issues a tax invoice. */
+export const docTitle = (gstType?: string | null) => (gstType === "regular" ? "Tax invoice" : gstType === "composition" ? "Bill of supply" : "Bill");
+export const GST_DECLARATION: Record<string, string> = {
+  composition: "Composition taxable person, not eligible to collect tax on supplies.",
+  unregistered: "This garage is not registered for GST, so no tax is charged.",
+};
 
 /** Walk-in customers without a phone are stored with a 0000 placeholder number: never show it. */
 export const shownPhone = (p: string | null | undefined) => (p && !p.startsWith("0000") ? p : "");

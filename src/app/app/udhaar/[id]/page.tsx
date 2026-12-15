@@ -51,7 +51,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
             {d.entries.map((e) => (
               <div role="row" key={`${e.kind}${e.id}`} className={`${TABLE_ROW} ${GRID}`}>
                 <span role="cell" className="text-ink-2">{day(e.at)}</span>
-                <span role="cell" className="flex flex-col"><span><span className="font-mono text-[13px] font-semibold">{e.kind === "bill" ? <Link href={`/app/bills/${e.id}`} className="no-underline">{billNo(Number(e.ref), e.at)}</Link> : e.ref}</span> {e.what}</span><span className="text-[13px] text-muted">{e.note}</span></span>
+                <span role="cell" className="flex flex-col"><span><span className="font-mono text-[13px] font-semibold">{e.kind === "bill" ? <Link href={`/app/bills/${e.id}`} className="no-underline">{billNo(Number(e.ref), e.at, e.invoiceNo)}</Link> : e.ref}</span> {e.what}</span><span className="text-[13px] text-muted">{e.note}</span></span>
                 <span role="cell" className="text-right tabular-nums">{e.debitPaise ? formatPaise(e.debitPaise) : ""}</span>
                 <span role="cell" className="text-right tabular-nums text-ok-bright">{e.creditPaise ? formatPaise(e.creditPaise) : ""}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(e.balancePaise)}</span>

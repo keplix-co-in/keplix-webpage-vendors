@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FORMATS, toCsv, toExcelXml, toJson, toPrintHtml, toTallyXml, xmlEsc, type TallyNames } from "./exportFiles";
+import { FORMATS, inRupees, salesRows, toCsv, toExcelXml, toJson, toPrintHtml, toTallyXml, xmlEsc, type ExportBill, type ExportNote, type TallyNames } from "./exportFiles";
 
 const names: TallyNames = { sales: "Sales A", cgst: "CGST 9", sgst: "SGST 9", igst: "IGST 18", cash: "Cash", bank: "HDFC", roundoff: "Round Off", debtors: "Debtors" };
-const sales = [{ number: "0412", date: "2026-11-09", customer: "Neha & Co", status: "issued", subtotalPaise: 380000, cgstPaise: 34200, sgstPaise: 34200, totalPaise: 448400 }, { number: "0411", date: "2026-11-09", customer: "Old", status: "cancelled", subtotalPaise: 100, cgstPaise: 0, sgstPaise: 0, totalPaise: 100 }];
-
 describe("CA export files", () => {
   it("offers PDF, Excel, CSV, JSON, Tally XML and GSTR-1 JSON", () => {
     expect(FORMATS.map((f) => f.key)).toEqual(["PDF", "Excel", "CSV", "JSON", "Tally XML", "GSTR-1 JSON"]);
@@ -26,14 +24,38 @@ describe("CA export files", () => {
     expect(h).toContain("<table>");
     expect(h).toContain("&lt;b&gt;");
   });
-  it("Tally XML: a sales voucher balances, cancelled bills are left out, names come from the setup", () => {
-    const x = toTallyXml({ sales, receipts: [{ date: "2026-11-09", billNumber: 412, customer: "Neha & Co", method: "upi", amountPaise: 448400 }], credit: [] }, names);
-    expect(x.match(/<VOUCHER /g)).toHaveLength(2);
-    expect(x).toContain("<PARTYLEDGERNAME>Neha &amp; Co</PARTYLEDGERNAME>");
-    expect(x).toContain("<LEDGERNAME>Sales A</LEDGERNAME>");
-    expect(x).toContain("<LEDGERNAME>HDFC</LEDGERNAME>"); // UPI goes to the bank ledger
-    expect(x).toContain("<AMOUNT>-4484.00</AMOUNT>"); // customer debit = total
+  const bill: ExportBill = { number: 412, invoiceNo: "SM/0412", date: "2026-11-09", customer: "Neha & Co", gstin: "", supplyType: "B2C", pos: "06", status: "issued", totalPaise: 448400, paidPaise: 448400, balancePaise: 0, paidBy: "upi", rates: [{ rate: 18, taxablePaise: 380000, cgstPaise: 34200, sgstPaise: 34200, igstPaise: 0, taxPaise: 68400 }] };
+  const inter: ExportBill = { ...bill, number: 413, invoiceNo: "SM/0413", customer: "Acme", gstin: "07ABCDE1234F1Z5", supplyType: "B2B", pos: "07", totalPaise: 22900, rates: [{ rate: 5, taxablePaise: 10000, cgstPaise: 0, sgstPaise: 0, igstPaise: 500, taxPaise: 500 }, { rate: 18, taxablePaise: 10508, cgstPaise: 0, sgstPaise: 0, igstPaise: 1892, taxPaise: 1892 }] };
+  const note: ExportNote = { no: "CN/26-27/0001", date: "2026-11-10", invoiceNo: "SM/0413", customer: "Acme", gstin: "07ABCDE1234F1Z5", pos: "07", totalPaise: 11800, rates: [{ rate: 18, taxablePaise: 10000, cgstPaise: 0, sgstPaise: 0, igstPaise: 1800, taxPaise: 1800 }] };
+  const sum = (v: string) => [...v.matchAll(/<AMOUNT>(-?[\d.]+)<\/AMOUNT>/g)].reduce((t, m) => t + Math.round(Number(m[1]) * 100), 0);
+  const vouchers = (x: string) => x.match(/<VOUCHER .*?<\/VOUCHER>/g)!;
+
+  it("Tally XML: every voucher balances, ledger masters, IGST per rate, cancelled left out", () => {
+    const x = toTallyXml({ sales: [bill, inter, { ...bill, status: "cancelled" }], receipts: [{ date: "2026-11-09", billNumber: "SM/0412", customer: "Neha & Co", method: "upi", amountPaise: 448400 }], credit: [note] }, names);
+    expect(vouchers(x)).toHaveLength(4);
+    for (const v of vouchers(x)) expect(sum(v)).toBe(0);
+    for (const l of ["Sales A", "CGST 9", "SGST 9", "IGST 18", "IGST 5%", "HDFC", "Neha &amp; Co", "Acme"]) expect(x).toContain(`<LEDGER NAME="${l}" ACTION="Create">`);
+    expect(x).toContain("<PARENT>Duties &amp; Taxes</PARENT>");
+    const cn = vouchers(x).find((v) => v.includes("Credit Note"))!;
+    expect(cn).toContain("<LEDGERNAME>IGST 18</LEDGERNAME>");
+    expect(cn).not.toContain("CGST");
+    expect(x).toContain("<AMOUNT>-4484.00</AMOUNT>");
     expect(x).toContain("<DATE>20261109</DATE>");
     expect(xmlEsc('a"b')).toBe("a&quot;b");
+  });
+  it("Tally XML: a refund is a Payment voucher, never a double minus", () => {
+    const x = toTallyXml({ sales: [], receipts: [{ date: "2026-11-09", billNumber: "SM/0412", customer: "A", method: "cash", amountPaise: -59000 }], credit: [] }, names);
+    expect(x).not.toContain("--");
+    expect(x).toContain('VCHTYPE="Payment"');
+    const v = vouchers(x)[0]!;
+    expect(v).toMatch(/<LEDGERNAME>A<\/LEDGERNAME><ISDEEMEDPOSITIVE>Yes<\/ISDEEMEDPOSITIVE><AMOUNT>-590.00/);
+    expect(v).toMatch(/<LEDGERNAME>Cash<\/LEDGERNAME><ISDEEMEDPOSITIVE>No<\/ISDEEMEDPOSITIVE><AMOUNT>590.00/);
+  });
+  it("sales register: one row per rate, buyer and place of supply, rupees", () => {
+    const rows = inRupees([{ name: "Sales register", rows: salesRows([inter]) }])[0]!.rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ invoiceNo: "SM/0413", date: "2026-11-09", buyer: "Acme", buyerGstin: "07ABCDE1234F1Z5", type: "B2B", placeOfSupply: "07", rate: 5, taxable: 100, igst: 5, cgst: 0, invoiceValue: 229 });
+    expect(rows[1]).toMatchObject({ rate: 18, taxable: 105.08, igst: 18.92, invoiceValue: "" });
+    expect(Object.keys(rows[0]!).join()).not.toContain("Paise");
   });
 });

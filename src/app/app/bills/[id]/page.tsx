@@ -12,7 +12,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, LField, NoAccess, Page, TitleBlock, btnClass, type Tone } from "@/components/work";
 import { fmtDate, fmtTime } from "@/lib/dates";
 import { formatPlate } from "@/lib/plate";
-import { amountInWords, billNo, shownPhone } from "@/lib/moneyUi";
+import { amountInWords, billNo, docTitle, shownPhone } from "@/lib/moneyUi";
 
 const STATES: Record<string, string> = { "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "19": "West Bengal", "23": "Madhya Pradesh", "24": "Gujarat", "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana" };
 const COLS = "grid-cols-[minmax(0,2.4fr)_70px_44px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)]";
@@ -39,10 +39,10 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const b = q.data;
   if (!b) return <ErrorNote error={q.error ?? new Error("Not found")} />;
   const g = me?.garage;
-  const title = !g?.gstType || g.gstType === "regular" ? "Tax invoice" : "Bill of supply";
+  const title = docTitle(b.gstType ?? g?.gstType ?? "regular");
   const bal = b.balancePaise; const open = b.status === "issued"; const paid = open && bal <= 0;
   const st: [string, Tone] = !open ? ["Cancelled", "received"] : paid ? ["Paid", "done"] : b.paidPaise > 0 ? ["Part paid", "estimate"] : ["Unpaid", "estimate"];
-  const no = billNo(b.number, b.issuedAt);
+  const no = billNo(b.number, b.issuedAt, b.invoiceNo);
   const v = b.job?.vehicle as { plate?: string; make?: string | null; model?: string | null; fuel?: string | null; odometerKm?: number | null } | undefined;
   const car = [v?.make, v?.model].filter(Boolean).join(" ");
   const lastPay = [...(b.payments ?? [])].reverse().find((p) => p.status === "confirmed") as (typeof b.payments extends (infer P)[] | undefined ? P : never) & { confirmedByName?: string | null } | undefined;

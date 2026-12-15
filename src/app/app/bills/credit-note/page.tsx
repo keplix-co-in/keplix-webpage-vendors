@@ -37,15 +37,15 @@ function CreditNote() {
       {made && (
         <div role="status" className="flex flex-col gap-2 rounded-xl bg-[#d8f3e1] px-4 py-3 text-[#135c32]">
           <b>{made.status === "created" ? "Created" : "Sent to the owner to approve"} · {made.no}</b>
-          <span className="text-sm">Against invoice {b ? billNo(b.number, b.issuedAt) : ""} · {formatPaise(made.totalPaise)} {made.mode === "udhaar" ? "taken off what they owe" : `refunded by ${made.mode.toUpperCase()}`} to {made.customerName}{b ? ` · bill now ${formatPaise(b.totalPaise - (made.status === "created" ? made.totalPaise : 0))}` : ""}</span>
-          <span className="flex gap-3 text-sm font-semibold"><button type="button" className="font-semibold underline" onClick={() => window.print()}>Print credit note</button>{b?.customer?.phone && <a href={waLink(b.customer.phone, `Credit note ${made.no} for ${formatPaise(made.totalPaise)} against invoice ${billNo(b.number, b.issuedAt)}.`)} target="_blank" rel="noreferrer">Send on WhatsApp</a>}</span>
+          <span className="text-sm">Against invoice {b ? billNo(b.number, b.issuedAt, b.invoiceNo) : ""} · {formatPaise(made.totalPaise)} {made.mode === "udhaar" ? "taken off what they owe" : `refunded by ${made.mode.toUpperCase()}`} to {made.customerName}{b ? ` · bill now ${formatPaise(b.totalPaise - (made.status === "created" ? made.totalPaise : 0))}` : ""}</span>
+          <span className="flex gap-3 text-sm font-semibold"><button type="button" className="font-semibold underline" onClick={() => window.print()}>Print credit note</button>{b?.customer?.phone && <a href={waLink(b.customer.phone, `Credit note ${made.no} for ${formatPaise(made.totalPaise)} against invoice ${billNo(b.number, b.issuedAt, b.invoiceNo)}.`)} target="_blank" rel="noreferrer">Send on WhatsApp</a>}</span>
         </div>
       )}
       {(bills.isLoading || bq.isLoading) && <Loading />}<ErrorNote error={bq.error ?? make.error} />
       <div className={FORM_COLS}>
         <div className={FORM_MAIN}>
           <FormSection title="1. Which bill?">
-            <div className="flex flex-col gap-1.5"><label htmlFor="cn-bill" className={FIELD_LABEL}>Invoice number</label><select id="cn-bill" value={billId} onChange={(e) => { setPicked(e.target.value); setCredit({}); setMade(null); }} className={FIELD_INPUT}>{(bills.data ?? []).filter((x) => x.status === "issued").map((x) => <option key={x.id} value={x.id}>{billNo(x.number, x.issuedAt)} · {x.customer?.name}</option>)}</select>
+            <div className="flex flex-col gap-1.5"><label htmlFor="cn-bill" className={FIELD_LABEL}>Invoice number</label><select id="cn-bill" value={billId} onChange={(e) => { setPicked(e.target.value); setCredit({}); setMade(null); }} className={FIELD_INPUT}>{(bills.data ?? []).filter((x) => x.status === "issued").map((x) => <option key={x.id} value={x.id}>{billNo(x.number, x.issuedAt, x.invoiceNo)} · {x.customer?.name}</option>)}</select>
               {b && <span className={HINT}>{b.customer?.name} · {[b.job?.vehicle?.make, b.job?.vehicle?.model].filter(Boolean).join(" ")} · {formatPaise(b.totalPaise)}{b.payments?.[0] ? ` · paid by ${b.payments[0].method.toUpperCase()} on ${fmtDay((b.payments[0].createdAt ?? "").slice(0, 10))}` : ""}.</span>}</div>
             <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Why?</span>{REASONS.map(([v, l]) => <label key={v} className="flex items-center gap-2 text-[15px]"><input type="radio" name="cn-reason" checked={reason === v} onChange={() => setReason(v)} className="size-4" />{l}</label>)}<span className={HINT}>Shown on the credit note and in the audit log.</span></div>
           </FormSection>
@@ -67,7 +67,7 @@ function CreditNote() {
         </div>
         <aside className={FORM_ASIDE}>
           <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">GST reversal</h2>
-            {([["Credited value", taxable], [`CGST ${lines[0]?.gstRate ?? 9}% reversed`, cg], [`SGST ${lines[0]?.gstRate ?? 9}% reversed`, tax - cg]] as const).map(([k, v]) => <div key={k} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{formatPaise(v)}</span></div>)}
+            {([["Credited value", taxable], ...(b?.interstate ? [["IGST reversed", tax] as const] : [["CGST reversed", cg] as const, ["SGST reversed", tax - cg] as const])] as (readonly [string, number])[]).map(([k, v]) => <div key={k} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{formatPaise(v)}</span></div>)}
             <div className="flex justify-between border-t border-line pt-2.5 text-lg font-bold"><span>Total credit</span><span className="tabular-nums">{formatPaise(total)}</span></div>
             <div className="flex justify-between text-sm text-ink-2"><span>Invoice before</span><span className="tabular-nums">{formatPaise(b?.totalPaise ?? 0)}</span></div>
             <div className="flex justify-between text-sm text-ink-2"><span>Invoice after credit</span><span className="tabular-nums">{formatPaise((b?.totalPaise ?? 0) - total)}</span></div>
