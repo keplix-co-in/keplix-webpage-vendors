@@ -43,7 +43,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const assign = useMutation({ mutationFn: (m: string) => steps.setMechanic(id, m), onSuccess: () => { setChanging(false); refresh(); } });
   const [changing, setChanging] = useState(false);
   const [disc, setDisc] = useState<string | null>(null);
-  const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: () => { setDisc(null); refresh(); void qc.invalidateQueries({ queryKey: ["estimate", id] }); } });
+  const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: async () => { refresh(); await qc.invalidateQueries({ queryKey: ["estimate", id] }); setDisc(null); } });
   const yesOnCall = useMutation({ mutationFn: (ids: string[]) => steps.approveByCall(id, ids), onSuccess: refresh });
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
   const [line, setLine] = useState({ kind: "part" as "labour" | "part", name: "", qty: "1", price: "", labour: "", gst: "18", partId: "" });
@@ -120,12 +120,15 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
 
   // one discount box, right under whichever table has the lines
   const discountBox = !locked && can("jobs.prices") && (
-    <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
-      <label htmlFor="disc" className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Discount (₹)</span>
-        <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-40`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
-      </label>
+    <form className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); const p = rupeesToPaise((disc ?? "").trim() || "0"); if (p !== null) discount.mutate(p); }}>
+      <div className="flex flex-col items-start gap-2">
+        <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
+        <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-40`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} />
+        <Btn type="submit" kind="secondary" disabled={discount.isPending || disc === null || rupeesToPaise(disc.trim() || "0") === null}>{discount.isPending ? "Applying…" : "Apply discount"}</Btn>
+        {discount.error && <ErrorNote error={discount.error} />}
+      </div>
       <span className="text-[15px]">After discount <b className="text-[19px] tabular-nums">{formatPaise(Math.max(0, estimatePaise - discountPaise))}</b><span className="text-xs text-muted"> before GST</span></span>
-    </div>
+    </form>
   );
 
   return (
