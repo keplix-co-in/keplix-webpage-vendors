@@ -118,6 +118,16 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
     : !billable.length ? "Get the customer's yes."
     : `${doneCount} of ${tasks.length} tasks done${waiting.length ? ` · ${waiting.length} waiting for the customer` : ""}`;
 
+  // one discount box, right under whichever table has the lines
+  const discountBox = !locked && can("jobs.prices") && (
+    <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
+      <label htmlFor="disc" className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Discount (₹)</span>
+        <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-40`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
+      </label>
+      <span className="text-[15px]">After discount <b className="text-[19px] tabular-nums">{formatPaise(Math.max(0, estimatePaise - discountPaise))}</b><span className="text-xs text-muted"> before GST</span></span>
+    </div>
+  );
+
   return (
     <Page>
       <StepHeader job={j} active="work" chip={<Chip status={j.status} />} actions={!can("jobs.edit") && <Chip tone="received">View only</Chip>}
@@ -209,14 +219,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                   <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
                 </form>
               )}
-              {can("jobs.prices") && (
-                <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
-                  <label htmlFor="disc" className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Discount (₹)</span>
-                    <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-40`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
-                  </label>
-                  {!started && <span className="text-[15px]">After discount <b className="text-[19px] tabular-nums">{formatPaise(Math.max(0, estimatePaise - discountPaise))}</b></span>}
-                </div>
-              )}
+              {!mainLines.length && discountBox}
             </section>
           )}
           {showMoney && !isMech && (
@@ -240,6 +243,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 ); })}
                 {mainLines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">Nothing approved yet.</div>}
               </TableShell>
+              {mainLines.length > 0 && discountBox}
               <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
                 <div className="flex flex-col gap-2">
                   <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
