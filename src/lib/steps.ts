@@ -29,6 +29,7 @@ export const steps = {
   setDiscount: (id: string, discountPaise: number) => send("PATCH", `/jobs/${id}/estimate`, { discountPaise }),
   handover: (id: string) => get(`/jobs/${id}/handover`),
   saveHandover: (id: string, b: J) => send("PUT", `/jobs/${id}/handover`, b),
+  gatePass: (id: string) => send("POST", `/jobs/${id}/gatepass`),
   /** 409 until paid + udhaar = total. */
   closeJob: (id: string) => send("POST", `/jobs/${id}/close`),
   quick: (b: J) => send("POST", `/jobs/quick`, b),
