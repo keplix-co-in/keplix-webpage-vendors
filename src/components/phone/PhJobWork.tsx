@@ -51,7 +51,7 @@ export function PhJobWork({ id }: { id: string }) {
           <button type="button" aria-pressed={!!l.done} disabled={tick.isPending || locked} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
             <span aria-hidden className="grid size-7 flex-none place-items-center rounded-lg border-2 text-white" style={{ borderColor: l.done ? "#135c32" : "#5f594f", background: l.done ? "#135c32" : "#fff" }}>{l.done ? <Ico d={ICON.check} s={16} /> : null}</span>
             <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}</span></button>
-          {l.partId && <PartTaken jobId={id} line={l} locked={locked} />}
+          {l.partId && <PartTaken jobId={id} line={l} mechanic={j.assignedTo?.name} locked={locked} />}
           </div>))}
         {tasks.length === 0 && <span className="text-sm text-ink-2">No approved work lines yet.</span>}
       </section>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/lib/query";
+import { SelectNumbers } from "@/components/SelectNumbers";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
@@ -21,7 +22,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${bricolage.variable} ${geist.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen antialiased"><Providers>{children}</Providers></body>
+      <body className="min-h-screen antialiased"><SelectNumbers /><Providers>{children}</Providers></body>
     </html>
   );
 }

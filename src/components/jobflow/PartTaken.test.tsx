@@ -11,14 +11,14 @@ const show = (extra: object) => render(<QueryClientProvider client={new QueryCli
 describe("PartTaken", () => {
   it("takes the part with one press, with no picker", async () => {
     show({});
-    fireEvent.click(screen.getByRole("button", { name: "Part taken" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take from stock" }));
     await waitFor(() => expect(api.takePart).toHaveBeenCalledWith("j1", "l1"));
     expect(screen.queryByRole("combobox")).toBeNull();
   });
   it("shows who took it and can return it", async () => {
     show({ takenAt: "2026-12-16T05:00:00Z", takenBy: "Vikas" });
-    expect(screen.getByText("Taken by Vikas")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Returned" }));
+    expect(screen.getByText("Given to Vikas from stock")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Put back" }));
     await waitFor(() => expect(api.returnPart).toHaveBeenCalledWith("j1", "l1"));
   });
 });
