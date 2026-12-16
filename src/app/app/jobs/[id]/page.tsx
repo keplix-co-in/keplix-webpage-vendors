@@ -9,7 +9,8 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass, carName } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
-import { StepHeader, JobColumns, RailCard, PhotoPick, Ico, ICON } from "@/components/steps";
+import { StepHeader, JobColumns, RailCard, Ico, ICON } from "@/components/steps";
+import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, type Approval } from "@/lib/jobflow";
@@ -258,8 +259,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? "Job photo"} className="h-28 w-[148px] rounded-xl border border-line bg-[#f2efe8] object-cover" />
               ))}
-              {can("jobs.edit") && <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-28 w-[148px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-sm font-semibold text-[#3b362f]"><Ico d={ICON.plus} s={22} />Add photo</PhotoPick>}
+              
             </div>
+            {can("jobs.edit") && <JobPhotos saved={(photos.data?.photos ?? []).length} onSave={(d) => addPhoto.mutateAsync(d)} />}
             {j.notes && <div className="flex items-start gap-3 rounded-xl bg-[#f2efe8] px-3.5 py-2.5"><Ico d={ICON.mic} s={20} /><span className="flex flex-col"><span className="text-[15px] font-semibold">Voice note</span><span className="text-[13px] text-ink-2">“{j.notes}”</span></span></div>}
           </Section>
           <details className="rounded-2xl border border-line bg-white p-5">

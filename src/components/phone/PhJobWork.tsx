@@ -6,7 +6,8 @@ import { api } from "@/lib/api";
 import { isBillable, approvalOf } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { Plate, carName, jobNo } from "@/components/work";
-import { Ico, ICON, PhotoPick } from "@/components/steps";
+import { Ico, ICON } from "@/components/steps";
+import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PH_CHIP, PhChip, PhDenied } from "./index";
 import { ErrorNote } from "@/components/ui";
 
@@ -55,8 +56,9 @@ export function PhJobWork({ id }: { id: string }) {
           {pics.map((p) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={p.id} src={p.dataUrl} alt={p.label ?? "Job photo"} className="h-24 w-[104px] rounded-xl border border-line object-cover" />))}
-          <PhotoPick label="Add photo" onData={(d) => addPhoto.mutate(d)} className="flex h-24 w-[104px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-[#b8b1a3] bg-white text-[13px] font-semibold"><Ico d={ICON.plus} s={20} />Add photo</PhotoPick>
-        </div></section>
+          
+        </div>
+            <JobPhotos saved={(photos.data?.photos ?? []).length} onSave={(d) => addPhoto.mutateAsync(d)} /></section>
       {sheet && (
         <section role="dialog" aria-label="Ask for a part" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-lg"><span className="text-base font-[650]">Ask for a part</span>
           <div className="flex flex-col gap-1.5"><label htmlFor="ph-part" className="text-[13px] font-semibold text-ink-2">Which part?</label><input id="ph-part" value={part} onChange={(e) => setPart(e.target.value)} placeholder="Brake fluid DOT 4, 1 litre" className="h-12 rounded-xl border border-[#d4cec2] bg-white px-3 text-[15px]" /></div>
