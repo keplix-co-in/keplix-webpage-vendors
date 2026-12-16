@@ -126,7 +126,7 @@ export interface TodaySummary {
 }
 export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
 export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
-export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; estHours?: number | null; done: boolean }
+export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; done: boolean }
 export interface WorkloadResult {
   date: string; dayHours: number;
   mechanics: { id: string; name: string; bookedHours: number; doneHours: number; openHours: number; freeHours: number; jobs: WorkJob[] }[];

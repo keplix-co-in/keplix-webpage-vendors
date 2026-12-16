@@ -91,6 +91,11 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const tot = billTotals(lines, discountPaise, regular);
   const counts = (["whatsapp", "call", "pending", "declined"] as Approval[]).map((a) => lines.filter((l) => approvalOf(l) === a).length);
   const waiting = lines.filter((l) => approvalOf(l) === "pending");
+  // a part and its own labour line show as one row
+  const labourOf = new Map(waiting.filter((l) => l.kind === "part").flatMap((p) => { const lab = waiting.find((x) => x.kind === "labour" && x.name === `Labour: ${p.name}`); return lab ? [[p.id, lab] as const] : []; }));
+  const merged = new Set([...labourOf.values()].map((l) => l.id));
+  const estRows = waiting.filter((l) => !merged.has(l.id)).map((l) => ({ l, lab: labourOf.get(l.id) }));
+  const estGrid = "grid-cols-[minmax(0,2fr)_70px_50px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.4fr)]";
   const wa = callablePhone(j.customer?.phone);
 
@@ -173,18 +178,23 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             <section aria-labelledby="est-h" className={`${started ? "order-last " : ""}flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5`}>
               <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{started ? "Extra work" : "Estimate"}</h2><span className="text-[13px] text-muted">{started ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job or part and its price, then get the customer’s yes. Only approved lines are billed."}</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(started ? waitingPaise : estimatePaise)}</b><span className="text-xs text-muted">{started ? "Waiting for the customer" : "Estimate total"}, before GST and discount</span></div></div>
               {waiting.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                  {waiting.map((l) => (
-                    <li key={l.id} className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px]">
-                      <span className="font-semibold">{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
-                      <span className="flex items-center gap-3"><span className="text-xs font-[650] text-[#7a4b05]">Waiting for customer</span><b className="tabular-nums">{formatPaise(l.totalPaise)}</b>{!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}</span>
-                    </li>
+                <TableShell label="Waiting for the customer" minW={640}>
+                  <div role="row" className={`${TABLE_HEAD} ${estGrid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader" className="text-right">Labour</span><span role="columnheader">Customer</span></div>
+                  {estRows.map(({ l, lab }) => (
+                    <div role="row" key={l.id} className={`${TABLE_ROW} ${estGrid} text-[15px]`}>
+                      <span role="cell" className="min-w-0 font-semibold">{l.name}</span>
+                      <span role="cell" className="text-sm capitalize">{l.kind}</span>
+                      <span role="cell" className="tabular-nums">{l.qty}</span>
+                      <span role="cell" className="text-right font-semibold tabular-nums">{l.kind === "labour" ? "—" : formatPaise(l.totalPaise)}</span>
+                      <span role="cell" className="text-right font-semibold tabular-nums">{l.kind === "labour" ? formatPaise(l.totalPaise) : lab ? formatPaise(lab.totalPaise) : "—"}</span>
+                      <span role="cell" className="flex flex-wrap items-center gap-2"><Chip tone="estimate">Waiting</Chip>{!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) { del.mutate(l.id); if (lab) del.mutate(lab.id); } }}>×</button>}</span>
+                    </div>
                   ))}
-                </ul>
+                </TableShell>
               )}
                   <div className="flex flex-wrap gap-2">
                     {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />{started ? "Send new lines for approval" : "Send estimate on WhatsApp"}</a>}
-                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => yesOnCall.mutate(priced.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
+                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => { if (window.confirm(`Did ${j.customer?.name ?? "the customer"} say yes to ${priced.length} line${priced.length === 1 ? "" : "s"} on the phone?`)) yesOnCall.mutate(priced.map((l) => l.id)); }}><Ico d={ICON.check} />Customer said yes on call</Btn>}
                   </div>
               {waiting.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">A line at ₹0 cannot be approved on call. Remove it and add it again with a price.</span>}
               {can("jobs.prices") && (
