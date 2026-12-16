@@ -77,3 +77,14 @@ export function startJob(a: { id: string; serviceNote?: string | null; customerI
   if (vehicleId) p.set("vehicleId", vehicleId);
   return `/app/jobs/new?${p.toString()}`;
 }
+
+/** A part and the "Labour: <part name>" line added with it make one row. Each labour line is used once. */
+export function pairLabour<T extends { id: string; kind: string; name: string }>(lines: T[]): { l: T; lab?: T }[] {
+  const used = new Set<string>();
+  const labOf = new Map<string, T>();
+  for (const p of lines.filter((x) => x.kind === "part")) {
+    const lab = lines.find((x) => x.kind === "labour" && !used.has(x.id) && x.name === `Labour: ${p.name}`);
+    if (lab) { used.add(lab.id); labOf.set(p.id, lab); }
+  }
+  return lines.filter((x) => !used.has(x.id)).map((l) => ({ l, lab: labOf.get(l.id) }));
+}

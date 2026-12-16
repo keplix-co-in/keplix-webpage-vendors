@@ -14,7 +14,7 @@ import { TimeNeeded } from "@/components/jobflow/TimeNeeded";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
-import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, type Approval } from "@/lib/jobflow";
+import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, pairLabour, type Approval } from "@/lib/jobflow";
 import { WorkDoneActions } from "@/components/jobflow/Actions";
 import { callablePhone } from "@/lib/phone";
 import { RefundAdvance } from "@/components/finance/RefundAdvance";
@@ -46,7 +46,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: () => { setDisc(null); refresh(); void qc.invalidateQueries({ queryKey: ["estimate", id] }); } });
   const yesOnCall = useMutation({ mutationFn: (ids: string[]) => steps.approveByCall(id, ids), onSuccess: refresh });
   const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
-  const [line, setLine] = useState({ kind: "labour" as "labour" | "part", name: "", qty: "1", price: "", labour: "", gst: "18", partId: "" });
+  const [line, setLine] = useState({ kind: "part" as "labour" | "part", name: "", qty: "1", price: "", labour: "", gst: "18", partId: "" });
   const add = useMutation({
     mutationFn: async () => {
       const unitPaise = line.price.trim() ? rupeesToPaise(line.price) : null;
@@ -91,10 +91,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const tot = billTotals(lines, discountPaise, regular);
   const counts = (["whatsapp", "call", "pending", "declined"] as Approval[]).map((a) => lines.filter((l) => approvalOf(l) === a).length);
   const waiting = lines.filter((l) => approvalOf(l) === "pending");
-  // a part and its own labour line show as one row
-  const labourOf = new Map(waiting.filter((l) => l.kind === "part").flatMap((p) => { const lab = waiting.find((x) => x.kind === "labour" && x.name === `Labour: ${p.name}`); return lab ? [[p.id, lab] as const] : []; }));
-  const merged = new Set([...labourOf.values()].map((l) => l.id));
-  const estRows = waiting.filter((l) => !merged.has(l.id)).map((l) => ({ l, lab: labourOf.get(l.id) }));
+  // a part and its labour are one row on screen (two lines underneath, so bill and GST stay correct)
+  const estRows = pairLabour(waiting);
   const estGrid = "grid-cols-[minmax(0,2fr)_70px_50px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]";
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_minmax(0,1.4fr)]";
   const wa = callablePhone(j.customer?.phone);
@@ -110,14 +108,15 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
   // a ₹0 line has no price for the customer to say yes to
   const priced = waiting.filter((l) => (l.totalPaise ?? 0) > 0);
-  const doneCount = billable.filter((l) => l.done).length;
+  const tasks = pairLabour(billable);
+  const doneCount = tasks.filter((t) => t.l.done).length;
   const nextText = j.status === "cancelled" ? "This job was cancelled."
     : j.status === "delivered" ? "The car has been delivered."
     : j.bill ? "Bill made. Hand the car over."
     : j.status === "ready" ? "Work is done. Make the bill."
     : !lines.length ? "Add the work and prices."
     : !billable.length ? "Get the customer's yes."
-    : `${doneCount} of ${billable.length} tasks done${waiting.length ? ` · ${waiting.length} waiting for the customer` : ""}`;
+    : `${doneCount} of ${tasks.length} tasks done${waiting.length ? ` · ${waiting.length} waiting for the customer` : ""}`;
 
   return (
     <Page>
@@ -179,7 +178,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{started ? "Extra work" : "Estimate"}</h2><span className="text-[13px] text-muted">{started ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job or part and its price, then get the customer’s yes. Only approved lines are billed."}</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(started ? waitingPaise : estimatePaise)}</b><span className="text-xs text-muted">{started ? "Waiting for the customer" : "Estimate total"}, before GST and discount</span></div></div>
               {waiting.length > 0 && (
                 <TableShell label="Waiting for the customer" minW={640}>
-                  <div role="row" className={`${TABLE_HEAD} ${estGrid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader" className="text-right">Labour</span><span role="columnheader">Customer</span></div>
+                  <div role="row" className={`${TABLE_HEAD} ${estGrid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader" className="text-right">Labour cost</span><span role="columnheader">Customer</span></div>
                   {estRows.map(({ l, lab }) => (
                     <div role="row" key={l.id} className={`${TABLE_ROW} ${estGrid} text-[15px]`}>
                       <span role="cell" className="min-w-0 font-semibold">{l.name}</span>
@@ -205,41 +204,43 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Type</span><select aria-label="Kind" className={FIELD_INPUT} value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value as "labour" | "part", partId: e.target.value === "part" ? line.partId : "" })}><option value="part">Part</option><option value="labour">Labour</option></select></label>
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Qty</span><input aria-label="Quantity" type="number" step="any" min="0" value={line.qty} onChange={(e) => setLine({ ...line, qty: e.target.value })} className={FIELD_INPUT} /></label>
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Price (₹)</span><input aria-label="Price in rupees" required inputMode="decimal" placeholder="0" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} /></label>
-                    {line.kind === "part" && <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Labour (₹), optional</span><input aria-label="Labour charge in rupees" inputMode="decimal" placeholder="0" value={line.labour} onChange={(e) => setLine({ ...line, labour: e.target.value })} className={FIELD_INPUT} /></label>}
+                    {line.kind === "part" && <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Labour cost (₹)</span><input aria-label="Labour charge in rupees" inputMode="decimal" placeholder="0" value={line.labour} onChange={(e) => setLine({ ...line, labour: e.target.value })} className={FIELD_INPUT} /></label>}
                   </div>
                   <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
                 </form>
+              )}
+              {can("jobs.prices") && (
+                <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
+                  <label htmlFor="disc" className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">Discount (₹)</span>
+                    <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-40`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
+                  </label>
+                  {!started && <span className="text-[15px]">After discount <b className="text-[19px] tabular-nums">{formatPaise(Math.max(0, estimatePaise - discountPaise))}</b></span>}
+                </div>
               )}
             </section>
           )}
           {showMoney && !isMech && (
             <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
               <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
-              <TableShell label="Estimate lines" minW={560}>
-                <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
-                {mainLines.map((l) => { const ap = approvalOf(l); return (
-                  <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
-                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
+              <TableShell label="Estimate lines" minW={640}>
+                <div role="row" className={`${TABLE_HEAD} ${estGrid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader" className="text-right">Labour cost</span><span role="columnheader">Customer</span></div>
+                {pairLabour(mainLines).map(({ l, lab }) => { const ap = approvalOf(l); return (
+                  <div role="row" key={l.id} className={`${TABLE_ROW} ${estGrid} text-[15px]`}>
+                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
                     <span role="cell" className="tabular-nums">{l.qty}</span>
-                    <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
+                    <span role="cell" className="text-right font-semibold tabular-nums">{l.kind === "labour" ? "—" : formatPaise(l.totalPaise)}</span>
+                    <span role="cell" className="text-right font-semibold tabular-nums">{l.kind === "labour" ? formatPaise(l.totalPaise) : lab ? formatPaise(lab.totalPaise) : "—"}</span>
                     <span role="cell" className="flex flex-wrap items-center gap-2">
                       <Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>
                       {ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}
-                      {!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
+                      {!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) { del.mutate(l.id); if (lab) del.mutate(lab.id); } }}>×</button>}
                     </span>
                   </div>
                 ); })}
                 {mainLines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">Nothing approved yet.</div>}
               </TableShell>
               <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
-                {!locked && can("jobs.prices") && (
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
-                    <input id="disc" inputMode="decimal" className={FIELD_INPUT} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
-                    <span className="text-[13px] text-muted">Taken off before tax. It shows on the bill.</span>
-                  </div>
-                )}
                 <div className="flex flex-col gap-2">
                   <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
                   <span className="text-[15px]">{counts[0]} approved on WhatsApp · {counts[1]} approved on call · {counts[2]} waiting · {counts[3]} declined.</span>
@@ -251,11 +252,11 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           {(isMech || (!showMoney && can("jobs.edit"))) && (
             <Section id="work-h" title="Work to do" aside={<span className="font-normal text-ink-2">Tick each line as you finish it</span>}>
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {lines.map((l) => approvalOf(l) === "declined" ? (
+                {pairLabour(lines).map(({ l, lab }) => approvalOf(l) === "declined" ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fde0dc] px-3.5 text-[15px] font-semibold text-[#9b1c1c]"><Ico d={ICON.x} s={20} />{l.name}: customer said no. Do not change.</li>
                 ) : isBillable(approvalOf(l)) ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-line px-3.5">
-                    <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending || locked} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />
+                    <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending || locked} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />
                     <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
                   </li>
                 ) : (
