@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const MAIN = "https://keplix.co.in"; // main KEPLIX website (keplix-website SITE_URL)
 
@@ -14,4 +15,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, { org: "keplix", project: "keplix-web", silent: !process.env.CI, telemetry: false });
