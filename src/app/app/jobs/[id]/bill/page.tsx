@@ -13,7 +13,7 @@ import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
 import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
 
-const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
+const ZERO: SplitText = { cash: "", upi: "", card: "", udhaar: "" };
 
 /** Step 3 of 4 (canvas JobBill): the lines the customer approved, the payment split, then Generate bill and Go to handover. */
 export default function JobBillPage({ params }: { params: Promise<{ id: string }> }) {

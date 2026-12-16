@@ -11,7 +11,7 @@ import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 import { billNo } from "@/lib/moneyUi";
 
-const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
+const ZERO: SplitText = { cash: "", upi: "", card: "", udhaar: "" };
 
 /**
  * Finance board "Bill detail": Record payment is a side panel on the bill (cash, UPI, card, udhaar; part payment is fine).

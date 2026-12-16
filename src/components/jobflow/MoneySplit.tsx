@@ -13,7 +13,7 @@ export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, up
   const over = settled(s) > total;
   const field = (k: keyof Split, label: string, hint: string) => (
     <div className="flex flex-col gap-1.5"><label htmlFor={`pay-${k}`} className={FIELD_LABEL}>{label}</label>
-      <input id={`pay-${k}`} inputMode="decimal" disabled={disabled} className={`${FIELD_INPUT} text-right tabular-nums`} value={text[k]} onChange={(e) => onChange({ ...text, [k]: e.target.value })} /><span className={HINT}>{hint}</span></div>
+      <input id={`pay-${k}`} inputMode="decimal" placeholder="0" disabled={disabled} className={`${FIELD_INPUT} text-right tabular-nums`} value={text[k]} onChange={(e) => onChange({ ...text, [k]: e.target.value })} /><span className={HINT}>{hint}</span></div>
   );
   return (
     <div className="flex flex-col gap-3.5">

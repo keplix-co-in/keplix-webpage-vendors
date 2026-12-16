@@ -136,7 +136,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="disc">Discount (₹)</label>
         <span className="flex items-center gap-2">
-          <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-28 text-right`} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} />
+          <input id="disc" inputMode="decimal" className={`${FIELD_INPUT} !w-28 text-right`} placeholder="0" value={disc ?? (discountPaise ? String(discountPaise / 100) : "")} onChange={(e) => setDisc(e.target.value)} />
           <Btn type="submit" kind="secondary" disabled={discount.isPending || disc === null || rupeesToPaise(disc.trim() || "0") === null}>{discount.isPending ? "Applying…" : "Apply"}</Btn>
         </span>
       </div>

@@ -19,7 +19,7 @@ import { steps } from "@/lib/steps";
 import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
 
 interface QLine { kind: "labour" | "part"; name: string; qty: number; unitPaise: number; gstRate?: number; partId?: string }
-const ZERO: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "0" };
+const ZERO: SplitText = { cash: "", upi: "", card: "", udhaar: "" };
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 /** Canvas QuickJob: one screen for small work. Find the car, add the work, take the payment, then bill and close in one go. */
