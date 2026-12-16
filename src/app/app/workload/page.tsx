@@ -22,6 +22,8 @@ const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 function JobTile({ k, children }: { k: WorkJob; children?: React.ReactNode }) {
+  const can = useCan();
+  const canSet = can("jobs.view_all") && can("jobs.edit");
   return (
     <li className={`flex flex-col gap-2.5 rounded-xl border border-line p-3 ${k.done ? "bg-[#f3fbf6]" : "bg-white"}`}>
       <Link href={`/app/jobs/${k.id}`} className="flex flex-col gap-2 text-ink no-underline">
@@ -30,8 +32,28 @@ function JobTile({ k, children }: { k: WorkJob; children?: React.ReactNode }) {
         <span className="text-[13px] text-ink-2">{k.complaint}</span>
         <span className="text-xs text-muted">{jobNo(k.number)}{k.hours ? ` · about ${fmt(k.hours)} h` : ""}{WHY[k.status] ? ` · ${WHY[k.status]}` : ""}</span>
       </Link>
+      {canSet && !k.done && <HoursPick k={k} />}
       {children}
     </li>
+  );
+}
+
+/** Set the job's "time needed" right on the card; the bars above are worked out from it again. */
+function HoursPick({ k }: { k: WorkJob }) {
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (h: number | null) => api.updateJob(k.id, { estHours: h }),
+    onSuccess: () => { for (const key of ["workload", "job", "job-checkin"]) void qc.invalidateQueries({ queryKey: [key] }); },
+  });
+  const options = [...new Set([0.5, 1, 2, 3, 4, 6, 9, 18, ...(k.estHours ? [k.estHours] : [])])].sort((a, b) => a - b);
+  return (
+    <label className="flex items-center justify-between gap-2 text-[13px] font-semibold text-ink-2">Time needed
+      <select aria-label={`Time needed for ${jobNo(k.number)}`} value={k.estHours ?? ""} disabled={save.isPending} onChange={(e) => save.mutate(e.target.value ? Number(e.target.value) : null)} className="min-h-11 rounded-xl border border-line-strong bg-white px-3 text-sm text-ink">
+        <option value="">Not set</option>
+        {options.map((h) => <option key={h} value={h}>{h === 9 ? "Full day" : h === 18 ? "2 days" : `${h} h`}</option>)}
+      </select>
+      <ErrorNote error={save.error} />
+    </label>
   );
 }
 

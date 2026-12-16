@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, NoAccess, Page, Section } from "@/components/work";
+import { TimeNeeded } from "@/components/jobflow/TimeNeeded";
 import { StepHeader } from "@/components/steps";
 import { steps, type J } from "@/lib/steps";
 
@@ -53,6 +54,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
         {belongings.length ? <p className="m-0 text-[15px]">{belongings.join(", ")}</p> : none}
         {ci.signedByName && <p className="m-0 text-sm text-muted">Signed by {ci.signedByName}.</p>}
       </Section>
+      <TimeNeeded jobId={id} value={job.estHours} canEdit={can("jobs.edit") && can("jobs.view_all")} />
       {start.error && <ErrorNote error={start.error} />}
       <div className="flex flex-wrap items-center gap-3">
         {canStart

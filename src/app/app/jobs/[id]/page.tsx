@@ -10,6 +10,7 @@ import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Section, TABLE_HEAD, TAB
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
 import { StepHeader, JobColumns, RailCard, Ico, ICON } from "@/components/steps";
+import { TimeNeeded } from "@/components/jobflow/TimeNeeded";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
@@ -167,6 +168,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </Section>
       </>}>
+          <TimeNeeded jobId={id} value={j.estHours} canEdit={!locked && can("jobs.edit") && can("jobs.view_all")} />
           {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
             <section aria-labelledby="est-h" className={`${started ? "order-last " : ""}flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5`}>
               <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{started ? "Extra work" : "Estimate"}</h2><span className="text-[13px] text-muted">{started ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job or part and its price, then get the customer’s yes. Only approved lines are billed."}</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(started ? waitingPaise : estimatePaise)}</b><span className="text-xs text-muted">{started ? "Waiting for the customer" : "Estimate total"}, before GST and discount</span></div></div>

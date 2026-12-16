@@ -54,7 +54,7 @@ export interface JobSummary {
 export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number; rejected?: boolean; done?: boolean; approval?: "pending"|"whatsapp"|"call"|"declined"; approvedBy?: string | null; approvedAt?: string | null; optional?: boolean; partNo?: string | null; extraWorkId?: string | null }
 export interface JobEvent { id: string; type: string; payload?: Record<string, unknown>; actorMembershipId?: string | null; createdAt: string }
 export interface Job extends JobSummary {
-  lines?: JobLine[]; events?: JobEvent[]; odometerKm?: number | null; notes?: string | null;
+  lines?: JobLine[]; events?: JobEvent[]; estHours?: number | null; odometerKm?: number | null; notes?: string | null;
   bill?: { id: string; number: number; status: string } | null;
   /** Bills of this job that were cancelled, and the advance money taken before billing. */
   cancelledBills?: { id: string; number: number; cancelReason?: string | null }[];
@@ -126,7 +126,7 @@ export interface TodaySummary {
 }
 export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
 export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
-export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; done: boolean }
+export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; estHours?: number | null; done: boolean }
 export interface WorkloadResult {
   date: string; dayHours: number;
   mechanics: { id: string; name: string; bookedHours: number; doneHours: number; openHours: number; freeHours: number; jobs: WorkJob[] }[];
@@ -361,7 +361,7 @@ export const api = {
   arriveAppointment: (id: string, b: { vehicleId?: string; allowSeparate?: boolean; existingJobId?: string } = {}) => request<{ job: Job }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }).then((r) => r.job),
   /** Car sold: move it to another customer (owner and manager only). Old jobs stay with the car. */
   moveVehicle: (id: string, b: { customerId: string } | { customer: { name: string; phone: string; type: "person" } }) => request<{ to: { id: string; name: string } }>(`/vehicles/${id}/move`, { method: "POST", body: body(b) }),
-  updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
+  updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string; estHours: number | null }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
   addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number; partId?: string; gstRate?: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),
   updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string; gstRate: number; partId: string | null }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
   deleteLine: (id: string, lineId: string) => request<null>(`/jobs/${id}/lines/${lineId}`, { method: "DELETE" }),
