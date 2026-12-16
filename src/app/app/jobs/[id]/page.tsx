@@ -82,6 +82,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
   // waiting lines sit in the Estimate box until the customer says yes or no
   const mainLines = lines.filter((l) => approvalOf(l) !== "pending");
+  // before work starts the box is the estimate; anything added after that is extra work
+  const started = ["in_progress", "qc", "ready"].includes(j.status);
+  const waitingPaise = waiting.reduce((n, l) => n + (l.totalPaise ?? 0), 0);
   const estimatePaise = lines.filter((l) => approvalOf(l) !== "declined").reduce((n, l) => n + (l.totalPaise ?? 0), 0);
   // the server locks a billed, delivered or cancelled job, so its edit controls are not offered
   const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
@@ -151,8 +154,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           </Section>
       </>}>
           {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
-            <section aria-labelledby="est-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">Estimate</h2><span className="text-[13px] text-muted">Add each job or part and its price, then get the customer&apos;s yes. Only approved lines are billed.</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(estimatePaise)}</b><span className="text-xs text-muted">Estimate total, before GST and discount</span></div></div>
+            <section aria-labelledby="est-h" className={`${started ? "order-last " : ""}flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5`}>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{started ? "Extra work" : "Estimate"}</h2><span className="text-[13px] text-muted">{started ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job or part and its price, then get the customer’s yes. Only approved lines are billed."}</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(started ? waitingPaise : estimatePaise)}</b><span className="text-xs text-muted">{started ? "Waiting for the customer" : "Estimate total"}, before GST and discount</span></div></div>
               {waiting.length > 0 && (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {waiting.map((l) => (
@@ -164,7 +167,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 </ul>
               )}
                   <div className="flex flex-wrap gap-2">
-                    {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, more work is needed on your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />Send new lines for approval</a>}
+                    {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />{started ? "Send new lines for approval" : "Send estimate on WhatsApp"}</a>}
                     {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => yesOnCall.mutate(priced.map((l) => l.id))}><Ico d={ICON.check} />Customer said yes on call</Btn>}
                   </div>
               {waiting.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">A line at ₹0 cannot be approved on call. Remove it and add it again with a price.</span>}
