@@ -6,13 +6,14 @@ import { PartTaken } from "./PartTaken";
 const api = vi.hoisted(() => ({ takePart: vi.fn().mockResolvedValue({}), returnPart: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/lib/steps", () => ({ steps: api }));
 const line = { id: "l1", kind: "part" as const, name: "Oil", qty: 1, approved: true, partId: "p1" };
-const show = (extra: object) => render(<QueryClientProvider client={new QueryClient()}><PartTaken jobId="j1" line={{ ...line, ...extra }} people={[{ id: "m2", name: "Vikas" }]} defaultPerson="m2" /></QueryClientProvider>);
+const show = (extra: object) => render(<QueryClientProvider client={new QueryClient()}><PartTaken jobId="j1" line={{ ...line, ...extra }} /></QueryClientProvider>);
 
 describe("PartTaken", () => {
-  it("takes the part in the job mechanic's name", async () => {
+  it("takes the part with one press, with no picker", async () => {
     show({});
     fireEvent.click(screen.getByRole("button", { name: "Part taken" }));
-    await waitFor(() => expect(api.takePart).toHaveBeenCalledWith("j1", "l1", "m2"));
+    await waitFor(() => expect(api.takePart).toHaveBeenCalledWith("j1", "l1"));
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
   it("shows who took it and can return it", async () => {
     show({ takenAt: "2026-12-16T05:00:00Z", takenBy: "Vikas" });
