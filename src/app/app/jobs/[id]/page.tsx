@@ -80,8 +80,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const wa = callablePhone(j.customer?.phone);
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
-  const isExtra = billable.length > 0;
-  const mainLines = isExtra ? lines.filter((l) => approvalOf(l) !== "pending") : lines;
+  // waiting lines sit in the Estimate box until the customer says yes or no
+  const mainLines = lines.filter((l) => approvalOf(l) !== "pending");
+  const estimatePaise = lines.filter((l) => approvalOf(l) !== "declined").reduce((n, l) => n + (l.totalPaise ?? 0), 0);
   // the server locks a billed, delivered or cancelled job, so its edit controls are not offered
   const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
   // a ₹0 line has no price for the customer to say yes to
@@ -149,46 +150,10 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </Section>
       </>}>
-          {showMoney && !isMech && (
-            <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
-              <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
-              <TableShell label="Estimate lines" minW={560}>
-                <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
-                {mainLines.map((l) => { const ap = approvalOf(l); return (
-                  <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
-                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
-                    <span role="cell" className="text-sm capitalize">{l.kind}</span>
-                    <span role="cell" className="tabular-nums">{l.qty}</span>
-                    <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
-                    <span role="cell" className="flex flex-wrap items-center gap-2">
-                      <Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>
-                      {ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}
-                      {!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
-                    </span>
-                  </div>
-                ); })}
-                {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
-              </TableShell>
-              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
-                {!locked && can("jobs.prices") && (
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
-                    <input id="disc" inputMode="decimal" className={FIELD_INPUT} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
-                    <span className="text-[13px] text-muted">Taken off before tax. It shows on the bill.</span>
-                  </div>
-                )}
-                <div className="flex flex-col gap-2">
-                  <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
-                  <span className="text-[15px]">{counts[0]} approved on WhatsApp · {counts[1]} approved on call · {counts[2]} waiting · {counts[3]} declined.</span>
-                  <span className="text-[13px] text-muted">How it is saved: <b>Approved on call · by {me?.user.name.split(" ")[0] ?? "you"} · the time you tap</b>. The line then counts as approved and goes on the bill, the same as a WhatsApp yes.</span>
-                </div>
-              </div>
-            </section>
-          )}
           {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
-            <section aria-labelledby="extra-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
-              <div className="flex flex-col gap-0.5"><h2 id="extra-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">Extra work</h2><span className="text-[13px] text-muted">{isExtra ? "Found something more? Add it here. It is billed only after the customer says yes." : "Add each job and its price, then get the customer's yes."}</span></div>
-              {isExtra && waiting.length > 0 && (
+            <section aria-labelledby="est-h" className="flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">Estimate</h2><span className="text-[13px] text-muted">Add each job or part and its price, then get the customer&apos;s yes. Only approved lines are billed.</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(estimatePaise)}</b><span className="text-xs text-muted">Estimate total, before GST and discount</span></div></div>
+              {waiting.length > 0 && (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {waiting.map((l) => (
                     <li key={l.id} className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px]">
@@ -215,6 +180,42 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                   <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />Add line</Btn><span className="text-[13px] text-muted">New lines show as Waiting. Work on them starts only after the customer says yes.</span></div>
                 </form>
               )}
+            </section>
+          )}
+          {showMoney && !isMech && (
+            <section className={`flex flex-col ${SEC_GAP} rounded-2xl border border-line bg-white p-5`}>
+              <div className="flex flex-col gap-0.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">Work and prices</h2><span className="text-[13px] text-muted">Tick each line as you finish it. Each line shows how the customer said yes.</span></div>
+              <TableShell label="Estimate lines" minW={560}>
+                <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader">Customer</span></div>
+                {mainLines.map((l) => { const ap = approvalOf(l); return (
+                  <div role="row" key={l.id} className={`${TABLE_ROW} ${grid} text-[15px]`}>
+                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => tick.mutate({ l: l.id, d: e.target.checked })} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
+                    <span role="cell" className="text-sm capitalize">{l.kind}</span>
+                    <span role="cell" className="tabular-nums">{l.qty}</span>
+                    <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(l.totalPaise)}</span>
+                    <span role="cell" className="flex flex-wrap items-center gap-2">
+                      <Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>
+                      {ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}
+                      {!locked && can("jobs.prices") && <button type="button" aria-label={`Remove ${l.name}`} className="min-h-8 min-w-8 text-bad" onClick={() => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate(l.id); }}>×</button>}
+                    </span>
+                  </div>
+                ); })}
+                {mainLines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">Nothing approved yet.</div>}
+              </TableShell>
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+                {!locked && can("jobs.prices") && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="disc" className="text-[13px] font-semibold text-ink-2">Discount (₹)</label>
+                    <input id="disc" inputMode="decimal" className={FIELD_INPUT} value={disc ?? String(discountPaise / 100)} onChange={(e) => setDisc(e.target.value)} onBlur={() => { if (disc !== null) { const p = rupeesToPaise(disc || "0"); if (p !== null) discount.mutate(p); } }} />
+                    <span className="text-[13px] text-muted">Taken off before tax. It shows on the bill.</span>
+                  </div>
+                )}
+                <div className="flex flex-col gap-2">
+                  <span className="text-[13px] font-semibold text-ink-2">Customer approval</span>
+                  <span className="text-[15px]">{counts[0]} approved on WhatsApp · {counts[1]} approved on call · {counts[2]} waiting · {counts[3]} declined.</span>
+                  <span className="text-[13px] text-muted">How it is saved: <b>Approved on call · by {me?.user.name.split(" ")[0] ?? "you"} · the time you tap</b>. The line then counts as approved and goes on the bill, the same as a WhatsApp yes.</span>
+                </div>
+              </div>
             </section>
           )}
           {(isMech || (!showMoney && can("jobs.edit"))) && (
