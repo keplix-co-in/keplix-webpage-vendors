@@ -11,6 +11,7 @@ import { ErrorNote, ErrorState, Loading } from "@/components/ui";
 import { FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, NoAccess, Page, TitleBlock, btnClass } from "@/components/work";
 import { CARD, Pill, SMALL_BTN, ViewOnlyPill, dShort } from "./kit";
 
+const HISTORY_COLS = "70px minmax(0,1.1fr) minmax(0,1.8fr) minmax(0,1fr) 70px 60px";
 const REASONS = ["Damaged or lost", "Counted again", "Used, not on a bill", "Other"];
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
@@ -106,13 +107,16 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
       {id && d && (
         <section aria-labelledby="pd-hi" className={CARD}>
           <h2 id="pd-hi" className="m-0 font-sans text-[17px] font-[650]">Stock history</h2>
-          <div className="overflow-x-auto"><div role="table" aria-label="Stock history" className="flex min-w-[560px] flex-col">
-            <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: "90px minmax(0,2fr) 80px 110px" }}><span role="columnheader">Date</span><span role="columnheader">What happened</span><span role="columnheader" className="text-right">Change</span><span role="columnheader">By</span></div>
+          <div className="overflow-x-auto"><div role="table" aria-label="Stock history" className="flex min-w-[760px] flex-col">
+            <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: HISTORY_COLS }}><span role="columnheader">Date</span><span role="columnheader">Customer</span><span role="columnheader">What happened</span><span role="columnheader">Taken by</span><span role="columnheader" className="text-right">Change</span><span role="columnheader" className="text-right">Left</span></div>
             {d.movements.map((m) => (
-              <div role="row" key={m.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-[11px] text-[15px]" style={{ gridTemplateColumns: "90px minmax(0,2fr) 80px 110px" }}>
-                <span role="cell" className="text-sm text-ink-2">{dShort(m.createdAt)}</span><span role="cell">{whatHappened(m)}</span>
+              <div role="row" key={m.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-[11px] text-[15px]" style={{ gridTemplateColumns: HISTORY_COLS }}>
+                <span role="cell" className="text-sm text-ink-2">{dShort(m.createdAt)}</span>
+                <span role="cell" className="font-semibold">{m.customerName ?? "—"}</span>
+                <span role="cell">{whatHappened(m)}{m.type !== "out" && m.by ? <span className="text-sm text-ink-2"> · by {m.by}</span> : null}</span>
+                <span role="cell" className="text-sm">{m.type === "out" ? m.by ?? "—" : "—"}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums" style={{ color: m.qty > 0 ? "#15803d" : "#b42318" }}>{m.qty > 0 ? "+" : "−"}{fmtQty(Math.abs(m.qty))}</span>
-                <span role="cell" className="text-sm text-ink-2">{m.by ?? ""}</span>
+                <span role="cell" className="text-right font-[650] tabular-nums">{fmtQty(m.balanceAfter)}</span>
               </div>))}
             {d.movements.length === 0 && <span className="border-t border-[#f0ece4] px-1 py-3 text-[15px] text-ink-2">Nothing has moved yet.</span>}
           </div></div>

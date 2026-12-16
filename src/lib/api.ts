@@ -169,7 +169,7 @@ export interface StockMovement {
   refId?: string | null; balanceAfter: number; negative: boolean; note?: string | null; actorMembershipId?: string | null; createdAt: string;
   part?: { name: string };
   /** Part detail only: who did it and what caused it (PB-0229, J-1184, Bill #412). */
-  by?: string | null; refLabel?: string | null; refDetail?: string | null;
+  by?: string | null; refLabel?: string | null; refDetail?: string | null; customerName?: string | null;
 }
 export interface CatRow { id: string; name: string; note: string | null; code: string | null; gstRate: number; pricePaise: number; used: number; groupName?: string | null; hours?: number }
 export interface Catalogue { services: CatRow[]; parts: CatRow[] }
