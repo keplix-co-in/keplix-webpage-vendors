@@ -51,7 +51,7 @@ export interface JobSummary {
   /** Membership id + user name; null when unassigned. Present on list and detail. */
   assignedTo?: { id: string; name: string } | null; estimatePaise?: number;
 }
-export interface JobLine { id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number; rejected?: boolean; done?: boolean; approval?: "pending"|"whatsapp"|"call"|"declined"; approvedBy?: string | null; approvedAt?: string | null; optional?: boolean; partNo?: string | null; extraWorkId?: string | null }
+export interface JobLine { takenAt?: string | null; takenBy?: string | null; id: string; kind: "labour"|"part"; name: string; qty: number; unitPaise?: number; totalPaise?: number; approved: boolean; partId?: string | null; gstRate?: number; rejected?: boolean; done?: boolean; approval?: "pending"|"whatsapp"|"call"|"declined"; approvedBy?: string | null; approvedAt?: string | null; optional?: boolean; partNo?: string | null; extraWorkId?: string | null }
 export interface JobEvent { id: string; type: string; payload?: Record<string, unknown>; actorMembershipId?: string | null; createdAt: string }
 export interface Job extends JobSummary {
   lines?: JobLine[]; events?: JobEvent[]; estHours?: number | null; odometerKm?: number | null; notes?: string | null;

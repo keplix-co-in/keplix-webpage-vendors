@@ -1,4 +1,5 @@
 "use client";
+import { PartTaken } from "@/components/jobflow/PartTaken";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,9 +47,12 @@ export function PhJobWork({ id }: { id: string }) {
         {digits.length === 10 && <a href={`tel:+91${digits}`} className="inline-flex min-h-11 flex-none items-center justify-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">Call</a>}</section>}
       <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">Tasks</h2>
         {tasks.map((l) => (
-          <button key={l.id} type="button" aria-pressed={!!l.done} disabled={tick.isPending || locked} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
+          <div key={l.id} className="flex flex-col items-start gap-1">
+          <button type="button" aria-pressed={!!l.done} disabled={tick.isPending || locked} onClick={() => tick.mutate({ l: l.id, d: !l.done })} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent p-0 text-left">
             <span aria-hidden className="grid size-7 flex-none place-items-center rounded-lg border-2 text-white" style={{ borderColor: l.done ? "#135c32" : "#5f594f", background: l.done ? "#135c32" : "#fff" }}>{l.done ? <Ico d={ICON.check} s={16} /> : null}</span>
-            <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}</span></button>))}
+            <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}</span></button>
+          {l.partId && <PartTaken jobId={id} line={l} locked={locked} />}
+          </div>))}
         {tasks.length === 0 && <span className="text-sm text-ink-2">No approved work lines yet.</span>}
       </section>
       <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">Photos</h2>

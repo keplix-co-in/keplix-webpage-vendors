@@ -11,6 +11,7 @@ import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
 import { StepHeader, JobColumns, RailCard, Ico, ICON } from "@/components/steps";
 import { TimeNeeded } from "@/components/jobflow/TimeNeeded";
+import { PartTaken } from "@/components/jobflow/PartTaken";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
@@ -86,6 +87,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const showMoney = j.lines?.some((l) => l.totalPaise !== undefined) || j.estimatePaise !== undefined;
   const lines = j.lines ?? [];
   const canBill = can("bills.create");
+  const people = (staff.data ?? []).filter((s) => s.active);
   const assignee = j.assignedTo?.name ?? (j.assignedToId ? "Assigned" : null);
   const regular = me?.garage.gstType === "regular";
   const tot = billTotals(lines, discountPaise, regular);
@@ -232,7 +234,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 <div role="row" className={`${TABLE_HEAD} ${estGrid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Amount</span><span role="columnheader" className="text-right">Labour cost</span><span role="columnheader">Customer</span></div>
                 {pairLabour(mainLines).map(({ l, lab }) => { const ap = approvalOf(l); return (
                   <div role="row" key={l.id} className={`${TABLE_ROW} ${estGrid} text-[15px]`}>
-                    <span role="cell" className="flex min-w-0 items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}</span>
+                    <span role="cell" className="flex min-w-0 flex-wrap items-center gap-2.5 font-semibold">{!locked && can("jobs.edit") && isBillable(ap) && <input type="checkbox" className="size-5 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />}<span className={l.done ? "line-through opacity-60" : ""}>{l.name}</span>{l.partId && can("stock.view") && <Link href={`/app/parts/${l.partId}`} className="ml-2 text-xs font-medium underline">Stock</Link>}{l.partId && isBillable(ap) && can("jobs.edit") && <span className="basis-full"><PartTaken jobId={id} line={l} people={people} defaultPerson={j.assignedToId} locked={locked} /></span>}</span>
                     <span role="cell" className="text-sm capitalize">{l.kind}</span>
                     <span role="cell" className="tabular-nums">{l.qty}</span>
                     <span role="cell" className="text-right font-semibold tabular-nums">{l.kind === "labour" ? "—" : formatPaise(l.totalPaise)}</span>
@@ -262,9 +264,10 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 {pairLabour(lines).map(({ l, lab }) => approvalOf(l) === "declined" ? (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fde0dc] px-3.5 text-[15px] font-semibold text-[#9b1c1c]"><Ico d={ICON.x} s={20} />{l.name}: customer said no. Do not change.</li>
                 ) : isBillable(approvalOf(l)) ? (
-                  <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-line px-3.5">
+                  <li key={l.id} className="flex min-h-[52px] flex-wrap items-center gap-3 rounded-xl border border-line px-3.5 py-1.5">
                     <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending || locked} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />
-                    <span className={`text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
+                    <span className={`flex-1 text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
+                    {l.partId && <PartTaken jobId={id} line={l} locked={locked} />}
                   </li>
                 ) : (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px] font-semibold text-[#7a4b05]"><Ico d={ICON.clock} s={20} />{l.name}: waiting for the customer to say yes. Do not start it.</li>
