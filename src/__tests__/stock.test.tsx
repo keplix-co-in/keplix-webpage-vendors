@@ -129,10 +129,10 @@ describe("Services & prices", () => {
 
 describe("Stock menu", () => {
   const stock = (p: string[]) => groupedNav(p).find((g) => g.group === "Stock")?.items.map((i) => i.label);
-  it("Stock, Buy parts, Suppliers, Services & prices; manager sees Suppliers; mechanic sees none", () => {
-    expect(stock(owner)).toEqual(["Stock", "Buy parts", "Suppliers", "Services & prices"]);
-    expect(stock(manager)).toEqual(["Stock", "Buy parts", "Suppliers", "Services & prices"]);
-    expect(stock(accountant)).toEqual(["Stock", "Buy parts", "Suppliers", "Services & prices"]);
+  it("Stock and Purchases; mechanic sees none", () => {
+    expect(stock(owner)).toEqual(["Stock", "Purchases"]);
+    expect(stock(manager)).toEqual(["Stock", "Purchases"]);
+    expect(stock(accountant)).toEqual(["Stock", "Purchases"]);
     expect(stock(["stock.view", "jobs.view_own"])).toBeUndefined();
   });
 });

@@ -2,6 +2,9 @@
 export const HI: Record<string, string> = {
   "Work": "काम",
   "Finance": "पैसे",
+  "Purchases": "खरीद",
+  "Your labour jobs and what you charge.": "आपके मज़दूरी वाले काम और उनका दाम।",
+  "Parts that came in, and what you owe": "आया हुआ सामान और आपका बकाया",
   "Stock": "स्टॉक",
   "Grow": "ग्राहक बढ़ाएँ",
   "Reports": "रिपोर्ट",

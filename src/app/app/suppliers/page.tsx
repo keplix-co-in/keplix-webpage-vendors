@@ -38,8 +38,7 @@ export default function Suppliers() {
     <Page>
       <TitleBlock title="Suppliers" subtitle="Who you buy from, what you owe, every bill and payment.">
         {!can("purchases.manage") && <ViewOnlyPill />}
-        {can("purchases.manage") && <Link href="/app/purchases/new" className={btnClass("primary")}>Buy parts</Link>}
-      </TitleBlock>
+              </TitleBlock>
       <div className={TILE_GRID}>
         {showMoney ? <>
           <Tile label="You owe in total" value={formatPaise(total)} note={`Across ${suppliers.length} suppliers`} color={total ? "#b42318" : "#135c32"} />
@@ -56,7 +55,7 @@ export default function Suppliers() {
               <span className="text-[15px] font-[650]">{x.name}</span><span className="text-[13px] tabular-nums text-ink-2">{x.phone ?? ""}</span>
               {x.payablePaise !== undefined && <span className="flex justify-between text-sm"><span className="text-muted">You owe</span><span className="font-bold tabular-nums" style={{ color: x.payablePaise ? "#b42318" : "#135c32" }}>{formatPaise(x.payablePaise)}</span></span>}
             </button>); })}
-          {list.isSuccess && suppliers.length === 0 && <span className="text-[15px] text-ink-2">No supplier yet. Add one on the Buy parts page.</span>}
+          {list.isSuccess && suppliers.length === 0 && <span className="text-[15px] text-ink-2">No supplier yet. Add one with + New supplier in the bill above.</span>}
         </section>
         {sel && (
           <section aria-labelledby="led-h" className={`${CARD} flex-[999_1_520px]`}>
@@ -67,7 +66,7 @@ export default function Suppliers() {
             <div className="flex flex-wrap gap-2.5">
               {call && <a href={`tel:+91${call.slice(-10)}`} className={btnClass("secondary")}>Call</a>}
               {wa(sel.phone) && <a href={`https://wa.me/${wa(sel.phone)}`} className={btnClass("secondary")}>WhatsApp</a>}
-              {can("purchases.manage") && <Link href={`/app/purchases/new?supplierId=${sel.id}`} className={btnClass("secondary")}>New bill</Link>}
+              {can("purchases.manage") && <Link href={`/app/purchases?supplierId=${sel.id}`} className={btnClass("secondary")}>New bill</Link>}
               {canPay && money && (owed ?? 0) > 0 && <button type="button" onClick={() => { setPayOpen(true); setPaidMsg(""); }} className={btnClass("primary")}>Pay</button>}
             </div>
             {payOpen && (owed ?? 0) > 0 && (

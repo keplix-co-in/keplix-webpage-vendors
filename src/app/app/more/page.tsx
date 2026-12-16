@@ -14,7 +14,7 @@ const SUB: Record<string, string> = {
   "/app/appointments": "Calendar and bookings", "/app/customers": "People and their cars", "/app/bills": "GST invoices and the money on them",
   "/app/udhaar": "Who owes you", "/app/cash": "Count cash, close the day", "/app/export": "Files for your CA and Tally",
   "/app/parts": "Parts, counts, what the shelf is worth", "/app/purchases/new": "Type a supplier bill, or send parts back",
-  "/app/suppliers": "Who you buy from and what you owe", "/app/catalogue": "What you charge for each job", "/app/reports": "Profit per job, sales, parts, udhaar ageing",
+  "/app/purchases": "Parts that came in, and what you owe", "/app/reports": "Profit per job, sales, parts, udhaar ageing",
   "/app/staff": "Who can see what", "/app/attendance": "Present, absent, leave", "/app/settings": "Garage, payments, roles and more",
 };
 

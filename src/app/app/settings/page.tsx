@@ -33,9 +33,10 @@ export default function SettingsHome() {
     { href: "/app/settings/security", title: "Security", note: "PIN rules, 2-step login, alerts.", owner: true },
     { href: "/app/settings/plan", title: "Plan and billing", note: "What you pay for.", line: plan.data ? `${plan.data.planName}${plan.data.onTrial ? ` trial · ${plan.data.trialDaysLeft} days left` : ""}` : undefined, owner: true },
     { href: "/app/audit", title: "Audit log", note: "Every change, who and when." },
+    { href: "/app/catalogue", title: "Services & prices", note: "Your labour jobs and what you charge." },
     { href: "/app/settings/account", title: "My account", note: "Your login, language and alerts." },
   ];
-  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
+  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/catalogue" && (can("jobs.prices") || can("bills.view"))) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={tr("Settings")} subtitle={tr("Everything about how your garage runs, in one place.")}><Link href="/app/audit" className="text-sm font-semibold underline">{tr("See what changed lately")}</Link></PageHeader>

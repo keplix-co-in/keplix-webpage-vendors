@@ -65,7 +65,7 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
         {viewOnly && <ViewOnlyPill />}
         <Link href="/app/parts" className={btnClass("secondary")}>Back to Stock</Link>
         {id && canEdit && <button type="button" onClick={() => setLabel(!label)} className={btnClass("secondary")}>Print label</button>}
-        {id && can("purchases.manage") && <Link href={`/app/purchases/new?partId=${id}`} className={btnClass("primary")}>Buy more</Link>}
+        {id && can("purchases.manage") && <Link href={`/app/purchases?partId=${id}`} className={btnClass("primary")}>Buy more</Link>}
       </TitleBlock>
       {label && p && (
         <div className={`${CARD} flex-row flex-wrap items-center justify-between`}>

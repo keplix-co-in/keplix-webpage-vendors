@@ -20,7 +20,9 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
   return (
     <LinkFrame garage={d.garage}>
       {thanks ? (
-        <section role="status" className={`${card} text-center`}><h1 className="m-0 font-heading text-2xl font-bold">Thanks. {d.garage.name} will read this.</h1><p className="m-0 text-ink-2">Your review helps other car owners{d.garage.city ? ` in ${d.garage.city}` : ""} find a garage they can trust.</p></section>
+        <section role="status" className={`${card} text-center`}><h1 className="m-0 font-heading text-2xl font-bold">Thanks. {d.garage.name} will read this.</h1>{stars > 0 && stars <= 3
+          ? <p className="m-0 text-ink-2">Sorry it did not go well. The garage has your complaint and can call you.</p>
+          : <><p className="m-0 text-ink-2">Your review helps other car owners{d.garage.city ? ` in ${d.garage.city}` : ""} find a garage they can trust.</p>{d.googleLink && <a href={d.googleLink} target="_blank" rel="noreferrer" className={btnAccent}>Share it on Google too</a>}</>}</section>
       ) : (
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (stars) send.mutate(); }}>
           <div><h1 className="m-0 font-heading text-[22px] font-bold">Thank you, {d.customer}. How was your {car} service?</h1><p className="mt-1 text-sm text-ink-2">{d.work ? `${d.work}. ` : ""}It takes 20 seconds.</p></div>

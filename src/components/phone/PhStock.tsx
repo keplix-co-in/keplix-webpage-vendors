@@ -29,7 +29,7 @@ export function PhStock() {
           {money && <div className="flex justify-between text-[13px] text-ink-2"><span>{p.rack ? `Rack ${p.rack} · ` : ""}reorder at {p.reorderLevel}</span><span>Sell {formatPaise(p.sellPaise)}{p.buyPaise !== undefined ? ` · Buy ${formatPaise(p.buyPaise)}` : ""}</span></div>}
         </div>); })}
         {list.isSuccess && parts.length === 0 && <PhEmpty>No parts match.</PhEmpty>}</section>
-      {can("stock.edit") && <Link href="/app/purchases/new" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">Stock in: parts came</Link>}
+      {can("stock.edit") && <Link href="/app/purchases" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">Stock in: parts came</Link>}
       {!mech && <Link href="/app/parts?desk=1" className="text-center text-sm font-semibold text-ink">Open stock on desk</Link>}
       {mech && <span className="text-[13px] text-ink-2">You see what is on the shelf. Prices are for the office.</span>}
     </div>

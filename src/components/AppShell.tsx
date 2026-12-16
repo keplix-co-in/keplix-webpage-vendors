@@ -147,6 +147,7 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/cash": "M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   "/app/parts": "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   "/app/purchases/new": "M6 2h9l5 5v15H6zM14 2v6h6",
+  "/app/purchases": "M6 2h9l5 5v15H6zM14 2v6h6",
   "/app/suppliers": "M4 21V5l8-3v19M12 9h8v12M2 21h20",
   "/app/reports": "M4 20V10M10 20V4M16 20v-7M22 20H2",
   "/app/staff": "M4 5h16v14H4zM9 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 16a3 3 0 0 1 6 0M14 9h4M14 13h4",

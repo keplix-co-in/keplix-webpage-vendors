@@ -8,9 +8,25 @@ import { Btn, Chip, FIELD_INPUT, FIELD_LABEL, HINT, NoAccess, Page, Section, btn
 import { Ico, ICON, LoadGate, StepHeader, JobColumns, RailCard } from "@/components/steps";
 import { CloseJob } from "@/components/jobflow/CloseJob";
 import { useCan, useMe } from "@/hooks/useMe";
+import { apiC } from "@/lib/groupE";
 import { MONEY_LINE, rupees } from "@/lib/jobflow";
 import { steps, type J } from "@/lib/steps";
 import { formatPlate } from "@/lib/plate";
+
+/** The garage presses send itself: WhatsApp opens with the review link ready. */
+function AskReview({ jobId }: { jobId: string }) {
+  const can = useCan(); const ask = useMutation({ mutationFn: () => apiC.requestReviews([jobId]) });
+  const item = ask.data?.items?.[0];
+  if (!can("appointments.manage")) return null;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2">
+      {item?.link ? <a href={item.link} target="_blank" rel="noreferrer" className={btnClass("primary")}>Open WhatsApp</a>
+        : <button type="button" disabled={ask.isPending} onClick={() => ask.mutate()} className={btnClass("secondary")}>Ask for a review</button>}
+      {ask.data && !item?.link && <span className="text-sm">No WhatsApp number to send to.</span>}
+      <ErrorNote error={ask.error} />
+    </span>
+  );
+}
 
 export default function HandoverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params); const can = useCan();
@@ -45,7 +61,7 @@ function Body({ id, d }: { id: string; d: J }) {
     <>
       <StepHeader job={d.job} title="Handover" active="handover" chip={closed || !d.job.status ? <Chip tone="done">{closed ? "Delivered" : "Ready"}</Chip> : <Chip status={d.job.status} />}
         sub="Step 4 of 4" actions={!manage && <Chip tone="received">View only</Chip>} />
-      {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind && next ? "Next service reminder is set. " : ""}{review ? "The review request goes out on WhatsApp." : ""}</span></div></div>}
+      {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">Job closed{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}. Car delivered to {cust?.name}.</b><span className="text-sm">{remind && next ? "Next service reminder is set. " : ""}</span>{review && <AskReview jobId={id} />}</div></div>}
       <ErrorNote error={save.error ?? close.error ?? pass.error} />
       <JobColumns rail={<>
           <RailCard next={closed ? "Delivered. Nothing left to do." : !b ? "Make the bill first." : unpaid > 0 ? "Take the payment first." : h.gatePassNo ? "Hand the car over, then close the job." : "Create the gate pass."}>

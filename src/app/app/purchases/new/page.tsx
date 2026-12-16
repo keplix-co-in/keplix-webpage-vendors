@@ -61,7 +61,7 @@ function BuyParts() {
   const head = "px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2";
   return (
     <Page>
-      <TitleBlock title="Buy parts" subtitle="Type the bill from your supplier. Saving puts the parts on your shelf.">
+      <TitleBlock title="Parts came in" subtitle="Type the bill from your supplier. Saving puts the parts on your shelf.">
         {viewOnly && <ViewOnlyPill />}
         <Link href="/app/parts" className={btnClass("secondary")}>Back to Stock</Link>
       </TitleBlock>
@@ -110,7 +110,7 @@ function BuyParts() {
           {isBuy && <div className="flex flex-col items-end gap-1.5 border-t border-line pt-3 tabular-nums"><span className="text-sm text-ink-2">Before GST {formatPaise(sub)}</span><span className="text-sm text-ink-2">GST {formatPaise(gst)}</span><span className="font-heading text-[28px] font-bold">Total {formatPaise(total)}</span></div>}
           {isBuy && canPay && <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Payment</span>
             <div className="flex flex-wrap gap-2">{([["later", "Pay later"], ["upi", "Paid now, UPI"], ["cash", "Paid now, cash"]] as [Pay, string][]).map(([k, l]) => <Pill key={k} on={pay === k} onClick={() => setPay(k)}>{l}</Pill>)}</div>
-            <span className="text-[13px] text-muted">{pay === "later" ? `The total is added to what you owe ${supList.find((s) => s.id === supId)?.name ?? "the supplier"}. Pay it from the Suppliers page.` : "Marked as paid. The payment is written in your daily hisab."}</span></div>}
+            <span className="text-[13px] text-muted">{pay === "later" ? `The total is added to what you owe ${supList.find((s) => s.id === supId)?.name ?? "the supplier"}. Pay it under Suppliers, below.` : "Marked as paid. The payment is written in your daily hisab."}</span></div>}
           {!isBuy && <div className="flex flex-col gap-1.5"><label htmlFor="pe-why" className={FIELD_LABEL}>Why are you sending these back?</label><input id="pe-why" type="text" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Wrong part supplied" className={FIELD_INPUT} /><span className="text-[13px] text-muted">Stock goes down. Ask the supplier for a credit note; what you owe them is not changed here yet.</span></div>}
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" disabled={!ready} onClick={() => { setMsg(""); save.mutate(); }} className={btnClass("primary")}>{isBuy ? "Save bill and add stock" : "Save return and take stock out"}</button>
@@ -127,7 +127,7 @@ function BuyParts() {
               <span className="flex flex-col items-end gap-0.5">{r.totalPaise != null && <span className="font-[650] tabular-nums">{formatPaise(r.totalPaise)}</span>}
                 {r.totalPaise != null && <span className="rounded-full px-2 py-px text-xs font-[650]" style={r.status === "paid" ? { background: "#d8f3e1", color: "#135c32" } : { background: "#fdf0c8", color: "#7a4b05" }}>{r.status === "paid" ? "Paid" : "Due"}</span>}</span>
             </div>))}
-          <Link href="/app/suppliers" className="text-sm font-semibold">See every bill on the Suppliers page</Link>
+          <span className="text-sm text-muted">Every bill and payment is under Suppliers, lower on this page.</span>
         </aside>
       </div>
       <p className={FOOT_NOTE}>Owner, Manager and Accountant can open this page. Accountant can only look. Pay later adds the total to what you owe the supplier. New parts are added from the Stock page.</p>
