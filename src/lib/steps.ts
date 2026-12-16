@@ -11,6 +11,7 @@ export const steps = {
   tick: (id: string, line: string, done: boolean) => send("PATCH", `/jobs/${id}/work/${line}`, { done }),
   askPart: (id: string, part: string) => send("POST", `/jobs/${id}/part-ask`, { part }),
   print: (id: string, prices: boolean) => get(`/jobs/${id}/print${prices ? "" : "?prices=hide"}`),
+  checkin: (id: string) => get(`/jobs/${id}/checkin`),
   saveCheckin: (id: string, b: J) => send("PUT", `/jobs/${id}/checkin`, b),
   sign: (id: string, b: J) => send("POST", `/jobs/${id}/checkin/sign`, b),
   addPhoto: (id: string, b: J) => send("POST", `/jobs/${id}/photos`, b),
@@ -31,9 +32,8 @@ export const steps = {
   quick: (b: J) => send("POST", `/jobs/quick`, b),
 };
 
-/** Step 1 has no link once the job exists: it is the page that created it. */
 export const STEP_ROUTES: Record<string, (id: string) => string> = {
-  work: (id) => `/app/jobs/${id}`, bill: (id) => `/app/jobs/${id}/bill`, handover: (id) => `/app/jobs/${id}/handover`,
+  new: (id) => `/app/jobs/${id}/checkin`, work: (id) => `/app/jobs/${id}`, bill: (id) => `/app/jobs/${id}/bill`, handover: (id) => `/app/jobs/${id}/handover`,
 };
 export const STEP_LABELS: Record<string, string> = { new: "New job & check-in", work: "Estimate & work", bill: "Bill", handover: "Handover" };
 export const inr = (paise: number | null | undefined) => (paise == null ? "" : "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }));

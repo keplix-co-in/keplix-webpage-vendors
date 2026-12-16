@@ -6,7 +6,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { Plate, carName, jobNo } from "@/components/work";
 import { STEP_LABELS, STEP_ROUTES, type J } from "@/lib/steps";
 
-/** Canvas JobSteps: 4 steps. Step 1 has no link once a job exists. Steps before the active one show as done. */
+/** Canvas JobSteps: 4 steps, each with its own page once the job exists. Steps before the active one show as done. */
 export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "work" | "bill" | "handover" }) {
   const keys = Object.keys(STEP_LABELS);
   const at = keys.indexOf(active);

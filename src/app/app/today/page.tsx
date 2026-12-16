@@ -7,7 +7,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, carName, dayAge, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { useLang, useT } from "@/lib/i18n";
-import { STAGES, stageOf } from "@/lib/stages";
+import { STAGES, jobHref, stageOf } from "@/lib/stages";
 
 /** Today (Today board, desktop) and Ph-Today (phone). One data call: GET /today/summary, each block already scoped to the role. */
 
@@ -44,10 +44,11 @@ function Icon({ d, size = 20 }: { d: string; size?: number }) {
 }
 
 function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
+  const openBills = useCan()("bills.create");
   const tr = useT();
   const waited = j.status === "estimate_sent" ? hoursSince(j.estimateSentAt ?? j.createdAt) : 0;
   return (
-    <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
+    <Link href={jobHref(j, openBills)} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
@@ -65,6 +66,7 @@ export default function Today() {
   const { data: me } = useMe();
   const lang = useLang();
   const can = useCan();
+  const canBill = can("bills.create");
   const q = useQuery({ queryKey: ["today", "summary"], queryFn: api.todaySummary, refetchInterval: 60_000 });
   const d = q.data;
   const counter = can("jobs.view_all");
@@ -193,7 +195,7 @@ export default function Today() {
                     <div className="flex flex-col gap-1"><span className="font-heading text-xl font-bold">{carName(j)} · {jobNo(j.number)}</span><span className="text-[15px] text-ink-2">{j.complaint}</span></div>
                     {j.tasks.length > 0 && <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">{j.tasks.map((t) => <li key={t} className="flex items-center gap-2"><span aria-hidden className="size-[18px] flex-none rounded-[5px] border-[1.5px] border-muted" />{t}</li>)}</ul>}
                     <div className="flex flex-wrap gap-2">
-                      <ALink kind="primary" href={`/app/jobs/${j.id}`}>{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</ALink>
+                      <ALink kind="primary" href={jobHref(j, canBill)}>{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</ALink>
                       <ALink href={`/app/jobs/${j.id}`}><Icon d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" size={18} />{tr("Photos")}</ALink>
                       <ALink href={`/app/jobs/${j.id}`}>{tr("Ask for a part")}</ALink>
                       {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call customer")}</a>}
@@ -279,7 +281,7 @@ export default function Today() {
                 <div className="flex items-center justify-between"><Plate plate={j.plate} /><Chip status={j.status} /></div>
                 <span className="text-[15px] font-[650]">{carName(j)} · {jobNo(j.number)}</span>
                 <span className="text-sm text-ink-2">{j.complaint}</span>
-                <Link href={`/app/jobs/${j.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</Link>
+                <Link href={jobHref(j, canBill)} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</Link>
                 {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-white text-[15px] font-semibold text-ink no-underline">{tr("Call customer")}</a>}
               </article>
             ))}
@@ -306,7 +308,7 @@ export default function Today() {
             {open.slice(0, 6).map((j) => {
               const [bg, fg] = TONE[PHONE_TONE[j.status] ?? "grey"];
               return (
-                <Link key={j.id} href={`/app/jobs/${j.id}`} className="flex min-h-14 items-center justify-between gap-2.5 border-t border-[#f0ece4] px-3 py-2 text-ink no-underline">
+                <Link key={j.id} href={jobHref(j, canBill)} className="flex min-h-14 items-center justify-between gap-2.5 border-t border-[#f0ece4] px-3 py-2 text-ink no-underline">
                   <span className="flex min-w-0 flex-col gap-1"><Plate plate={j.plate} size="sm" /><span className="truncate text-[13px] text-ink-2">{j.model ?? carName(j)} · {j.complaint}</span></span>
                   <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{tr(PHONE_LABEL[j.status] ?? j.status)}</span>
                 </Link>

@@ -11,7 +11,7 @@ import { PhoneSplit } from "@/components/phone";
 import { PhMyJobs } from "@/components/phone/PhMyJobs";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
-import { STAGES, stageOf } from "@/lib/stages";
+import { STAGES, jobHref, stageOf } from "@/lib/stages";
 
 /** Jobs board (JobsBoard board): board and list views of every car, with range and mechanic filters. Accountants have no jobs access. */
 const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "");
@@ -24,8 +24,9 @@ const LIST_GRID = "grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,2fr)_minm
 
 function BoardCard({ j }: { j: JobSummary }) {
   const who = j.assignedTo?.name;
+  const canBill = useCan()("bills.create");
   return (
-    <Link href={`/app/jobs/${j.id}`} className="flex flex-col gap-[9px] rounded-xl border border-line bg-white p-3 text-ink no-underline">
+    <Link href={jobHref(j, canBill)} className="flex flex-col gap-[9px] rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.vehicle?.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-[15px] font-[650] leading-tight">{carName(j.vehicle)}</span>
       <span><Chip status={j.status} /></span>
@@ -45,6 +46,7 @@ function Jobs() {
   const router = useRouter();
   const statusParam = sp.get("status") ?? "";
   const can = useCan();
+  const canBill = can("bills.create");
   const { data: me } = useMe();
   const allowed = can(["jobs.view_all", "jobs.view_own"]);
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
@@ -113,7 +115,7 @@ function Jobs() {
           <div role="row" className={`${TABLE_HEAD} ${LIST_GRID}`}><span role="columnheader">Vehicle</span><span role="columnheader">Car</span><span role="columnheader">Work</span><span role="columnheader">Status</span><span role="columnheader">Mechanic</span><span role="columnheader">Age</span><span role="columnheader" className="text-right">Amount</span></div>
           {shown.map((j) => (
             <div role="row" key={j.id} className={`grid items-center gap-3 border-t border-[#f0ece4] px-4 py-3 text-[15px] ${LIST_GRID}`}>
-              <span role="cell"><Link href={`/app/jobs/${j.id}`} className="no-underline"><Plate plate={j.vehicle?.plate} size="sm" /></Link></span>
+              <span role="cell"><Link href={jobHref(j, canBill)} className="no-underline"><Plate plate={j.vehicle?.plate} size="sm" /></Link></span>
               <span role="cell" className="flex min-w-0 flex-col"><span className="font-semibold">{carName(j.vehicle)}</span><span className="font-mono text-xs text-muted">{jobNo(j.number)}</span></span>
               <span role="cell" className="min-w-0 text-sm text-ink-2">{j.complaint}{waitingLong(j) && <span className="text-[13px] font-[650] text-[#7a4b05]"> · Waiting for approval {ageLabel(j.createdAt)}</span>}</span>
               <span role="cell"><Chip status={j.status} /></span>

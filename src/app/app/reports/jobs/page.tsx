@@ -8,7 +8,7 @@ import { fmtDate } from "@/lib/dates";
 import { RSection, RTile, RTiles, ReportHead, downloadCsv, dur, pct } from "@/components/reports";
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
 
-const STATUS: Record<string, string> = { received: "Check-in", inspecting: "Check-in", estimate_sent: "Estimate & work", approved: "Estimate & work", in_progress: "Estimate & work", ready: "Handover", qc: "Handover" };
+const STATUS: Record<string, string> = { received: "Check-in", inspecting: "Estimate & work", estimate_sent: "Estimate & work", approved: "Estimate & work", in_progress: "Estimate & work", ready: "Handover", qc: "Handover" };
 
 /** Jobs report: how many jobs closed, where open ones stand, quick against full, by mechanic. No money, so the Manager can open it. */
 export default function JobsReport() {
