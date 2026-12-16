@@ -3,7 +3,7 @@ import { formatPaise } from "@/lib/money";
 import type { JobLine } from "@/lib/api";
 
 /** One item on a job as its own block: name and total on top, what it is made of under it, then the customer's answer and stock. */
-export function ItemCard({ line, labour, tick, status, stock, extra, onRemove }: { line: JobLine; labour?: JobLine; tick?: ReactNode; status: ReactNode; stock?: ReactNode; extra?: ReactNode; onRemove?: () => void }) {
+export function ItemCard({ line, labour, tick, status, stock, extra, ask, onRemove }: { line: JobLine; labour?: JobLine; tick?: ReactNode; status: ReactNode; stock?: ReactNode; extra?: ReactNode; ask?: ReactNode; onRemove?: () => void }) {
   const total = line.totalPaise === undefined ? undefined : line.totalPaise + (labour?.totalPaise ?? 0);
   const parts = line.kind === "labour"
     ? `Labour ${formatPaise(line.totalPaise)}`
@@ -22,6 +22,7 @@ export function ItemCard({ line, labour, tick, status, stock, extra, onRemove }:
           {onRemove && <button type="button" aria-label={`Remove ${line.name}`} className="ml-auto min-h-9 cursor-pointer border-0 bg-transparent px-1 text-sm font-semibold text-bad" onClick={onRemove}>Remove</button>}
         </div>
       )}
+      {ask}
     </li>
   );
 }

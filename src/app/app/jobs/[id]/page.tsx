@@ -3,7 +3,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Section, btnClass, carName } from "@/components/work";
@@ -11,7 +11,7 @@ import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { StockPicker } from "@/components/StockPicker";
 import { StepHeader, JobColumns, RailCard, Ico, ICON } from "@/components/steps";
 import { TimeNeeded } from "@/components/jobflow/TimeNeeded";
-import { PartTaken } from "@/components/jobflow/PartTaken";
+import { RemoveReason } from "@/components/jobflow/RemoveReason";
 import { ItemCard } from "@/components/jobflow/ItemCard";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
@@ -47,7 +47,16 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const [disc, setDisc] = useState<string | null>(null);
   const discount = useMutation({ mutationFn: (p: number) => steps.setDiscount(id, p), onSuccess: async () => { refresh(); await qc.invalidateQueries({ queryKey: ["estimate", id] }); setDisc(null); } });
   const yesOnCall = useMutation({ mutationFn: (ids: string[]) => steps.approveByCall(id, ids), onSuccess: refresh });
-  const del = useMutation({ mutationFn: (l: string) => api.deleteLine(id, l), onSuccess: refresh });
+  // a part the customer has seen comes off only with a reason: the server asks, then the card shows the box
+  const [asking, setAsking] = useState<string | null>(null);
+  const del = useMutation({
+    mutationFn: async (v: { l: string; lab?: string; reason?: string }) => {
+      await api.deleteLine(id, v.l, v.reason);
+      if (v.lab) await api.deleteLine(id, v.lab, v.reason);
+    },
+    onSuccess: () => { setAsking(null); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
+    onError: (e, v) => { if (e instanceof ApiError && e.code === "REASON_NEEDED") setAsking(v.l); },
+  });
   const [line, setLine] = useState({ kind: "part" as "labour" | "part", name: "", qty: "1", price: "", labour: "", gst: "18", partId: "" });
   const add = useMutation({
     mutationFn: async () => {
@@ -104,7 +113,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const waitingPaise = waiting.reduce((n, l) => n + (l.totalPaise ?? 0), 0);
   const estimatePaise = lines.filter((l) => approvalOf(l) !== "declined").reduce((n, l) => n + (l.totalPaise ?? 0), 0);
   // the server locks a billed, delivered or cancelled job, so its edit controls are not offered
-  const remove = (l: { id: string; name: string }, lab?: { id: string }) => { if (window.confirm(`Remove "${l.name}" from this job?`)) { del.mutate(l.id); if (lab) del.mutate(lab.id); } };
+  const remove = (l: { id: string; name: string }, lab?: { id: string }) => { if (window.confirm(`Remove "${l.name}" from this job?`)) del.mutate({ l: l.id, lab: lab?.id }); };
+  const reasonBox = (l: { id: string; name: string }, lab?: { id: string }) => (asking === l.id ? <RemoveReason name={l.name} busy={del.isPending} onKeep={() => { setAsking(null); del.reset(); }} onSave={(reason) => del.mutate({ l: l.id, lab: lab?.id, reason })} /> : undefined);
+  const taken = (l: { takenAt?: string | null; takenBy?: string | null }) => (l.takenAt ? <span className="text-[13px] font-semibold text-[#135c32]">Taken from stock{l.takenBy ? ` · ${l.takenBy}` : ""}</span> : undefined);
   const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
   // a ₹0 line has no price for the customer to say yes to
   const priced = waiting.filter((l) => (l.totalPaise ?? 0) > 0);
@@ -196,7 +207,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               {waiting.length > 0 && (
                 <ul aria-label="Waiting for the customer" className="m-0 flex list-none flex-col gap-2.5 p-0">
                   {estRows.map(({ l, lab }) => (
-                    <ItemCard key={l.id} line={l} labour={lab} status={<Chip tone="estimate">Waiting for customer</Chip>}
+                    <ItemCard key={l.id} line={l} labour={lab} stock={taken(l)} ask={reasonBox(l, lab)} status={<Chip tone="estimate">Waiting for customer</Chip>}
                       onRemove={!locked && can("jobs.prices") ? () => remove(l, lab) : undefined} />
                   ))}
                 </ul>
@@ -231,7 +242,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                     tick={!locked && can("jobs.edit") && isBillable(ap) ? <input type="checkbox" className="size-6 flex-none" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} /> : undefined}
                     extra={l.partId && can("stock.view") ? <Link href={`/app/parts/${l.partId}`} className="text-xs font-medium underline">Stock</Link> : undefined}
                     status={<><Chip tone={isBillable(ap) ? "work" : ap === "declined" ? "bad" : "estimate"}>{APPROVAL_TEXT[ap]}</Chip>{ap !== "pending" && l.approvedBy && <span className="text-xs text-muted">by {l.approvedBy}{l.approvedAt ? ` · ${hhmm(l.approvedAt)}` : ""}</span>}</>}
-                    stock={l.partId && isBillable(ap) && can("jobs.edit") ? <PartTaken jobId={id} line={l} mechanic={assignee} locked={locked} /> : undefined}
+                    stock={taken(l)} ask={reasonBox(l, lab)}
                     onRemove={!locked && can("jobs.prices") ? () => remove(l, lab) : undefined} />
                 ); })}
                 {mainLines.length === 0 && <li className="px-4 py-6 text-center text-sm text-ink-2">Nothing approved yet.</li>}
@@ -248,7 +259,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                   <li key={l.id} className="flex min-h-[52px] flex-wrap items-center gap-3 rounded-xl border border-line px-3.5 py-1.5">
                     <input type="checkbox" className="size-6 rounded-[7px]" aria-label={`Done: ${l.name}`} checked={!!l.done} disabled={tick.isPending || locked} onChange={(e) => { tick.mutate({ l: l.id, d: e.target.checked }); if (lab) tick.mutate({ l: lab.id, d: e.target.checked }); }} />
                     <span className={`flex-1 text-base font-semibold ${l.done ? "line-through opacity-60" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span>
-                    {l.partId && <PartTaken jobId={id} line={l} locked={locked} />}
+                    {taken(l)}
                   </li>
                 ) : (
                   <li key={l.id} className="flex min-h-[52px] items-center gap-3 rounded-xl bg-[#fdf0c8] px-3.5 text-[15px] font-semibold text-[#7a4b05]"><Ico d={ICON.clock} s={20} />{l.name}: waiting for the customer to say yes. Do not start it.</li>
