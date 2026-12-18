@@ -7,6 +7,8 @@ import { Btn, NoAccess, Page, carName, jobNo } from "@/components/work";
 import { LoadGate } from "@/components/steps";
 import { steps, type J } from "@/lib/steps";
 import { formatPlate } from "@/lib/plate";
+import type { Garage } from "@/lib/api";
+import { GarageHead } from "@/components/print/GarageHead";
 
 /** The slip the guard checks at the gate. No phone number or prices on it: the guard only needs to know which car may leave. */
 export default function GatePassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -17,14 +19,14 @@ export default function GatePassPage({ params }: { params: Promise<{ id: string 
   return (
     <Page>
       <style>{"@page{size:A5;margin:10mm}@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}}"}</style>
-      <LoadGate q={q}>{(d) => <Slip id={id} d={d} garage={me?.garage.name ?? ""} />}</LoadGate>
+      <LoadGate q={q}>{(d) => <Slip id={id} d={d} garage={me?.garage} />}</LoadGate>
     </Page>
   );
 }
 
 const Row = ({ k, v }: { k: string; v: string }) => <div className="flex justify-between gap-4 border-b border-line py-2 text-[15px]"><span className="text-ink-2">{k}</span><b className="text-right">{v}</b></div>;
 
-function Slip({ id, d, garage }: { id: string; d: J; garage: string }) {
+function Slip({ id, d, garage }: { id: string; d: J; garage?: Garage }) {
   const h = d.handover; const b = d.bill;
   // a cancelled bill or a reversed payment takes the pass back
   const valid = !!h.gatePassNo && !!b && b.status === "issued" && (d.closed || !!d.money?.matches);
@@ -37,7 +39,7 @@ function Slip({ id, d, garage }: { id: string; d: J; garage: string }) {
       </div>
       {!valid ? <p role="alert" className="rounded-xl bg-[#fdf0c8] p-4 text-[15px] font-semibold text-[#7a4b05]">No gate pass yet. Make the bill, take the payment or put it on Udhaar, then press Create gate pass on the handover page.</p> : (
         <article className="mx-auto flex w-full max-w-[520px] flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-6">
-          <div className="flex items-start justify-between gap-3"><div><h1 className="m-0 font-heading text-2xl font-bold">Gate pass</h1><span className="text-[15px] font-semibold">{garage}</span></div><b className="font-mono text-2xl">{h.gatePassNo}</b></div>
+          <div className="flex items-start justify-between gap-3"><div className="flex flex-col gap-2"><GarageHead g={garage} /><h2 className="m-0 font-heading text-xl font-bold">Gate pass</h2></div><b className="font-mono text-2xl">{h.gatePassNo}</b></div>
           <div className="rounded-xl border-2 border-ink p-3 text-center font-mono text-3xl font-bold">{formatPlate(d.job.vehicle?.plate)}</div>
           <div>
             <Row k="Car" v={carName(d.job.vehicle)} />

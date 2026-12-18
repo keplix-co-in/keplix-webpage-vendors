@@ -59,7 +59,6 @@ export const teamApi = {
   patchGarage: (b: Record<string, unknown>) => request<{ garage: GarageProfile }>("/garage", { method: "PATCH", body: body(b) }).then((r) => r.garage),
   createRole: (b: { name: string; permissions: string[] }) => request<{ role: Role }>("/roles", { method: "POST", body: body(b) }).then((r) => r.role),
   renameRole: (id: string, b: { name?: string; permissions?: string[] }) => request<{ role: Role }>(`/roles/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.role),
-  resetPresets: () => request<{ roles: Role[] }>("/roles/reset-presets", { method: "POST" }),
   deleteRole: (id: string) => request<null>(`/roles/${id}`, { method: "DELETE" }),
   audit: (p: { person?: string; kind?: AuditKind; from?: string; to?: string; limit?: number; before?: string }) =>
     request<AuditResult>(`/audit${qs({ ...p, limit: p.limit ? String(p.limit) : undefined })}`),

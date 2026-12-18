@@ -20,10 +20,6 @@ export default function Roles() {
   const [saved, setSaved] = useState(false);
   const router = useRouter();
   const [mk, setMk] = useState<{ name: string; base: string } | null>(null);
-  const reset = useMutation({
-    mutationFn: () => teamApi.resetPresets(),
-    onSuccess: () => { setEdits({}); setSaved(false); void qc.invalidateQueries({ queryKey: ["roles"] }); void qc.invalidateQueries({ queryKey: ["me"] }); },
-  });
   const save = useMutation({
     mutationFn: async () => { for (const [id, perms] of Object.entries(edits)) await api.updateRole(id, perms.filter((p) => !OWNER_ONLY.includes(p))); },
     onSuccess: () => { setEdits({}); setSaved(true); void qc.invalidateQueries({ queryKey: ["roles"] }); void qc.invalidateQueries({ queryKey: ["me"] }); },
@@ -47,10 +43,9 @@ export default function Roles() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Roles and permissions" subtitle="Choose what Manager, Mechanic and Accountant can see and do.">
-        <button type="button" disabled={reset.isPending} onClick={() => { if (window.confirm("Put Manager, Mechanic and Accountant back to the built-in permissions? Custom roles stay as they are.")) reset.mutate(); }} className="min-h-11 px-2 text-[15px] font-semibold underline">Reset to presets</button>
         <Button onClick={() => save.mutate()} disabled={!changes || save.isPending}>{save.isPending ? "Saving…" : saved ? "Saved and logged" : "Save changes"}</Button>
       </PageHeader>
-      <ErrorNote error={save.error ?? reset.error ?? create.error} />
+      <ErrorNote error={save.error ?? create.error} />
       <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
         {owner && <RoleCard name="Owner" people={people(owner.id)} line="Everything. This role is locked and cannot be reduced." count={`${total} of ${total} permissions`} />}
         {others.map((r) => (

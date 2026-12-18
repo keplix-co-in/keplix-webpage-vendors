@@ -93,3 +93,15 @@ describe("Garage profile: bills, reviews, staff rules", () => {
     expect(screen.getByRole("button", { name: "Show bank details on bills: off" })).toBeDisabled();
   });
 });
+
+describe("Garage letterhead on printouts", () => {
+  it("shows name, address, phone and GSTIN for a registered garage, and no GSTIN otherwise", async () => {
+    const { GarageHead } = await import("@/components/print/GarageHead");
+    const { rerender } = render(<GarageHead g={{ id: "g", name: "Test Motors", city: "Pune", address: "Plot 1", phone: "9876543210", gstType: "regular", gstin: "27ABCDE1234F1Z5" }} title="Statement of account" />);
+    expect(screen.getByText("Test Motors")).toBeInTheDocument();
+    expect(screen.getByText("Plot 1, Pune")).toBeInTheDocument();
+    expect(screen.getByText(/Phone 9876543210 · GSTIN 27ABCDE1234F1Z5/)).toBeInTheDocument();
+    rerender(<GarageHead g={{ id: "g", name: "Test Motors", phone: "9876543210", gstType: "unregistered", gstin: "27ABCDE1234F1Z5" }} />);
+    expect(screen.queryByText(/GSTIN/)).toBeNull();
+  });
+});

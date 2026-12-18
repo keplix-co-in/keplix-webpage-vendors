@@ -7,7 +7,6 @@ import { supabase } from "@/lib/session";
 import { SetupWizardBoard } from "./boards/SetupWizard";
 import { SetupAddressBoard } from "./boards/SetupAddress";
 import { SetupUpiBoard } from "./boards/SetupUpi";
-import { SetupHoursBoard } from "./boards/SetupHours";
 import { SetupStaffBoard } from "./boards/SetupStaff";
 import { SetupDoneBoard } from "./boards/SetupDone";
 import { DRAFT_KEY, type Draft } from "./SignupForm";
@@ -21,16 +20,11 @@ const GST = [
   ["composition", "Composition", 'Flat tax scheme. Bills say "Bill of supply", no GST shown.'],
   ["unregistered", "Unregistered", "No GSTIN yet. Simple bills without tax."],
 ] as const;
-const DAYS = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]] as const;
-const DEFAULT_DAYS: Record<string, { open: boolean; from: string; to: string }> = Object.fromEntries(
-  DAYS.map(([k]) => [k, { open: k !== "sun", from: "09:00", to: k === "sat" ? "17:00" : "19:00" }]));
-const LANGS = [["en", "English", "inherit"], ["hi", "हिंदी", "'Mukta','Geist',sans-serif"], ["pa", "ਪੰਜਾਬੀ", "inherit"], ["mr", "मराठी", "'Mukta','Geist',sans-serif"]] as const;
 const ROLES = new Set(["mechanic", "manager", "receptionist"]);
 type Row = { name: string; phone: string; role: string };
 type Invite = { name: string; url: string; text: string; phone: string };
-const ampm = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
-/** Setup boards 9a to 9f: garage, address and GST, UPI and bank, hours and languages, staff, done. Each step saves to the server. */
+/** Setup boards 9a to 9f without the hours and languages board: garage, address and GST, UPI and bank, staff, done. Each step saves to the server. */
 export function SetupWizard() {
   const router = useRouter();
   const { f, set, on } = useForm();
@@ -38,8 +32,6 @@ export function SetupWizard() {
   const [ownerName, setOwnerName] = useState("");
   const [vehicle, setVehicle] = useState<"car" | "bike" | "both">("car");
   const [gst, setGst] = useState<"regular" | "composition" | "unregistered">("regular");
-  const [days, setDays] = useState(DEFAULT_DAYS);
-  const [langs, setLangs] = useState<string[]>(["en", "hi"]);
   const [rows, setRows] = useState<Row[]>([{ name: "", phone: "", role: "mechanic" }, { name: "", phone: "", role: "mechanic" }]);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [upiNote, setUpiNote] = useState("");
@@ -91,14 +83,11 @@ export function SetupWizard() {
       if (ifsc && !IFSC_RE.test(ifsc)) return fail("IFSC looks like HDFC0001234.");
       if (acc && !ifsc) return fail("Add the IFSC for this account, or clear the account number.");
       const ok = await save(() => api.updateGarage({ upiId: upi || null, upiName: upi ? (f.gname ?? "").trim() : null, bankAccountNo: acc || null, bankIfsc: ifsc || null }));
-      if (ok) setStep(3);
-    } else if (step === 3) {
-      if (langs.length === 0) return fail("Pick at least one language.");
-      const ok = await save(() => api.updateGarage({ openDays: days, languages: langs }));
       if (ok) setStep(4);
     }
   }
-  const back = () => { setErr(""); setStep((s) => Math.max(0, s - 1)); };
+  // step 3 (opening days and languages) was removed: nothing read what it saved, and the garage profile no longer asks for it
+  const back = () => { setErr(""); setStep((s) => (s === 4 ? 2 : Math.max(0, s - 1))); };
 
   async function finish() {
     const filled = rows.filter((r) => r.name.trim() || r.phone.trim());
@@ -135,11 +124,6 @@ export function SetupWizard() {
       {step === 0 && <SetupWizardBoard v={{ ...base, types: VEHICLES.map(([k, label, note]) => ({ label, note, on: vehicle === k ? "true" : "false", bg: vehicle === k ? "#fff0e6" : "#ffffff", border: vehicle === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setVehicle(k) })) }} />}
       {step === 1 && <SetupAddressBoard v={{ ...base, showGstin: gst === "regular", gstOptions: GST.map(([k, title, note]) => ({ title, note, on: gst === k ? "true" : "false", bg: gst === k ? "#fff0e6" : "#ffffff", border: gst === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setGst(k) })) }} />}
       {step === 2 && <SetupUpiBoard v={{ ...base, verify, upiNote }} />}
-      {step === 3 && <SetupHoursBoard v={{ ...base,
-        days: DAYS.map(([key, label]) => ({ key, label, open: days[key]!.open, hours: `${ampm(days[key]!.from)} to ${ampm(days[key]!.to)}` })),
-        toggleDay: (k: string) => setDays((d) => ({ ...d, [k]: { ...d[k]!, open: !d[k]!.open } })),
-        langs: LANGS.map(([key, label, font]) => ({ key, label, font, on: langs.includes(key) ? "true" : "false" })),
-        toggleLang: (k: string) => setLangs((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k])) }} />}
       {step === 4 && <SetupStaffBoard v={{ f, busy, err, back, rows,
         setRow: (i: number, k: keyof Row, val: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: val } : x))),
         addRow: () => setRows((r) => [...r, { name: "", phone: "", role: "mechanic" }]),

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
+import { GarageHead } from "@/components/print/GarageHead";
 import { Btn, FIELD_INPUT, NoAccess, Page } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 
@@ -33,7 +34,7 @@ export default function CustomerStatement({ params }: { params: Promise<{ id: st
       </div>
       <article className="mx-auto flex w-full max-w-[794px] flex-col gap-6 rounded-2xl border border-line bg-white p-10 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
-          <div><h1 className="m-0 font-heading text-2xl font-bold">{me?.garage.name}</h1><p className="m-0 text-sm text-ink-2">Statement of account</p></div>
+          <GarageHead g={me?.garage} title="Statement of account" />
           <div className="text-right text-sm"><div className="font-semibold">{s.customer.companyName ?? s.customer.name}</div>{s.customer.gstin && <div className="text-ink-2">GSTIN {s.customer.gstin}</div>}<div className="text-ink-2">{s.from ? d8(s.from) : "Start"} to {s.to ? d8(s.to) : "today"}</div></div>
         </header>
         <table className="w-full border-collapse text-sm">
