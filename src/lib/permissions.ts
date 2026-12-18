@@ -1,5 +1,5 @@
 export const ALL_PERMISSIONS = [
-  "garage.view","garage.edit","staff.view","staff.manage","roles.manage","audit.view",
+  "garage.view","garage.edit","garage.payments","staff.view","staff.manage","roles.manage","audit.view",
   "customers.view","customers.edit","customers.phone","jobs.view_all","jobs.view_own",
   "jobs.create","jobs.edit","jobs.assign","jobs.prices","bills.view","bills.create",
   "bills.cancel","payments.view","payments.record","payments.confirm","udhaar.view",

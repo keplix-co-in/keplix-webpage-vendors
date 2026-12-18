@@ -109,7 +109,7 @@ function QuickJob() {
             )}
           </FormSection>
           <FormSection title="3. Payment" hint="Leave a box at 0 if it was not used">
-            <MoneySplit text={text} onChange={setText} total={total} dueDate={due} onDue={setDue} customer={lk.customer?.name ?? name} upiId={me?.garage.upiId} problem={problem} />
+            <MoneySplit text={text} onChange={setText} total={total} dueDate={due} onDue={setDue} customer={lk.customer?.name ?? name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
             {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
           </FormSection>
         </div>

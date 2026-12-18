@@ -24,6 +24,9 @@ export interface Garage {
   id: string; name: string; phone?: string; city?: string; address?: string | null; placeOfSupply?: string | null; vehicleType?: "car"|"bike"|"both"; languages?: string[]; bankAccountNo?: string | null; bankIfsc?: string | null;
   gstType?: "regular"|"composition"|"unregistered"; gstin?: string | null;
   upiId?: string | null; upiName?: string | null;
+  /** Ways of paying this garage accepts (Garage profile > Get paid). A key set to false is switched off. */
+  payModes?: Record<string, boolean>;
+  logoDataUrl?: string | null;
   plan?: "free"|"starter"|"business"; trialEndsAt?: string | null;
 }
 export interface Role { id: string; key: string; name: string; permissions: string[]; isSystem: boolean }

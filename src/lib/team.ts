@@ -18,7 +18,11 @@ export interface StaffDetail {
 }
 export interface StaffInput { name: string; phone: string; roleId: string; title?: string | null; salaryType?: "monthly" | "daily" | null; salaryPaise?: number | null; joinedOn?: string | null }
 
+/** One workshop in the Branches block of the garage profile (stored as settings "branches"). Only the first block of fields is edited on screen. */
+export interface Branch { id: string; name: string; phone: string; address: string; manager: string; gstin: string; prefix: string; nextBill: number; jobPrefix: string; stockLocation: string; lowStockTo: string; allowMove: boolean; active: boolean; main: boolean }
+
 export interface GarageProfile {
+  vehicleType?: "car" | "bike" | "both";
   id: string; name: string; phone?: string; city?: string; gstType?: "regular" | "composition" | "unregistered"; gstin?: string | null;
   upiId?: string | null; upiName?: string | null; upiVerifiedAt?: string | null; plan?: string;
   logoDataUrl?: string | null;

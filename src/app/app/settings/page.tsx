@@ -8,35 +8,32 @@ import { useMe } from "@/hooks/useMe";
 import { Loading, PageHeader } from "@/components/ui";
 import { FOOT } from "@/components/settingsKit";
 
-interface Tile { href: string; title: string; note: string; line?: string; owner?: boolean }
+interface Tile { href: string; title: string; note: string; line?: string; need?: string; alt?: string }
 
 /** Settings home: every settings page in one place. The owner sees all of it; a manager sees only the pages their role allows. */
 export default function SettingsHome() {
-  const me = useMe(); const owner = me.data?.role.key === "owner";
-  const g = useQuery({ queryKey: ["garage-profile"], queryFn: teamApi.garage, enabled: owner });
+  const me = useMe(); const owner = me.data?.role.key === "owner"; // owner only: the plan page
+  const g = useQuery({ queryKey: ["garage-profile"], queryFn: teamApi.garage, enabled: !!me.data?.permissions?.includes("garage.view") });
   const plan = useQuery({ queryKey: ["plan"], queryFn: team2.plan, enabled: owner });
-  const pay = useQuery({ queryKey: ["settings", "payment"], queryFn: () => team2.section<{ upiIds: unknown[] }>("payment"), enabled: owner });
   const tr = useT();
   const can = (p: string) => !!me.data?.permissions?.includes(p);
   if (me.isLoading) return <Loading />;
   const gg = g.data;
+  // each tile shows for whoever holds the permission it needs (the server checks again); owner holds them all
   const tiles: Tile[] = [
-    { href: "/app/settings/garage", title: "Garage profile", note: "Name, address, hours, logo.", line: gg ? `${gg.name}${gg.city ? ` · ${gg.city}` : ""}` : undefined, owner: true },
-    { href: "/app/settings/invoice", title: "Invoice settings", note: "How bills look and are numbered.", line: gg ? `Series ${gg.invoicePrefix ?? "none"} · next ${String(gg.nextBillNumber ?? 1).padStart(4, "0")}` : undefined, owner: true },
-    { href: "/app/settings/payment", title: "Payment settings", note: "Where customer money goes.", line: pay.data ? ((pay.data.values.upiIds?.length ?? 0) > 0 || gg?.upiId ? "UPI ID set" : "UPI ID not set") : undefined, owner: true },
-    { href: "/app/settings/jobs", title: "Job settings", note: "Job numbers, statuses, check-in." },
-    { href: "/app/settings/roles", title: "Roles", note: "Who can do what.", owner: true },
-    { href: "/app/settings/branches", title: "Branches", note: "More than one workshop.", owner: true },
-    { href: "/app/settings/booking", title: "Online booking", note: "Your booking page and slots." },
-    { href: "/app/settings/integrations", title: "Integrations", note: "What KEPLIX is connected to.", owner: true },
-    { href: "/app/settings/data", title: "Data and safety", note: "Import, export, privacy, backup.", owner: true },
-    { href: "/app/settings/security", title: "Security", note: "PIN rules, 2-step login, alerts.", owner: true },
-    { href: "/app/settings/plan", title: "Plan and billing", note: "What you pay for.", line: plan.data ? `${plan.data.planName}${plan.data.onTrial ? ` trial · ${plan.data.trialDaysLeft} days left` : ""}` : undefined, owner: true },
-    { href: "/app/audit", title: "Audit log", note: "Every change, who and when." },
-    { href: "/app/catalogue", title: "Services & prices", note: "Your labour jobs and what you charge." },
-    { href: "/app/settings/account", title: "My account", note: "Your login, language and alerts." },
+    { href: "/app/settings/garage", title: "Garage profile", note: "Details, tax, bill numbers, UPI and bank, branches.", line: gg ? `${gg.name}${gg.city ? ` · ${gg.city}` : ""}` : undefined, need: "garage.view" },
+    { href: "/app/settings/invoice", title: "Invoice settings", note: "How bills look and print.", line: gg ? `Series ${gg.invoicePrefix ?? "none"} · next ${String(gg.nextBillNumber ?? 1).padStart(4, "0")}` : undefined, need: "garage.view" },
+    { href: "/app/settings/roles", title: "Roles", note: "Who can do what.", need: "roles.manage" },
+    { href: "/app/settings/booking", title: "Online booking", note: "Your booking page and slots.", need: "appointments.manage" },
+    { href: "/app/settings/integrations", title: "Integrations", note: "What KEPLIX is connected to.", need: "garage.view" },
+    { href: "/app/settings/data", title: "Data and safety", note: "Import, export, privacy, backup.", need: "staff.manage" },
+    { href: "/app/settings/security", title: "Security", note: "PIN rules, 2-step login, alerts.", need: "staff.manage" },
+    { href: "/app/settings/plan", title: "Plan and billing", note: "What you pay for.", line: plan.data ? `${plan.data.planName}${plan.data.onTrial ? ` trial · ${plan.data.trialDaysLeft} days left` : ""}` : undefined, need: "staff.manage" },
+    { href: "/app/audit", title: "Audit log", note: "Every change, who and when.", need: "audit.view" },
+    { href: "/app/catalogue", title: "Services & prices", note: "Your labour jobs and what you charge.", need: "jobs.prices", alt: "bills.view" },
+    { href: "/app/settings/account", title: "My account", note: "Your name and language." },
   ];
-  const show = tiles.filter((t) => (t.owner ? owner : t.href === "/app/settings/account" || owner || (t.href === "/app/settings/jobs" && can("garage.view") && can("jobs.view_all")) || (t.href === "/app/audit" && can("audit.view")) || (t.href === "/app/catalogue" && (can("jobs.prices") || can("bills.view"))) || (t.href === "/app/settings/booking" && can("appointments.manage"))));
+  const show = tiles.filter((t) => !t.need || can(t.need) || (!!t.alt && can(t.alt)));
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={tr("Settings")} subtitle={tr("Everything about how your garage runs, in one place.")}><Link href="/app/audit" className="text-sm font-semibold underline">{tr("See what changed lately")}</Link></PageHeader>

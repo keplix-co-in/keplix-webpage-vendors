@@ -54,7 +54,7 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
           </div>
         ))}
         {collectable > 0 && <>
-          <MoneySplit text={text} onChange={setText} total={collectable} dueDate={due} onDue={setDue} customer={bill.customer?.name} upiId={me?.garage.upiId} problem={problem} />
+          <MoneySplit text={text} onChange={setText} total={collectable} dueDate={due} onDue={setDue} customer={bill.customer?.name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
           {split.upi > 0 && (
             <div className="flex flex-col gap-1.5"><label htmlFor="rp-utr" className={FIELD_LABEL}>UTR from your bank app</label>
               <input id="rp-utr" inputMode="numeric" maxLength={12} placeholder="12 digits" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono tracking-[.08em]`} />

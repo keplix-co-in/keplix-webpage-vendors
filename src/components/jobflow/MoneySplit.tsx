@@ -7,10 +7,12 @@ export type SplitText = { [K in keyof Split]: string };
 export const toSplit = (t: SplitText): Split => ({ cash: rupeesToPaise(t.cash || "0") ?? 0, upi: rupeesToPaise(t.upi || "0") ?? 0, card: rupeesToPaise(t.card || "0") ?? 0, udhaar: rupeesToPaise(t.udhaar || "0") ?? 0 });
 
 /** Board "Payment": cash, UPI, card and Pay later (Udhaar). Part payment is fine. Udhaar needs a due date. */
-export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, upiId, problem, disabled }: { text: SplitText; onChange: (t: SplitText) => void; total: number; dueDate: string; onDue: (d: string) => void; customer?: string; upiId?: string | null; problem?: string | null; disabled?: boolean }) {
+export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, upiId, modes, problem, disabled }: { text: SplitText; onChange: (t: SplitText) => void; total: number; dueDate: string; onDue: (d: string) => void; customer?: string; upiId?: string | null; modes?: Record<string, boolean>; problem?: string | null; disabled?: boolean }) {
   const s = toSplit(text);
   const bal = balancePaise(total, s);
   const over = settled(s) > total;
+  // Garage profile > Get paid: a way of paying the owner switched off is not offered
+  const on = (k: keyof Split) => modes?.[k] !== false;
   const field = (k: keyof Split, label: string, hint: string) => (
     <div className="flex flex-col gap-1.5"><label htmlFor={`pay-${k}`} className={FIELD_LABEL}>{label}</label>
       <input id={`pay-${k}`} inputMode="decimal" placeholder="0" disabled={disabled} className={`${FIELD_INPUT} text-right tabular-nums`} value={text[k]} onChange={(e) => onChange({ ...text, [k]: e.target.value })} /><span className={HINT}>{hint}</span></div>
@@ -18,10 +20,10 @@ export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, up
   return (
     <div className="flex flex-col gap-3.5">
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))]">
-        {field("cash", "Cash (₹)", "Goes into the cash book for today.")}
-        {field("upi", "UPI (₹)", upiId ? `To ${upiId}. Match the UTR later if needed.` : "Match the UTR later if needed.")}
-        {field("card", "Card (₹)", "Card machine slip number goes on the payment.")}
-        {field("udhaar", "Pay later (Udhaar) (₹)", "The customer pays this later.")}
+        {on("cash") && field("cash", "Cash (₹)", "Goes into the cash book for today.")}
+        {on("upi") && field("upi", "UPI (₹)", upiId ? `To ${upiId}. Match the UTR later if needed.` : "Match the UTR later if needed.")}
+        {on("card") && field("card", "Card (₹)", "Card machine slip number goes on the payment.")}
+        {on("udhaar") && field("udhaar", "Pay later (Udhaar) (₹)", "The customer pays this later.")}
       </div>
       <div role="status" className="flex flex-wrap justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: bal === 0 && !over ? "#e8f7ee" : "#fdf0c8" }}>
         <span>{MONEY_LINE(s, total)}</span>

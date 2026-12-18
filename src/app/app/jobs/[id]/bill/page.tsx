@@ -101,7 +101,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             </Section>
           ) : (
             <Section id="bill-pay" title="Payment" aside={<span className="font-normal text-ink-2">Part payment is fine. Leave a box at 0 if it was not used</span>}>
-              <MoneySplit text={text} onChange={setText} total={toCollect} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} problem={problem} />
+              <MoneySplit text={text} onChange={setText} total={toCollect} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
               {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
               <span className="text-[13px] text-muted">Example: part UPI and the rest on Udhaar. The job can only close when the bill is fully paid or put on Udhaar.</span>
             </Section>

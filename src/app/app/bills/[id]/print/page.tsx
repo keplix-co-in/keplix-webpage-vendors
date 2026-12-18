@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import { use } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -35,7 +36,7 @@ export default function BillPrint({ params }: { params: Promise<{ id: string }> 
       <article aria-label="Invoice" className="mx-auto w-full max-w-[794px] bg-white p-8 text-[13px] text-black shadow-sm">
         {cancelled && <p className="mb-4 border-4 border-black py-2 text-center text-2xl font-bold tracking-[.2em]">CANCELLED</p>}
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black pb-4">
-          <div className="flex flex-col gap-0.5"><span className="font-heading text-2xl font-bold">{g?.name}</span>{g?.address && <span>{g.address}</span>}{g?.gstin && <span>GSTIN <b className="font-mono">{g.gstin}</b> · {`${gstType[0]!.toUpperCase()}${gstType.slice(1)}`}</span>}<span>{g?.upiId ? `UPI ${g.upiId}` : ""}{g?.phone ? ` · ${g.phone}` : ""}</span></div>
+          <div className="flex items-start gap-3">{g?.logoDataUrl && <img src={g.logoDataUrl} alt="" className="h-14 w-14 object-contain" />}<div className="flex flex-col gap-0.5"><span className="font-heading text-2xl font-bold">{g?.name}</span>{g?.address && <span>{g.address}</span>}{g?.gstin && <span>GSTIN <b className="font-mono">{g.gstin}</b> · {`${gstType[0]!.toUpperCase()}${gstType.slice(1)}`}</span>}<span>{g?.upiId ? `UPI ${g.upiId}` : ""}{g?.phone ? ` · ${g.phone}` : ""}</span></div></div>
           <div className="flex flex-col gap-0.5 sm:text-right"><span className="text-xs font-bold tracking-[.12em]">{docTitle(gstType).toUpperCase()}</span><b className="font-mono text-lg">{billNo(b.number, b.issuedAt, b.invoiceNo)}</b><span>Date: {new Date(b.issuedAt ?? "").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</span>{b.job && <span>Job card: J-{b.job.number}</span>}<span className="text-xs">Original for customer</span></div>
         </header>
         <section className="grid gap-4 border-b border-black/20 py-4 sm:grid-cols-2">

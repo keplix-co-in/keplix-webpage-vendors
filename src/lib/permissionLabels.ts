@@ -49,7 +49,8 @@ export const PERM_GROUPS: PermGroup[] = [
   ] },
   { name: "Garage settings", items: [
     { key: "garage.view", label: "See the garage profile" },
-    { key: "garage.edit", label: "Edit the garage profile" },
+    { key: "garage.edit", label: "Edit garage details, tax and branches" },
+    { key: "garage.payments", label: "Change UPI and bank details, and see the full bank account number", note: "Owner decides who gets this." },
     { key: "roles.manage", label: "Edit roles and permissions" },
     { key: "audit.view", label: "See the audit log" },
   ] },

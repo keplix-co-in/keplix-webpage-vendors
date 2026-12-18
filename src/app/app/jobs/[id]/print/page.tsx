@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import { use, useState } from "react";
 import { callablePhone } from "@/lib/phone";
 import Link from "next/link";
@@ -93,7 +94,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
     <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)] print:gap-3 print:p-0 print:shadow-none">
       {/* a div, not <header>: the print CSS hides every header */}
       <div className="flex flex-wrap items-start justify-between gap-6 border-b-[3px] border-ink pb-[18px]">
-        <div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>GSTIN <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}Phone {d.garage?.phone}</span></div>
+        <div className="flex items-start gap-4">{d.garage?.logoDataUrl && <img src={d.garage.logoDataUrl} alt="" className="h-16 w-16 object-contain" />}<div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>GSTIN <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}Phone {d.garage?.phone}</span></div></div>
         <div className="flex flex-col items-end gap-1.5"><span className="font-heading text-[30px] font-bold tracking-[.04em]">JOB CARD</span><span className="rounded-md border-2 border-ink px-3.5 py-0.5 font-mono text-[30px] font-semibold">J-{j.number}</span></div>
       </div>
       <div className="grid gap-3.5 md:grid-cols-3 print:grid-cols-3">
