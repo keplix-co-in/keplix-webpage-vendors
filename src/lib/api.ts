@@ -27,6 +27,9 @@ export interface Garage {
   /** Ways of paying this garage accepts (Garage profile > Get paid). A key set to false is switched off. */
   payModes?: Record<string, boolean>;
   logoDataUrl?: string | null;
+  billTerms?: string | null;
+  /** Bank details for the bill footer: only present when the owner switched on "Show bank details on bills". */
+  billBank?: { name: string | null; bank: string | null; accountNo: string; ifsc: string | null } | null;
   plan?: "free"|"starter"|"business"; trialEndsAt?: string | null;
 }
 export interface Role { id: string; key: string; name: string; permissions: string[]; isSystem: boolean }

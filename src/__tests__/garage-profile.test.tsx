@@ -73,3 +73,23 @@ describe("Ways of paying", () => {
     expect(screen.queryByLabelText("Card (₹)")).toBeNull();
   });
 });
+
+describe("Garage profile: bills, reviews, staff rules", () => {
+  it("owner sees HSN/SAC, bill terms, review link, discount limit and the show-bank switch", async () => {
+    perms.list = ["garage.view", "garage.edit", "garage.payments", "staff.manage"];
+    wrap(<GarageSettings />);
+    expect(await screen.findByLabelText(/Bill terms/)).not.toBeDisabled();
+    expect(screen.getByLabelText(/Parts, default HSN/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Google review link/)).not.toBeDisabled();
+    expect(screen.getByLabelText(/Highest discount staff can give/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show bank details on bills: off" })).not.toBeDisabled();
+  });
+  it("a manager sees the review link and terms read-only and never the staff rules", async () => {
+    perms.list = ["garage.view"];
+    wrap(<GarageSettings />);
+    expect(await screen.findByLabelText(/Bill terms/)).toBeDisabled();
+    expect(screen.getByLabelText(/Google review link/)).toBeDisabled();
+    expect(screen.queryByLabelText(/Highest discount staff can give/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Show bank details on bills: off" })).toBeDisabled();
+  });
+});

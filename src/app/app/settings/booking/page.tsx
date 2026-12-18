@@ -86,9 +86,9 @@ export default function BookingSettingsPage() {
               <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))]">
                 <div className="flex flex-col gap-1.5"><label htmlFor="b-len" className="text-[13px] font-semibold text-ink-2">Slot length</label>
                   <select id="b-len" disabled={dis} value={s.slotMinutes} onChange={(e) => set({ slotMinutes: Number(e.target.value) })} className={FIELD_INPUT}>{[[30, "30 minutes"], [60, "1 hour"], [90, "90 minutes"], [120, "2 hours"]].map(([m, l]) => <option key={m} value={m}>{l}</option>)}</select><span className={hint}>Time one car is expected to take.</span></div>
-                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-cap" label="Cars per slot" note="How many cars you can take at the same time." value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
-                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-adv" label="Book up to" note="Days ahead a customer can pick a slot." value={s.advanceDays} min={1} disabled={dis} onSave={(n) => set({ advanceDays: n })} />
-                <Num key={`${s.carsPerSlot}-${s.advanceDays}-${s.noticeHours}`} id="b-min" label="Shortest notice" note="Hours before the slot. Stops last-minute bookings." value={s.noticeHours} min={0} disabled={dis} onSave={(n) => set({ noticeHours: n })} />
+                <Num id="b-cap" label="Cars per slot" note="How many cars you can take at the same time." value={s.carsPerSlot} min={1} disabled={dis} onSave={(n) => set({ carsPerSlot: n })} />
+                <Num id="b-adv" label="Book up to" note="Days ahead a customer can pick a slot." value={s.advanceDays} min={1} disabled={dis} onSave={(n) => set({ advanceDays: n })} />
+                <Num id="b-min" label="Shortest notice" note="Hours before the slot. Stops last-minute bookings." value={s.noticeHours} min={0} disabled={dis} onSave={(n) => set({ noticeHours: n })} />
               </div>
               <fieldset className="m-0 flex flex-col gap-2 border-0 p-0"><legend className="pb-1.5 text-[13px] font-semibold text-ink-2">When a booking comes in</legend>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-2.5">

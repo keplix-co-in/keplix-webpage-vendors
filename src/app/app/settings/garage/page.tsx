@@ -9,7 +9,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { shrink } from "@/components/steps";
 import { fmtDate } from "@/lib/dates";
 import { Switch } from "@/components/Switch";
-import { Button, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, ViewOnly } from "@/components/ui";
+import { Button, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, Textarea, ViewOnly } from "@/components/ui";
 
 const SEC = "flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]";
 const H2 = "font-sans text-[17px] font-[650]";
@@ -17,6 +17,7 @@ const SUB = "-mt-2 text-[13px] text-ink-2";
 const NOTE = "rounded-xl bg-sunken p-3 text-sm text-ink-2";
 type Form = Partial<GarageProfile> & { nextBill?: string };
 type Modes = Record<string, boolean>;
+type Inv = { hsnParts: string; sacLabour: string };
 const GST: { v: NonNullable<GarageProfile["gstType"]>; name: string; note: string }[] = [
   { v: "regular", name: "Regular", note: "Charge CGST + SGST or IGST. Claim input credit." },
   { v: "composition", name: "Composition", note: "Flat low tax. No tax line on bills." },
@@ -29,11 +30,11 @@ const MODES: [string, string, string][] = [["upi", "UPI", "Customer pays to your
 const VEHICLES: [string, string][] = [["car", "Cars"], ["bike", "Bikes"], ["both", "Cars and bikes"]];
 const pad = (n: number) => String(n).padStart(4, "0");
 const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
-const GARAGE_KEYS = ["name", "phone", "city", "address", "vehicleType", "logoDataUrl", "gstType", "gstin", "placeOfSupply", "invoicePrefix", "upiId", "upiName", "bankAccountName", "bankName", "bankIfsc", "bankAccountNo"] as const;
+const GARAGE_KEYS = ["billTerms", "showBank", "name", "phone", "city", "address", "vehicleType", "logoDataUrl", "gstType", "gstin", "placeOfSupply", "invoicePrefix", "upiId", "upiName", "bankAccountName", "bankName", "bankIfsc", "bankAccountNo"] as const;
 const KEEP_BLANK = ["name", "phone", "city", "gstType", "vehicleType"];
 
 /**
- * Garage profile, in four blocks: details, tax and bill numbers, get paid (UPI, bank, ways of paying), branches.
+ * Garage profile: details, tax and bills (numbers, HSN/SAC, terms), get paid (UPI, bank, ways of paying), reviews, staff discount limit, branches.
  * What the owner gave at sign-up is shown filled in and is never asked twice here.
  * Who may change what: garage.edit = details, tax, branches. garage.payments = UPI, bank, ways of paying. The server enforces both.
  */
@@ -43,6 +44,12 @@ export default function GarageSettings() {
   const pay = useQuery({ queryKey: ["settings", "payment"], queryFn: () => team2.section<{ modes: Modes }>("payment"), enabled: can("garage.view") });
   const br = useQuery({ queryKey: ["settings", "branches"], queryFn: () => team2.section<{ list: Branch[] }>("branches"), enabled: can("garage.view") });
   const [edits, setEdits] = useState<Form>({});
+  const inv = useQuery({ queryKey: ["settings", "invoice"], queryFn: () => team2.section<Inv>("invoice"), enabled: can("garage.view") });
+  const rev = useQuery({ queryKey: ["settings", "integrations"], queryFn: () => team2.section<{ reviewLink: string }>("integrations"), enabled: can("garage.view") });
+  const sec = useQuery({ queryKey: ["settings", "security"], queryFn: () => team2.section<{ discountLimitPct: number }>("security"), enabled: can("staff.manage") });
+  const [invEdits, setInvEdits] = useState<Partial<Inv>>({});
+  const [reviewEdit, setReviewEdit] = useState<string | null>(null);
+  const [discEdit, setDiscEdit] = useState<string | null>(null);
   const [modeEdits, setModeEdits] = useState<Modes | null>(null);
   const [branchEdits, setBranchEdits] = useState<Branch[] | null>(null);
   const [upiOpened, setUpiOpened] = useState(false);
@@ -52,7 +59,7 @@ export default function GarageSettings() {
   const edit = can("garage.edit"); const money = can("garage.payments");
   const modes: Modes = modeEdits ?? pay.data?.values.modes ?? {};
   const branches: Branch[] = branchEdits ?? br.data?.values.list ?? [];
-  const after = () => { for (const k of [["garage-profile"], ["garage"], ["me"], ["settings", "payment"], ["settings", "branches"]]) void qc.invalidateQueries({ queryKey: k }); };
+  const after = () => { for (const k of [["garage-profile"], ["garage"], ["me"], ["settings", "payment"], ["settings", "branches"], ["settings", "invoice"], ["settings", "integrations"], ["settings", "security"]]) void qc.invalidateQueries({ queryKey: k }); };
   const save = useMutation({
     mutationFn: async () => {
       const body: Record<string, unknown> = {};
@@ -60,15 +67,23 @@ export default function GarageSettings() {
       if (edits.nextBill !== undefined && Number(edits.nextBill) !== g!.nextBillNumber) body.nextBillNumber = Number(edits.nextBill);
       if (Object.keys(body).length) await teamApi.patchGarage(body);
       if (modeEdits) await team2.saveSection("payment", { modes: modeEdits });
+      if (Object.keys(invEdits).length) await team2.saveSection("invoice", invEdits);
+      if (reviewEdit !== null) await team2.saveSection("integrations", { reviewLink: reviewEdit.trim() });
+      if (discEdit !== null) await team2.saveSection("security", { discountLimitPct: Number(discEdit) });
       if (branchEdits) await team2.saveSection("branches", { list: branchEdits });
     },
-    onSuccess: () => { setEdits({}); setModeEdits(null); setBranchEdits(null); setErr(null); after(); },
+    onSuccess: () => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); after(); },
   });
   const verify = useMutation({ mutationFn: () => teamApi.patchGarage({ upiVerified: true }), onSuccess: () => { setUpiOpened(false); after(); } });
   if (!can("garage.view")) return <NoAccess need="See the garage profile" person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
   if (!g) return <ErrorState what="the garage profile" error={q.error} onRetry={() => q.refetch()} />;
-  const dirty = Object.keys(edits).length > 0 || !!modeEdits || !!branchEdits;
+  const dirty = Object.keys(edits).length > 0 || !!modeEdits || !!branchEdits || Object.keys(invEdits).length > 0 || reviewEdit !== null || discEdit !== null;
+  const reviewLink = reviewEdit ?? rev.data?.values.reviewLink ?? "";
+  const reviewBad = reviewLink.trim() !== "" && !/^https:\/\/\S+$/.test(reviewLink.trim());
+  const discount = discEdit ?? String(sec.data?.values.discountLimitPct ?? 10);
+  const discBad = discount === "" || Number(discount) < 0 || Number(discount) > 100 || !Number.isInteger(Number(discount));
+  const invV: Inv = { hsnParts: "8708", sacLabour: "9987", ...inv.data?.values, ...invEdits };
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setEdits((e) => ({ ...e, [k]: v }));
   const logo = f.logoDataUrl || null;
   const gst = f.gstType ?? "unregistered";
@@ -80,6 +95,8 @@ export default function GarageSettings() {
   const submit = () => {
     if (gstinBad || branchGstBad) return setErr("GSTIN must be 15 characters.");
     if (upiBad) return setErr("That UPI ID does not look right. It looks like name@bank.");
+    if (reviewBad) return setErr("The review link must start with https://");
+    if (discBad) return setErr("The discount limit is a whole number from 0 to 100.");
     if (Object.keys(modes).length && !MODES.some(([k]) => modes[k] !== false)) return setErr("Keep at least one way of paying switched on.");
     setErr(null); save.mutate();
   };
@@ -97,7 +114,7 @@ export default function GarageSettings() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Garage profile" subtitle="Who you are, how you charge tax, and where your money goes.">
         {!edit && !money && <ViewOnly />}
-        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setEdits({}); setModeEdits(null); setBranchEdits(null); setErr(null); }}>Cancel</Button>
+        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); }}>Cancel</Button>
           <Button disabled={!dirty || save.isPending} onClick={submit}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{save.isPending ? "Saving…" : "Save changes"}</Button></>}
       </PageHeader>
       <ErrorNote error={save.error ?? verify.error} />
@@ -125,7 +142,7 @@ export default function GarageSettings() {
             <Field label="Vehicles you work on"><Select value={f.vehicleType ?? "both"} disabled={!edit} onChange={(e) => set("vehicleType", e.target.value as GarageProfile["vehicleType"])}>{VEHICLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
           </section>
           <section aria-labelledby="gs-h" className={SEC}>
-            <h2 id="gs-h" className={H2}>Tax and bill numbers</h2><p className={SUB}>Pick what your garage is registered as. Bills change to match.</p>
+            <h2 id="gs-h" className={H2}>Tax and bills</h2><p className={SUB}>Pick what your garage is registered as. Bills change to match.</p>
             <div role="radiogroup" aria-label="GST type" className="flex flex-col gap-2.5">{GST.map(radio)}</div>
             {gst !== "unregistered" && (
               <div className="grid gap-3.5 md:grid-cols-2">
@@ -139,7 +156,13 @@ export default function GarageSettings() {
               <Field label="Bill prefix" hint="Numbers go up by one and never repeat. A new prefix starts a new series."><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
               <Field label="Next bill number" hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}.` : "No bill made yet."}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
-            <Link href="/app/settings/invoice" className="w-fit text-sm font-semibold underline">HSN codes, paper size and bill terms: Invoice settings</Link>
+            {gst !== "unregistered" && (
+              <div className="grid gap-3.5 md:grid-cols-2">
+                <Field label="Parts, default HSN" hint="Used when a part has no code. Auto parts for motor vehicles is 8708."><Input value={invV.hsnParts} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, hsnParts: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
+                <Field label="Labour, default SAC" hint="Used for service and labour lines. Repair and maintenance is 9987."><Input value={invV.sacLabour} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, sacLabour: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
+              </div>
+            )}
+            <Field label="Bill terms" hint="Printed at the bottom of every bill, one point per line (up to 5). Leave empty to use the standard terms."><Textarea rows={4} value={f.billTerms ?? ""} disabled={!edit} onChange={(e) => set("billTerms", e.target.value.split("\n").slice(0, 5).join("\n"))} /></Field>
           </section>
           <section aria-labelledby="up-h" className={SEC}>
             <h2 id="up-h" className={H2}>Get paid</h2><p className={SUB}>Customers pay straight to you. KEPLIX takes ₹0 and never touches the money.</p>
@@ -157,6 +180,7 @@ export default function GarageSettings() {
               <Field label="Account number" hint={money ? undefined : "Only the last 4 digits are shown to you."}><Input inputMode="numeric" value={f.bankAccountNo ?? ""} disabled={!money} onChange={(e) => set("bankAccountNo", e.target.value.replace(/\D/g, ""))} /></Field>
               <Field label="IFSC"><Input value={f.bankIfsc ?? ""} disabled={!money} onChange={(e) => set("bankIfsc", e.target.value.toUpperCase())} maxLength={11} placeholder="HDFC0001234" /></Field>
             </div>
+            <div className="flex items-start justify-between gap-4 border-t border-line-soft pt-3"><div className="flex flex-col"><span className="text-[15px] font-semibold">Show bank details on bills</span><span className="text-[13px] text-ink-2">Prints your account name, number and IFSC at the bottom of the bill, for customers who pay by transfer.</span></div><Switch on={!!f.showBank} label="Show bank details on bills" disabled={!money} onChange={() => set("showBank", !f.showBank)} /></div>
             <h3 className="mt-1 text-[15px] font-semibold">Ways of paying you accept</h3>
             <p className="-mt-2 text-[13px] text-ink-2">Only these show when someone records a payment. At least one must stay on.</p>
             {MODES.map(([k, label, note]) => (
@@ -166,6 +190,17 @@ export default function GarageSettings() {
               </div>
             ))}
           </section>
+          <section aria-labelledby="rv-h" className={SEC}>
+            <h2 id="rv-h" className={H2}>Reviews</h2><p className={SUB}>After a car is delivered you can send the customer a review page. Happy customers (4 or 5 stars) are sent on to your Google review link. Unhappy ones (3 or fewer) become a complaint for you to handle.</p>
+            <Field label="Google review link" hint="Open your Google Business profile, press Ask for reviews, and paste the link here." error={reviewBad ? "The link must start with https://" : null}><Input value={reviewLink} disabled={!edit} invalid={reviewBad} onChange={(e) => setReviewEdit(e.target.value)} placeholder="https://g.page/r/..." /></Field>
+          </section>
+          {can("staff.manage") && (
+            <section aria-labelledby="st-h" className={SEC}>
+              <h2 id="st-h" className={H2}>Staff rules</h2><p className={SUB}>Only you can see and change these.</p>
+              <Field label="Highest discount staff can give (%)" hint="Above this, the owner or manager has to approve." error={discBad ? "A whole number from 0 to 100." : null}><Input inputMode="numeric" value={discount} invalid={discBad} onChange={(e) => setDiscEdit(e.target.value.replace(/\D/g, ""))} /></Field>
+              <p className={NOTE}>Staff PINs lock for a while after 5 wrong tries. This is built in and cannot be switched off.</p>
+            </section>
+          )}
           <section aria-labelledby="br-h" className={SEC}>
             <h2 id="br-h" className={H2}>Branches</h2><p className={SUB}>Other workshops you run. Jobs, stock and bills are still kept per garage for now.</p>
             {branches.map((b) => (
