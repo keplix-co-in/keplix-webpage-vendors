@@ -59,3 +59,10 @@ describe("CA export files", () => {
     expect(Object.keys(rows[0]!).join()).not.toContain("Paise");
   });
 });
+
+describe("csv formula injection", () => {
+  it("defuses cells that start with = + - @ but leaves numbers alone", () => {
+    const t = toCsv([{ name: "S", rows: [{ a: '=HYPERLINK("x")', b: "+91", c: "@x", d: "Asha", e: -5 }] }]);
+    expect(t).toContain(`"'=HYPERLINK(""x"")","'+91","'@x","Asha","-5"`);
+  });
+});

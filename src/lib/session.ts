@@ -28,7 +28,10 @@ export async function getToken(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+/** Customer data kept on this device (bill draft, signup draft, recent searches): wiped at sign-out so the next person on a shared phone/PC sees none of it. */
+const DEVICE_KEYS = ["keplix.billdraft", "gos_signup_draft", "gos-recent-searches"];
 export async function signOut() {
   setStaffToken(null);
+  if (typeof window !== "undefined") for (const k of DEVICE_KEYS) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
   await supabase()?.auth.signOut();
 }
