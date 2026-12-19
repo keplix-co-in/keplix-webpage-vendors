@@ -285,8 +285,9 @@ export interface AttendanceRegister {
   month: string; staff: { membershipId: string; name: string; role: string }[];
   entries: { membershipId: string; date: string; status: AttStatus }[]; summary: Record<string, Partial<Record<AttStatus, number>>>;
 }
-export interface InvitePreview { garageName: string; staffName: string; roleName: string; ownerName?: string | null; roleKey?: string }
-export interface InviteResult { url: string; whatsappText: string; expiresInHours: number }
+export interface InvitePreview { garageName: string; staffName: string; roleName: string; ownerName?: string | null; roleKey?: string; old?: boolean }
+/** `code` is shown to the owner once: it is not in the link or the message. */
+export interface InviteResult { url: string; code: string; whatsappText: string; expiresInHours: number }
 /** Error code the backend returns on /me when the Supabase user has no garage yet (404). */
 export const NO_GARAGE = "NO_GARAGE";
 
@@ -333,7 +334,8 @@ export const api = {
   createGarage: (b: { garageName: string; ownerName: string; phone: string; city: string; address?: string; vehicleType?: string; gstType: string }) => request<{ garage: Garage }>("/auth/garage", { method: "POST", body: body(b) }).then((r) => r.garage),
   staffLogin: (b: { phone: string; pin: string }) => request<{ token: string }>("/auth/staff/login", { method: "POST", body: body(b), auth: false }),
   invite: (token: string) => request<InvitePreview>(`/invites/${token}`, { auth: false }),
-  acceptInvite: (token: string, pin: string, extra: { name?: string; language?: "en" | "hi" } = {}) => request<{ token: string }>(`/invites/${token}/accept`, { method: "POST", body: body({ pin, ...extra }), auth: false }),
+  acceptInvite: (token: string, pin: string, proof: { phone: string; code: string }, extra: { name?: string; language?: "en" | "hi" } = {}) => request<{ token: string }>(`/invites/${token}/accept`, { method: "POST", body: body({ pin, ...proof, ...extra }), auth: false }),
+  verifyInvite: (token: string, proof: { phone: string; code: string }) => request<{ ok: true }>(`/invites/${token}/verify`, { method: "POST", body: body(proof), auth: false }),
   garage: () => request<{ garage: Garage }>("/garage").then((r) => r.garage),
   updateGarage: (b: Partial<Garage> & Record<string, unknown>) => request<{ garage: Garage }>("/garage", { method: "PATCH", body: body(b) }).then((r) => r.garage),
   roles: () => request<RolesResult>("/roles"),
@@ -342,6 +344,7 @@ export const api = {
   addStaff: (b: { name: string; phone: string; roleId: string }) => request<{ staff: Staff }>("/staff", { method: "POST", body: body(b) }).then((r) => r.staff),
   updateStaff: (id: string, b: Partial<{ name: string; roleId: string; active: boolean }>) => request<{ staff: Staff }>(`/staff/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.staff),
   inviteStaff: (id: string) => request<InviteResult>(`/staff/${id}/invite`, { method: "POST" }),
+  revokeInvite: (id: string) => request<{ revoked: number }>(`/staff/${id}/invite`, { method: "DELETE" }),
   customers: (q?: string) => request<{ customers: Customer[] }>(`/customers${qs({ q })}`).then((r) => r.customers),
   customer: (id: string) => request<{ customer: Customer }>(`/customers/${id}`).then((r) => r.customer),
   addCustomer: (b: { name: string; phone: string; notes?: string; type?: "person" | "company"; companyName?: string; gstin?: string; contactName?: string; contactPhone?: string; street?: string; city?: string; state?: string; pincode?: string }) => request<{ customer: Customer }>("/customers", { method: "POST", body: body(b) }).then((r) => r.customer),

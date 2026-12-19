@@ -2,9 +2,10 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, type InviteResult } from "@/lib/api";
+import { InviteSend } from "@/components/staff/InviteSend";
 import { useCan, useIsOwner, useMe } from "@/hooks/useMe";
-import { ago, initials, teamApi, waLink } from "@/lib/team";
+import { ago, initials, teamApi } from "@/lib/team";
 import { fmtDate, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { Button, Crumb, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, Select, StatusPill } from "@/components/ui";
@@ -32,10 +33,10 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const [askDx, setAskDx] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ title: string; type: "monthly" | "daily"; amount: string; join: string } | null>(null);
-  const [wa, setWa] = useState<string | null>(null);
+  const [wa, setWa] = useState<InviteResult | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["staff"] }); };
   const patch = useMutation({ mutationFn: (b: Parameters<typeof teamApi.patchStaff>[1]) => teamApi.patchStaff(id, b), onSuccess: () => { setAskDx(false); setRole(null); setEdit(null); refresh(); } });
-  const pin = useMutation({ mutationFn: () => api.inviteStaff(id), onSuccess: (r) => setWa(r.whatsappText) });
+  const pin = useMutation({ mutationFn: () => api.inviteStaff(id), onSuccess: (r) => { setWa(r); void qc.invalidateQueries({ queryKey: ["staff"] }); } });
   if (!can("staff.view")) return <NoAccess need="View staff" person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
   if (!q.data) return <ErrorState what="this person" error={q.error} onRetry={() => q.refetch()} />;
@@ -143,12 +144,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
             <div className="flex flex-col gap-1 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-2">Sign-in</span><span className="font-semibold">{isOwnerRow ? "Email or Google" : "PIN on phone"}</span></div>
               {!isOwnerRow && <div className="flex justify-between gap-3"><span className="text-ink-2">PIN</span><span className={`font-semibold ${s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{s.hasPin ? "Set" : "Not set yet"}</span></div>}
               <div className="flex justify-between gap-3"><span className="text-ink-2">Last seen</span><span className="font-semibold">{ago(s.lastActiveAt)}</span></div></div>
-            {owner && !isOwnerRow && s.active && (wa ? (
-              <div role="status" className="flex flex-col gap-2 rounded-xl bg-[#d8f3e1] p-3 text-sm text-[#135c32]">
-                <span>A link to set a new PIN is ready. {first}&apos;s old PIN stops working when the new one is set. Logged.</span>
-                <a href={waLink(s.phone, wa)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center rounded-xl bg-ok px-4 text-[15px] font-semibold text-white">Send on WhatsApp</a>
-              </div>
-            ) : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? "Reset PIN" : "Send PIN link"}</Button>)}
+            {owner && !isOwnerRow && s.active && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? "Reset PIN" : "Send invite"}</Button>)}
             {!owner && <span className="text-[13px] text-muted">View only. Manager can see staff but not change them.</span>}
           </section>
           {owner && !isOwnerRow && s.active && (

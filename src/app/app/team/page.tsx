@@ -23,20 +23,20 @@ export default function Team() {
   const present = d.rows.reduce((s, r) => s + r.attendance.filter((a) => a === "present").length, 0);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Team and attendance" subtitle={`How each mechanic is doing this week, and who came to work. ${dm(d.from)} to ${dm(d.to)}.`}>
+      <PageHeader title="Team and attendance" subtitle={`How each person is doing this week, and who came to work. ${dm(d.from)} to ${dm(d.to)}.`}>
         <Link href="/app/attendance" className="text-sm font-semibold underline">Open the register</Link>
       </PageHeader>
       <TileGrid>
         <StatTile label="Jobs done" value={jobs} note="This week" />
         <StatTile label="Hours on jobs" value={`${hours} h`} note="Labour hours on delivered jobs" />
         <StatTile label="Quick jobs" value={quick} note={`Of ${jobs} jobs, the rest were full jobs`} />
-        <StatTile label="Days present" value={present} note="Across all mechanics" />
+        <StatTile label="Days present" value={present} note="Across everyone on the team" />
       </TileGrid>
       <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-sans text-[17px] font-[650]">Work done, {day(d.from)} to {day(d.to)}</h2><span className="text-[13px] text-muted">Hours are job hours billed, not shop hours.</span></div>
         <DataTable<TeamRow> label="Work done" min={640} rows={d.rows} rowKey={(r) => r.membershipId} empty="No mechanics yet."
           cols={[
-            { header: "Mechanic", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
+            { header: "Person", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
             { header: "Jobs done", right: true, w: "90px", cell: (r) => r.jobs },
             { header: "Hours on jobs", right: true, w: "110px", cell: (r) => `${r.hours} h` },
             { header: "Quick jobs", right: true, w: "100px", cell: (r) => `${r.quick} quick` },

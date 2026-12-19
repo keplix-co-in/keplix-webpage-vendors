@@ -26,7 +26,7 @@ it("me", async () => {
 it("createGarage unwraps {garage}", async () => { reply({ garage }, 201); expect(await api.createGarage({ garageName: "R", ownerName: "O", phone: "9", city: "P", gstType: "regular" })).toEqual(garage); });
 it("staffLogin / acceptInvite / invite preview pass through", async () => {
   reply({ token: "t" }); expect(await api.staffLogin({ phone: "9", pin: "123456" })).toEqual({ token: "t" });
-  reply({ token: "t2" }); expect(await api.acceptInvite("x", "123456")).toEqual({ token: "t2" });
+  reply({ token: "t2" }); expect(await api.acceptInvite("x", "123456", { phone: "9000001002", code: "123456" })).toEqual({ token: "t2" });
   const prev = { garageName: "Raj", staffName: "Sunil", roleName: "Mechanic" };
   reply(prev); expect(await api.invite("x")).toEqual(prev);
 });

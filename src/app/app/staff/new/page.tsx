@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, type InviteResult } from "@/lib/api";
+import { InviteSend } from "@/components/staff/InviteSend";
 import { useIsOwner, useMe } from "@/hooks/useMe";
-import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, teamApi, waLink } from "@/lib/team";
+import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, teamApi } from "@/lib/team";
 import { PERM_GROUPS } from "@/lib/permissionLabels";
 import { todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
@@ -21,7 +23,8 @@ export default function AddStaff() {
   const [f, setF] = useState({ name: "", phone: "", roleId: "", title: "", amount: "", join: todayIST() });
   const [sal, setSal] = useState<"monthly" | "daily">("monthly");
   const [tried, setTried] = useState(false);
-  const [done, setDone] = useState<{ id: string; name: string; wa: string } | null>(null);
+  const router = useRouter();
+  const [done, setDone] = useState<{ id: string; name: string; invite: InviteResult } | null>(null);
   const digits = f.phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
   const phoneErr = tried && digits.length !== 10 ? `That is ${digits.length} digit${digits.length === 1 ? "" : "s"}. Enter all 10 digits of the mobile number.` : null;
   const nameErr = tried && f.name.trim().length < 2 ? "Enter the full name." : null;
@@ -34,7 +37,7 @@ export default function AddStaff() {
       const inv = await api.inviteStaff(s.id);
       return { s, inv };
     },
-    onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, wa: waLink(digits, inv.whatsappText) }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
+    onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, invite: inv }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
   });
   if (me.isLoading) return <Loading />;
   if (!owner) return <NoAccess need="Add staff" person={me.data?.user.name} role={me.data?.role.name} />;
@@ -49,7 +52,7 @@ export default function AddStaff() {
   return (
     <div className="flex flex-col gap-6">
       <Crumb href="/app/staff" label="Back to staff" />
-      <PageHeader title="Add a staff member" subtitle="They get a WhatsApp invite and sign in on their own phone. You choose what they can do.">
+      <PageHeader title="Add a staff member" subtitle="You send them a link and tell them a 6-digit code. They sign in on their own phone. You choose what they can do.">
         <Link href="/app/staff" className="text-[15px] font-semibold underline">Cancel</Link>
       </PageHeader>
       <div className="flex flex-wrap items-start gap-5">
@@ -58,7 +61,7 @@ export default function AddStaff() {
             <h2 id="who-h" className={h2}>Who is joining</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Full name" hint="As on their ID. Shown on job cards and in the audit log." error={nameErr}><Input value={f.name} invalid={!!nameErr} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-              <Field label="Mobile number (WhatsApp)" hint="The invite goes to this WhatsApp number." error={phoneErr}><Input inputMode="numeric" value={f.phone} invalid={!!phoneErr} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
+              <Field label="Mobile number (WhatsApp)" hint="Used to send the link. They must type this same number to join." error={phoneErr}><Input inputMode="numeric" value={f.phone} invalid={!!phoneErr} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98765 43210" /></Field>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Role" hint={<>A role is a set of permissions. {role && <><Link href={`/app/settings/roles/${role.id}`} className="font-semibold underline">See or edit what {role.name} can do</Link>. </>}Mechanics never see prices or customer phones.</>}>
@@ -105,14 +108,7 @@ export default function AddStaff() {
             <h2 className={h2}>What {role?.name ?? "this role"} can do</h2>
             {on.length === 0 ? <span className="text-sm text-ink-2">Nothing is switched on for this role yet.</span> : <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">{on.slice(0, 8).map((x) => <li key={x}>{x}</li>)}{on.length > 8 && <li>and {on.length - 8} more</li>}</ul>}
           </section>
-          {done && (
-            <section role="status" className="flex flex-col gap-1 rounded-2xl bg-[#d8f3e1] p-[18px] text-[#135c32]">
-              <span className="text-[15px] font-bold">Invite sent to {done.name}</span>
-              <span className="text-sm">{done.name.split(" ")[0]} shows as Invited on the staff list until the PIN is set. This is written to the audit log.</span>
-              <a href={done.wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 w-fit items-center rounded-xl bg-ok px-4 text-[15px] font-semibold text-white">Send on WhatsApp</a>
-              <Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">Open his staff page</Link>
-            </section>
-          )}
+          {done && <><InviteSend name={done.name} phone={digits} invite={done.invite} onClose={() => router.push("/app/staff")} /><Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">Open their staff page</Link></>}
           <Button onClick={submit} disabled={add.isPending || !!done}>{add.isPending ? "Sending…" : "Send invite"}</Button>
           <span className="text-[13px] text-muted">Adding staff is logged in the <Link href="/app/audit" className="font-semibold underline">audit log</Link>. Only the Owner can add staff.</span>
         </aside>

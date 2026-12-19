@@ -7,6 +7,8 @@ import { body, qs, request, type AttStatus, type Role, type Staff } from "@/lib/
  */
 export interface StaffProfile extends Staff {
   title: string | null; joinedOn: string | null; lastActiveAt: string | null;
+  /** A person who has not set a PIN yet: when their invite runs out. Never the link or the code. */
+  invite?: { expiresAt: string; expired: boolean } | null;
   /** Owner only: the server leaves these out for everyone else. */
   salaryType?: "monthly" | "daily" | null; salaryPaise?: number | null;
 }

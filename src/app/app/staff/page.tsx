@@ -2,9 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, type InviteResult } from "@/lib/api";
+import { InviteSend } from "@/components/staff/InviteSend";
 import { useCan, useIsOwner, useMe } from "@/hooks/useMe";
-import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, ago, initials, teamApi, waLink, type StaffProfile } from "@/lib/team";
+import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, ago, initials, teamApi, type StaffProfile } from "@/lib/team";
 import { formatPaise } from "@/lib/money";
 import { Button, EmptyState, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, ViewOnly } from "@/components/ui";
 
@@ -18,18 +19,19 @@ export default function StaffPage() {
   const can = useCan(); const me = useMe(); const owner = useIsOwner(); const qc = useQueryClient();
   const staff = useQuery({ queryKey: ["staff"], queryFn: teamApi.staffList, enabled: can("staff.view") });
   const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: owner && can("roles.manage") });
-  const [wa, setWa] = useState<Record<string, string>>({});
+  const [panel, setPanel] = useState<{ name: string; phone: string | null; invite: InviteResult } | null>(null);
+  const [now] = useState(() => Date.now());
   const [menu, setMenu] = useState<string | null>(null);
   const [dx, setDx] = useState<string | null>(null);
   const [showInvite, setShowInvite] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", roleId: "" });
-  const [sent, setSent] = useState<string | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["staff"] });
-  const pin = useMutation({ mutationFn: (id: string) => api.inviteStaff(id).then((r) => ({ id, r })), onSuccess: ({ id, r }) => setWa((w) => ({ ...w, [id]: r.whatsappText })) });
+  const pin = useMutation({ mutationFn: (s: StaffProfile) => api.inviteStaff(s.id).then((r) => ({ s, r })), onSuccess: ({ s, r }) => { setPanel({ name: s.name, phone: s.phone, invite: r }); void refresh(); } });
+  const cancel = useMutation({ mutationFn: (id: string) => api.revokeInvite(id), onSuccess: () => void refresh() });
   const deact = useMutation({ mutationFn: (id: string) => teamApi.patchStaff(id, { active: false }), onSuccess: () => { setDx(null); void refresh(); } });
   const invite = useMutation({
     mutationFn: async () => { const s = await teamApi.addStaff({ name: f.name, phone: f.phone, roleId: f.roleId }); const r = await api.inviteStaff(s.id); return { s, r }; },
-    onSuccess: ({ s, r }) => { setSent(s.name); setShowInvite(false); setF({ name: "", phone: "", roleId: "" }); void refresh(); window.open(waLink(s.phone ?? f.phone, r.whatsappText), "_blank", "noopener"); },
+    onSuccess: ({ s, r }) => { setShowInvite(false); setPanel({ name: s.name, phone: s.phone ?? f.phone, invite: r }); setF({ name: "", phone: "", roleId: "" }); void refresh(); },
   });
   if (!can("staff.view")) return <NoAccess need="Manage staff" person={me.data?.user.name} role={me.data?.role.name} />;
   const list = staff.data ?? [];
@@ -39,30 +41,30 @@ export default function StaffPage() {
   const plan = me.data?.garage.plan ?? "business";
   const planName = plan.charAt(0).toUpperCase() + plan.slice(1);
   const active = list.filter((s) => s.active && s.role.key !== "owner");
-  const status = (s: StaffProfile) => (!s.active ? { l: "Deactivated", c: TONE.off } : s.hasPin || s.role.key === "owner" ? { l: "Active", c: TONE.active } : { l: "Invited", c: TONE.invited });
+  const status = (s: StaffProfile) => (!s.active ? { l: "Deactivated", c: TONE.off } : s.hasPin || s.role.key === "owner" ? { l: "Active", c: TONE.active } : s.invite?.expired ? { l: "Invite expired", c: TONE.off } : s.invite ? { l: `Invited · ${Math.max(1, Math.ceil((new Date(s.invite.expiresAt).getTime() - now) / 86400000))}d left`, c: TONE.invited } : { l: "Not invited", c: TONE.invited });
   const tpl = owner ? `${COLS} 150px` : `${COLS}`;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Staff" subtitle={`Who can log in to ${me.data?.garage.name ?? "your garage"}, and what they can open.`}>
-        {owner && <Button onClick={() => setShowInvite(true)}>{ico(WA)}Invite by WhatsApp</Button>}
+        {owner && <Button onClick={() => setShowInvite(true)}>{ico(WA)}Invite someone</Button>}
         {!owner && <ViewOnly />}
       </PageHeader>
-      {sent && <p role="status" className="rounded-xl bg-[#d8f3e1] px-4 py-3 text-sm font-semibold text-[#135c32]">Invite for {sent} is ready on WhatsApp. They show as Invited until they set a PIN. Logged.</p>}
+      {panel && owner && <InviteSend name={panel.name} phone={panel.phone} invite={panel.invite} onClose={() => setPanel(null)} />}
       {showInvite && owner && (
         <section role="dialog" aria-labelledby="inv-h" className="flex w-full max-w-[560px] flex-col gap-4 self-center rounded-[20px] border border-line-strong bg-card p-6 shadow-[0_1px_2px_rgba(23,20,15,.05),0_24px_48px_-16px_rgba(23,20,15,.28)]">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1"><h2 id="inv-h" className="text-[22px] font-bold">Invite someone by WhatsApp</h2><span className="text-sm text-ink-2">They get a link, choose their own PIN, and are in.</span></div>
+            <div className="flex flex-col gap-1"><h2 id="inv-h" className="text-[22px] font-bold">Invite someone</h2><span className="text-sm text-ink-2">You send a link and tell them a 6-digit code. They choose their own PIN.</span></div>
             <button type="button" aria-label="Close" onClick={() => setShowInvite(false)} className="grid h-11 w-11 place-items-center rounded-xl bg-sunken">{ico("M6 6l12 12M18 6L6 18")}</button>
           </div>
           <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <Field label="WhatsApp number" hint="We send the invite from your garage number."><Input inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98xxx xxxxx" /></Field>
+          <Field label="Mobile number" hint="Used to send the link. They must type this same number to join."><Input inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="98xxx xxxxx" /></Field>
           <Field label="Role" hint={logins + 1 > INCLUDED_LOGINS ? `This will be login ${logins + 1} of ${INCLUDED_LOGINS}. It adds ${formatPaise(EXTRA_LOGIN_PAISE)} a month to your plan.` : `This will be login ${logins + 1} of ${INCLUDED_LOGINS}. It is included in your plan.`}>
             <Select value={roleId} onChange={(e) => setF({ ...f, roleId: e.target.value })}>{assignable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
           </Field>
           <ErrorNote error={invite.error} />
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <Link href="/app/staff/new" className="text-sm font-semibold underline">Need pay and joining date? Use the full form</Link>
-            <div className="flex gap-2.5"><Button variant="ghost" onClick={() => setShowInvite(false)}>Cancel</Button><Button disabled={invite.isPending || f.name.trim().length < 2 || !roleId} onClick={() => invite.mutate()}>{ico(WA)}Send invite</Button></div>
+            <div className="flex gap-2.5"><Button variant="ghost" onClick={() => setShowInvite(false)}>Cancel</Button><Button disabled={invite.isPending || f.name.trim().length < 2 || !roleId} onClick={() => invite.mutate()}>Make invite</Button></div>
           </div>
         </section>
       )}
@@ -80,8 +82,8 @@ export default function StaffPage() {
       </div>
       {staff.isLoading && <Loading />}
       {staff.error && <ErrorState what="staff" error={staff.error} onRetry={() => staff.refetch()} />}
-      {staff.data && list.length === 0 && <EmptyState title="No staff yet" body="Add the people who work with you. They get a WhatsApp invite and set their own PIN." />}
-      <ErrorNote error={pin.error ?? deact.error} />
+      {staff.data && list.length === 0 && <EmptyState title="No staff yet" body="Add the people who work with you. You send them a link and a code, and they set their own PIN." />}
+      <ErrorNote error={pin.error ?? deact.error ?? cancel.error} />
       {list.length > 0 && (
         <section className="overflow-hidden rounded-2xl border border-line bg-card">
           <div className="overflow-x-auto"><div role="table" aria-label="Staff" style={{ minWidth: owner ? 920 : 700 }}>
@@ -103,15 +105,14 @@ export default function StaffPage() {
                   <span role="cell"><span className={`inline-block rounded-full px-2.5 py-[3px] text-xs font-[650] ${st.c}`}>{st.l}</span></span>
                   {owner && (
                     <span role="cell" className="relative flex items-center justify-end gap-1.5">
-                      {isOwner || !s.active ? null : wa[s.id]
-                        ? <a target="_blank" rel="noreferrer" href={waLink(s.phone, wa[s.id])} className="inline-flex min-h-9 items-center rounded-xl bg-ok px-3 text-sm font-semibold text-white">Send on WhatsApp</a>
-                        : <Button size="sm" variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate(s.id)}>{s.hasPin ? "Reset PIN" : "Send PIN link"}</Button>}
+                      {isOwner || !s.active ? null : <Button size="sm" variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate(s)}>{s.hasPin ? "Reset PIN" : s.invite && !s.invite.expired ? "New invite" : "Send invite"}</Button>}
                       {!isOwner && (
                         <>
                           <button type="button" aria-label={`More for ${s.name}`} aria-expanded={menu === s.id} onClick={() => setMenu(menu === s.id ? null : s.id)} className="grid h-9 w-9 place-items-center rounded-xl border border-line-strong bg-card">{ico("M12 5h.01M12 12h.01M12 19h.01")}</button>
                           {menu === s.id && (
                             <div role="menu" className="absolute right-0 top-10 z-10 flex min-w-[190px] flex-col rounded-xl border border-line bg-card p-1 shadow-raised">
                               <Link role="menuitem" href={`/app/staff/${s.id}`} className="rounded-lg px-3 py-2 text-sm font-semibold hover:bg-paper">Open details</Link>
+                              {!s.hasPin && s.invite && !s.invite.expired && <button role="menuitem" type="button" onClick={() => { setMenu(null); cancel.mutate(s.id); }} className="rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-paper">Cancel invite</button>}
                               {s.active
                                 ? <button role="menuitem" type="button" onClick={() => { setMenu(null); setDx(s.id); }} className="rounded-lg px-3 py-2 text-left text-sm font-semibold text-bad-ink hover:bg-bad-soft">Deactivate</button>
                                 : <button role="menuitem" type="button" onClick={() => { setMenu(null); void teamApi.patchStaff(s.id, { active: true }).then(refresh); }} className="rounded-lg px-3 py-2 text-left text-sm font-semibold hover:bg-paper">Turn access back on</button>}
