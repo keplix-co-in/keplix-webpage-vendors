@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 /* eslint-disable @next/next/no-img-element */
 import type { Garage } from "@/lib/api";
 
@@ -6,6 +7,7 @@ import type { Garage } from "@/lib/api";
  * Everything comes from Settings > Garage profile, so a printout never needs its own copy of these details.
  */
 export function GarageHead({ g, title, className = "" }: { g?: Garage | null; title?: string; className?: string }) {
+  const tr = useT();
   if (!g) return null;
   const place = [g.address, g.city].filter(Boolean).join(", ");
   return (
@@ -14,7 +16,7 @@ export function GarageHead({ g, title, className = "" }: { g?: Garage | null; ti
       <div className="flex flex-col gap-0.5">
         <h1 className="m-0 font-heading text-2xl font-bold">{g.name}</h1>
         {place && <span className="text-sm text-ink-2">{place}</span>}
-        <span className="text-sm text-ink-2">{g.phone ? `Phone ${g.phone}` : ""}{g.gstType === "regular" && g.gstin ? ` · GSTIN ${g.gstin}` : ""}</span>
+        <span className="text-sm text-ink-2">{g.phone ? tr("Phone {a}", { a: g.phone }) : ""}{g.gstType === "regular" && g.gstin ? tr(" · GSTIN {a}", { a: g.gstin }) : ""}</span>
         {title && <p className="m-0 mt-1 text-sm font-semibold">{title}</p>}
       </div>
     </div>

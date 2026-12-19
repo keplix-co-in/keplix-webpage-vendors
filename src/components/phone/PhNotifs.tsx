@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ function when(iso: string) {
   return diff === 1 ? "Yesterday" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
 export function PhNotifs() {
+  const tr = useT();
   const q = useQuery({ queryKey: ["notifications", "feed"], queryFn: api.notificationsFeed, refetchInterval: 60_000 });
   const [f, setF] = useState("All");
   const r = useSyncExternalStore(sub, raw, () => "[]");
@@ -27,10 +29,10 @@ export function PhNotifs() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2.5">
-        <Link href="/app/more" aria-label="Back to More" className="grid size-11 place-items-center rounded-xl border border-line bg-white text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg></Link>
-        <div className="flex flex-col"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">Notifications</h1><p className="m-0 text-sm text-ink-2">What happened since you last looked.</p></div>
+        <Link href="/app/more" aria-label={tr("Back to More")} className="grid size-11 place-items-center rounded-xl border border-line bg-white text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg></Link>
+        <div className="flex flex-col"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">{tr("Notifications")}</h1><p className="m-0 text-sm text-ink-2">{tr("What happened since you last looked.")}</p></div>
       </div>
-      <PhFilters label="Filter notifications" options={["All", "Unread", "Money"]} value={f} onChange={setF} />
+      <PhFilters label={tr("Filter notifications")} options={["All", tr("Unread"), tr("Money")]} value={f} onChange={setF} />
       <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
         {shown.map((n, i) => { const [bg, fg] = TINT[n.tone]; return (
           <Link key={n.id} href={n.href} className={`flex min-h-[60px] items-center gap-3 px-3.5 py-2.5 text-ink no-underline ${i ? "border-t border-line-soft" : ""}`} style={{ background: read.has(n.id) ? "#fff" : "#fffaf3" }}>
@@ -38,9 +40,9 @@ export function PhNotifs() {
             <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm" style={{ fontWeight: read.has(n.id) ? 500 : 650 }}>{n.title}</span><span className="text-[13px] text-ink-2">{n.note}</span></span>
             <span className="flex-none text-xs text-muted">{when(n.at)}</span>
           </Link>); })}
-        {q.isSuccess && shown.length === 0 && <p className="m-0 p-4 text-sm text-ink-2">Nothing here.</p>}
+        {q.isSuccess && shown.length === 0 && <p className="m-0 p-4 text-sm text-ink-2">{tr("Nothing here.")}</p>}
       </div>
-      <button type="button" onClick={markAll} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">Mark all as read</button>
+      <button type="button" onClick={markAll} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">{tr("Mark all as read")}</button>
     </div>
   );
 }

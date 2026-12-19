@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join
 
 /** Canvas QuickJob: one screen for small work. Find the car, add the work, take the payment, then bill and close in one go. */
 function QuickJob() {
+  const tr = useT();
   const router = useRouter(); const sp = useSearchParams(); const can = useCan(); const me = useMe().data;
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [makeModel, setMakeModel] = useState("");
@@ -58,73 +60,73 @@ function QuickJob() {
     },
     onSuccess: (r) => router.push(r?.bill?.id ? `/app/bills/${r.bill.id}` : "/app/jobs"),
   });
-  if (!allowed) return <Page><NoAccess need="Create bills" role={me?.role.name} person={me?.user.name} phone="Quick jobs are for the owner and manager. Mechanics tell the counter when work is done." /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("Quick jobs are for the owner and manager. Mechanics tell the counter when work is done.")} /></Page>;
   const addLine = () => { const p = rupeesToPaise(price); const n = Number(qty); if (!item.trim() || p === null || !(n > 0)) return; setLines([...lines, { kind, name: item.trim(), qty: n, unitPaise: p, gstRate: Number(gst), ...(kind === "part" && part?.name === item.trim() ? { partId: part.id } : {}) }]); setItem(""); setPrice(""); setQty("1"); setPart(null); };
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_32px]";
 
   return (
     <Page>
-      <TitleBlock title="Quick job" subtitle="For small work like a puncture or a bulb. Find the car, add the work, take the payment and close. No estimate approval and no handover step.">
-        <ALink href="/app/jobs/new">Full job instead</ALink>
+      <TitleBlock title={tr("Quick job")} subtitle={tr("For small work like a puncture or a bulb. Find the car, add the work, take the payment and close. No estimate approval and no handover step.")}>
+        <ALink href="/app/jobs/new">{tr("Full job instead")}</ALink>
       </TitleBlock>
       <JobTypeTabs quick />
       <div className={FORM_COLS}>
         <div className={FORM_MAIN}>
-          <FormSection title="1. Find the car and customer" hint="A new customer is added on this screen too.">
+          <FormSection title={tr("1. Find the car and customer")} hint={tr("A new customer is added on this screen too.")}>
             <Lookup onChange={setLk} initial={sp.get("q") ?? ""} />
             {(lk.isNew || lk.addCar) && (
               <div className={FIELD_GRID}>
                 {lk.isNew && <>
-                  <LField id="qname" label="Customer name"><input id="qname" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_INPUT} /></LField>
-                  <LField id="qphone" label="Phone (WhatsApp)"><input id="qphone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} className={FIELD_INPUT} /></LField>
+                  <LField id="qname" label={tr("Customer name")}><input id="qname" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_INPUT} /></LField>
+                  <LField id="qphone" label={tr("Phone (WhatsApp)")}><input id="qphone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} className={FIELD_INPUT} /></LField>
                 </>}
-                <LField id="qmake" label="Make and model" hint={plate ? `Plate ${formatPlate(plate)}` : undefined}><input id="qmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder="e.g. Maruti Baleno" className={FIELD_INPUT} /></LField>
+                <LField id="qmake" label={tr("Make and model")} hint={plate ? tr("Plate {a}", { a: formatPlate(plate) }) : undefined}><input id="qmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder={tr("e.g. Maruti Baleno")} className={FIELD_INPUT} /></LField>
               </div>
             )}
           </FormSection>
-          <FormSection title="2. Work done and prices" hint="No customer approval step. Agree the price at the counter.">
-            <TableShell label="Quick job lines" minW={480}>
-              <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">Item</span><span role="columnheader">Type</span><span role="columnheader">Qty</span><span role="columnheader" className="text-right">Price</span><span /></div>
-              {lines.map((l, i) => <div role="row" key={i} className={`${TABLE_ROW} ${grid} text-[15px]`}><span role="cell" className="font-semibold">{l.name}</span><span role="cell" className="capitalize">{l.kind}</span><span role="cell" className="tabular-nums">{l.qty}</span><span role="cell" className="text-right font-semibold tabular-nums">{rupees(Math.round(l.qty * l.unitPaise))}</span><button type="button" aria-label={`Remove ${l.name}`} className="text-bad" onClick={() => setLines(lines.filter((_, k) => k !== i))}>×</button></div>)}
-              {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">No lines yet.</div>}
+          <FormSection title={tr("2. Work done and prices")} hint={tr("No customer approval step. Agree the price at the counter.")}>
+            <TableShell label={tr("Quick job lines")} minW={480}>
+              <div role="row" className={`${TABLE_HEAD} ${grid}`}><span role="columnheader">{tr("Item")}</span><span role="columnheader">{tr("Type")}</span><span role="columnheader">{tr("Qty")}</span><span role="columnheader" className="text-right">{tr("Price")}</span><span /></div>
+              {lines.map((l, i) => <div role="row" key={i} className={`${TABLE_ROW} ${grid} text-[15px]`}><span role="cell" className="font-semibold">{l.name}</span><span role="cell" className="capitalize">{l.kind}</span><span role="cell" className="tabular-nums">{l.qty}</span><span role="cell" className="text-right font-semibold tabular-nums">{rupees(Math.round(l.qty * l.unitPaise))}</span><button type="button" aria-label={tr("Remove {a}", { a: l.name })} className="text-bad" onClick={() => setLines(lines.filter((_, k) => k !== i))}>×</button></div>)}
+              {lines.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">{tr("No lines yet.")}</div>}
             </TableShell>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr_auto] md:items-end">
-              <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className={FIELD_LABEL}>Item</span><input aria-label="Item" className={FIELD_INPUT} value={item} onChange={(e) => setItem(e.target.value)} placeholder="e.g. Puncture repair" /></label>
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Type</span><select aria-label="Type" className={FIELD_INPUT} value={kind} onChange={(e) => setKind(e.target.value as "labour" | "part")}><option value="labour">Labour</option><option value="part">Part</option></select></label>
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Qty</span><input aria-label="Qty" className={FIELD_INPUT} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>Price (₹)</span><input aria-label="Price" inputMode="decimal" className={FIELD_INPUT} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
-              <Btn type="button" kind="secondary" onClick={addLine}><Ico d={ICON.plus} />Add a line</Btn>
+              <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className={FIELD_LABEL}>{tr("Item")}</span><input aria-label={tr("Item")} className={FIELD_INPUT} value={item} onChange={(e) => setItem(e.target.value)} placeholder={tr("e.g. Puncture repair")} /></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Type")}</span><select aria-label={tr("Type")} className={FIELD_INPUT} value={kind} onChange={(e) => setKind(e.target.value as "labour" | "part")}><option value="labour">{tr("Labour")}</option><option value="part">{tr("Part")}</option></select></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Qty")}</span><input aria-label="Qty" className={FIELD_INPUT} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Price (₹)")}</span><input aria-label={tr("Price")} inputMode="decimal" className={FIELD_INPUT} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+              <Btn type="button" kind="secondary" onClick={addLine}><Ico d={ICON.plus} />{tr("Add a line")}</Btn>
             </div>
-            {regular && <label className="flex w-32 flex-col gap-1.5"><span className={FIELD_LABEL}>GST in price</span><select aria-label="GST" className={FIELD_INPUT} value={gst} onChange={(e) => setGst(e.target.value)}>{[...new Set(["0", "5", "18", "40", gst])].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>}
+            {regular && <label className="flex w-32 flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("GST in price")}</span><select aria-label="GST" className={FIELD_INPUT} value={gst} onChange={(e) => setGst(e.target.value)}>{[...new Set(["0", "5", "18", "40", gst])].map((r) => <option key={r} value={r}>{r}%</option>)}</select></label>}
             {kind === "part" && can("stock.view") && <div className="grid grid-cols-2 md:grid-cols-6"><StockPicker onPick={(s) => {
               const rate = s.gstRate ?? 18;
               setPart({ id: s.id, name: s.name.trim() }); setItem(s.name.trim()); setGst(String(rate));
               // the stock price is before GST; the price typed here includes it
               setPrice(String(Math.round((s.sellPaise ?? 0) * (regular ? (100 + rate) / 100 : 1)) / 100));
             }} /></div>}
-            <span className={HINT}>Type an item and a price, or pick a part from stock so its count goes down.</span>
+            <span className={HINT}>{tr("Type an item and a price, or pick a part from stock so its count goes down.")}</span>
             {staffQ.data && (
-              <div className="flex flex-col gap-1.5"><span id="qm-l" className={FIELD_LABEL}>Mechanic (optional)</span>
+              <div className="flex flex-col gap-1.5"><span id="qm-l" className={FIELD_LABEL}>{tr("Mechanic (optional)")}</span>
                 <div role="group" aria-labelledby="qm-l" className="flex flex-wrap gap-2">{staffQ.data.filter((s) => s.active).map((s) => { const on = mech === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={() => setMech(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-sm font-[650] text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}><span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>{s.name}</button>; })}</div></div>
             )}
           </FormSection>
-          <FormSection title="3. Payment" hint="Leave a box at 0 if it was not used">
+          <FormSection title={tr("3. Payment")} hint={tr("Leave a box at 0 if it was not used")}>
             <MoneySplit text={text} onChange={setText} total={total} dueDate={due} onDue={setDue} customer={lk.customer?.name ?? name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
             {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
           </FormSection>
         </div>
-        <aside className={FORM_ASIDE} aria-label="Bill summary">
+        <aside className={FORM_ASIDE} aria-label={tr("Bill summary")}>
           <section className={ASIDE_CARD}>
-            <span className="text-[17px] font-[650]">Bill summary</span>
-            {[["Labour", sum("labour")], ["Parts", sum("part")]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{rupees(v as number)}</span></div>)}
-            <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>Total to pay</span><span className="tabular-nums">{rupees(total)}</span></div>
-            <span className="text-[13px] text-muted">{regular ? "Prices include GST. " : ""}The bill number is given when you generate it. After that, lines and amounts are locked.</span>
+            <span className="text-[17px] font-[650]">{tr("Bill summary")}</span>
+            {[[tr("Labour"), sum("labour")], [tr("Parts"), sum("part")]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{rupees(v as number)}</span></div>)}
+            <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>{tr("Total to pay")}</span><span className="tabular-nums">{rupees(total)}</span></div>
+            <span className="text-[13px] text-muted">{regular ? tr("Prices include GST. ") : ""}{tr("The bill number is given when you generate it. After that, lines and amounts are locked.")}</span>
             <ErrorNote error={run.error} />
-            <Btn disabled={!ready || run.isPending} onClick={() => run.mutate()}><Ico d={ICON.check} />{run.isPending ? "Working…" : "Generate bill & close"}</Btn>
-            <span className="text-sm font-semibold">{MONEY_LINE(split, total)}{total > 0 && balancePaise(total, split) === 0 ? " · matches the bill" : ""}</span>
+            <Btn disabled={!ready || run.isPending} onClick={() => run.mutate()}><Ico d={ICON.check} />{run.isPending ? tr("Working…") : tr("Generate bill & close")}</Btn>
+            <span className="text-sm font-semibold">{MONEY_LINE(split, total)}{total > 0 && balancePaise(total, split) === 0 ? tr(" · matches the bill") : ""}</span>
             <span className="text-[13px] text-muted">A job can&apos;t close until its bill is paid or put on Udhaar. If the balance is not ₹0, this button stays locked: &quot;Close is locked until the bill is paid or put on Udhaar&quot;.</span>
           </section>
-          <section className={ASIDE_CARD}><span className="text-[17px] font-[650]">Who can do this</span><span className="text-[13px] text-muted">Owner and Manager can run a quick job. Mechanic and Accountant cannot generate bills.</span></section>
+          <section className={ASIDE_CARD}><span className="text-[17px] font-[650]">{tr("Who can do this")}</span><span className="text-[13px] text-muted">{tr("Owner and Manager can run a quick job. Mechanic and Accountant cannot generate bills.")}</span></section>
         </aside>
       </div>
     </Page>

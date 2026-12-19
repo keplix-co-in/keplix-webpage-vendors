@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Part, type CatRow } from "@/lib/api";
@@ -7,6 +8,7 @@ import { Input, Money } from "@/components/ui";
 
 /** "Add from stock": search parts, each result shows what is on hand. Selecting fills the line (name, sell price, GST %, partId). Needs stock.view. */
 export function StockPicker({ onPick, onService }: { onPick: (p: Part) => void; onService?: (s: CatRow) => void }) {
+  const tr = useT();
   const [q, setQ] = useState("");
   const list = useQuery({ queryKey: ["parts", q, false], queryFn: () => api.parts({ q: q || undefined }) });
   // the garage's own labour jobs from Services & prices, matched the same way: every word starts a word
@@ -15,14 +17,14 @@ export function StockPicker({ onPick, onService }: { onPick: (p: Part) => void; 
   const services = !onService || !words.length ? [] : (cat.data?.services ?? []).filter((s) => words.every((w) => s.name.toLowerCase().split(/[^a-z0-9]+/).some((t) => t.startsWith(w)))).slice(0, 8);
   return (
     <div className="col-span-2 md:col-span-6">
-      <Input aria-label="Search stock" type="search" placeholder={onService ? "Search a part or a service" : "Add from stock: search part"} value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input aria-label={tr("Search stock")} type="search" placeholder={onService ? tr("Search a part or a service") : tr("Add from stock: search part")} value={q} onChange={(e) => setQ(e.target.value)} />
       {q.trim().length > 0 && (
-        <ul className="mt-1 max-h-48 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-white text-sm" aria-label="Stock results">
+        <ul className="mt-1 max-h-48 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-white text-sm" aria-label={tr("Stock results")}>
           {(list.data ?? []).slice(0, 20).map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => { onPick(p); setQ(""); }} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-paper">
                 <span className="flex-1">{p.name}</span>
-                <span className={`font-mono text-xs ${p.negative || p.onHand <= 0 ? "text-bad" : ""}`}>{fmtQty(p.onHand)} {p.unit} on hand</span>
+                <span className={`font-mono text-xs ${p.negative || p.onHand <= 0 ? "text-bad" : ""}`}>{tr("{a} {b} on hand", { a: fmtQty(p.onHand), b: p.unit })}</span>
                 <Money paise={p.sellPaise} />
               </button>
             </li>
@@ -30,11 +32,11 @@ export function StockPicker({ onPick, onService }: { onPick: (p: Part) => void; 
           {services.map((s) => (
             <li key={s.id}>
               <button type="button" onClick={() => { onService!(s); setQ(""); }} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-paper">
-                <span className="flex-1">{s.name}</span><span className="text-xs text-muted">Service</span><Money paise={s.pricePaise} />
+                <span className="flex-1">{s.name}</span><span className="text-xs text-muted">{tr("Service")}</span><Money paise={s.pricePaise} />
               </button>
             </li>
           ))}
-          {list.data?.length === 0 && services.length === 0 && <li className="px-3 py-2 text-muted">No part matches “{q}”. Add it under Inventory first.</li>}
+          {list.data?.length === 0 && services.length === 0 && <li className="px-3 py-2 text-muted">{tr("No part matches “{a}”. Add it under Inventory first.", { a: q })}</li>}
         </ul>
       )}
     </div>

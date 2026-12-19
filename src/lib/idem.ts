@@ -6,7 +6,7 @@ const MONEY_POSTS = [
   /^\/bills$/, /^\/jobs\/[^/?]+\/bill$/, /^\/jobs\/quick$/, /^\/bills\/[^/?]+\/payments$/,
   /^\/expenses$/, /^\/suppliers\/[^/?]+\/payments$/, /^\/jobs\/[^/?]+\/advance\/refund$/,
   /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/,
-  /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
+  /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
 ];
 const open = new Map<string, string>();
 const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);

@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
 import { ApiError } from "@/lib/api";
@@ -67,7 +68,8 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 
 /** Pill shown next to a title when the role can read but not change. */
 export function ViewOnly() {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-xs font-[650] text-[#4a443b]">View only</span>;
+  const tr = useT();
+  return <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-xs font-[650] text-[#4a443b]">{tr("View only")}</span>;
 }
 
 /** Segmented control (pill group on a sunken track). */
@@ -96,10 +98,11 @@ export const TR = "grid items-center gap-2.5 border-t border-line-soft px-4 py-2
 
 /** Indian number-plate badge: blue IND strip + mono plate. */
 export function PlateChip({ plate, size = "list" }: { plate: string | null | undefined; size?: "list" | "header" | "big" }) {
+  const tr = useT();
   const fs = { list: "text-sm", header: "text-xl", big: "text-[28px]" }[size];
   return (
     <span className={`inline-flex items-stretch overflow-hidden whitespace-nowrap rounded-md border-2 border-ink bg-white align-middle font-mono font-semibold tracking-[0.06em] ${fs}`}>
-      <span className="flex items-end bg-[#1d3f99] px-[3px] pb-0.5 font-sans text-[8px] leading-none text-white" aria-hidden>IND</span>
+      <span className="flex items-end bg-[#1d3f99] px-[3px] pb-0.5 font-sans text-[8px] leading-none text-white" aria-hidden>{tr("IND")}</span>
       <span className="px-2 py-0.5">{formatPlate(plate)}</span>
     </span>
   );
@@ -112,7 +115,8 @@ export function Money({ paise, className = "" }: { paise: number | null | undefi
 
 /** Phone that may be masked or absent. */
 export function Phone({ value }: { value: string | null | undefined }) {
-  return <span className="font-mono">{showPhone(value, "No phone")}</span>;
+  const tr = useT();
+  return <span className="font-mono">{showPhone(value, tr("No phone"))}</span>;
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -135,7 +139,8 @@ export function statusTone(status: string): keyof typeof CHIP {
   return "received";
 }
 export function StatusPill({ status }: { status: string }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650] ${CHIP[statusTone(status)]}`}>{STATUS_LABEL[status] ?? status}</span>;
+  const tr = useT();
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650] ${CHIP[statusTone(status)]}`}>{tr(STATUS_LABEL[status] ?? status)}</span>;
 }
 
 /** KPI tile: 13px/600 label, 32px/700 tabular number, 13px muted note. tone colours the number. */
@@ -152,15 +157,16 @@ export function TileGrid({ children }: { children: ReactNode }) {
 
 /** Tax rows for a bill: CGST + SGST when the split is present and non-zero, else a single Tax row. */
 export function TaxRows({ taxPaise, cgstPaise, sgstPaise }: { taxPaise?: number | null; cgstPaise?: number | null; sgstPaise?: number | null }) {
+  const tr = useT();
   if ((cgstPaise ?? 0) > 0 || (sgstPaise ?? 0) > 0) {
     return (
       <>
-        <div className="flex justify-between"><dt>CGST</dt><dd><Money paise={cgstPaise} /></dd></div>
-        <div className="flex justify-between"><dt>SGST</dt><dd><Money paise={sgstPaise} /></dd></div>
+        <div className="flex justify-between"><dt>{tr("CGST")}</dt><dd><Money paise={cgstPaise} /></dd></div>
+        <div className="flex justify-between"><dt>{tr("SGST")}</dt><dd><Money paise={sgstPaise} /></dd></div>
       </>
     );
   }
-  return <div className="flex justify-between"><dt>Tax</dt><dd><Money paise={taxPaise} /></dd></div>;
+  return <div className="flex justify-between"><dt>{tr("Tax")}</dt><dd><Money paise={taxPaise} /></dd></div>;
 }
 
 /** Quiet empty line (kept for pages that only have a sentence). */
@@ -186,35 +192,37 @@ export function EmptyState({ title, body, children, icon = STATE_ICON }: { title
 const refOf = (e: unknown) => { const t = e instanceof Error ? e.message : "error"; let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 9000; return String(1000 + h); };
 /** Canvas error state: says what happened, that data is safe, retry. */
 export function ErrorState({ what, error, onRetry }: { what: string; error?: unknown; onRetry?: () => void }) {
+  const tr = useT();
   return (
     <div role="alert" className="flex flex-col items-center gap-2.5 rounded-2xl border border-line bg-card p-6 text-center">
       <StateIcon d="M12 8v5M12 17h.01M12 3l10 18H2z" />
-      <p className="text-[17px] font-[650]">Could not load {what}</p>
-      <p className="max-w-[300px] text-sm leading-normal text-ink-2">Something went wrong on our side. Your data is safe. Try again in a moment.</p>
+      <p className="text-[17px] font-[650]">{tr("Could not load {a}", { a: what })}</p>
+      <p className="max-w-[300px] text-sm leading-normal text-ink-2">{tr("Something went wrong on our side. Your data is safe. Try again in a moment.")}</p>
       {error instanceof Error && <p className="text-xs text-ink-2">{error.message}</p>}
-      <div className="flex flex-wrap justify-center gap-2.5">{onRetry && <Button onClick={onRetry}>Try again</Button>}<LinkButton href="/app/help" variant="ghost">Get help</LinkButton></div>
-      <span className="text-xs text-muted">Ref E-{refOf(error)}</span>
+      <div className="flex flex-wrap justify-center gap-2.5">{onRetry && <Button onClick={onRetry}>{tr("Try again")}</Button>}<LinkButton href="/app/help" variant="ghost">{tr("Get help")}</LinkButton></div>
+      <span className="text-xs text-muted">{tr("Ref E-{a}", { a: refOf(error) })}</span>
     </div>
   );
 }
 /** Role cannot open this page: the only thing the page renders. */
 export function NoAccess({ need, person, role, owner = "the owner", phone }: { need: string; person?: string; role?: string; owner?: string; phone?: string }) {
+  const tr = useT();
   return (
     <>
     {/* Phone boards: left-aligned card with the page's own sentence. md and up keep the centred panel. */}
     {phone && (
       <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-5 md:hidden">
         <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-sunken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
-        <span className="text-[17px] font-[650]">This screen is not for your role</span>
+        <span className="text-[17px] font-[650]">{tr("This screen is not for your role")}</span>
         <span className="text-sm leading-normal text-ink-2">{phone}</span>
-        <LinkButton href="/app/today">Back to Today</LinkButton>
+        <LinkButton href="/app/today">{tr("Back to Today")}</LinkButton>
       </div>
     )}
     <section className={`${phone ? "hidden md:flex " : "flex "}flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-6 py-14 text-center`}>
       <span aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
-      <h2 className="text-2xl font-bold tracking-[-0.02em]">This page is not part of your role</h2>
-      <p className="max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person && role ? <>{person} is set up as <strong>{role}</strong>. </> : null}Seeing this needs the “{need}” permission. Only the owner can change roles.</p>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">Back to Today</LinkButton><AskAccess owner={owner} need={need} /></div>
+      <h2 className="text-2xl font-bold tracking-[-0.02em]">{tr("This page is not part of your role")}</h2>
+      <p className="max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person && role ? <>{person} {tr("is set up as")} <strong>{role}</strong>. </> : null}{tr("Seeing this needs the “")}{need}{tr("” permission. Only the owner can change roles.")}</p>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">{tr("Back to Today")}</LinkButton><AskAccess owner={owner} need={need} /></div>
     </section>
     </>
   );
@@ -223,14 +231,16 @@ export function NoAccess({ need, person, role, owner = "the owner", phone }: { n
 const GENERIC_403 = /^(forbidden|permission|you do not have permission|not allowed)/i;
 const friendly = (e: unknown) => (e instanceof ApiError && e.status === 403 && (!e.message || GENERIC_403.test(e.message)) ? "Your role does not allow this. Ask the owner if you need it." : e instanceof Error ? e.message : "Something went wrong");
 export function ErrorNote({ error }: { error: unknown }) {
+  const tr = useT();
   if (!error) return null;
-  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{friendly(error)}</p>;
+  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{tr(friendly(error))}</p>;
 }
 /** Skeleton while a page loads (canvas "Loading" state). */
 export function Loading() {
+  const tr = useT();
   return (
     <div className="flex flex-col gap-2.5 p-1" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{tr("Loading…")}</span>
       <span className="gos-skel block h-5 w-[45%]" />
       {[0, 1].map((i) => (
         <div key={i} className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5">
@@ -244,6 +254,7 @@ export function Loading() {
 export interface Col<R> { header: string; cell: (r: R) => ReactNode; right?: boolean; w?: string }
 /** Canvas grid table: sunken header (12px/650), 10px cell padding, rows split by #efece5, scrolls sideways on phones. */
 export function DataTable<R>({ label, cols, rows, rowKey, min = 560, empty }: { label: string; cols: Col<R>[]; rows: R[]; rowKey: (r: R) => string; min?: number; empty?: ReactNode }) {
+  const tr = useT();
   const tpl = cols.map((c) => c.w ?? "minmax(0,1fr)").join(" ");
   return (
     <div className="overflow-x-auto rounded-xl border border-line text-sm">
@@ -256,16 +267,18 @@ export function DataTable<R>({ label, cols, rows, rowKey, min = 560, empty }: { 
             {cols.map((c) => <div key={c.header} role="cell" className={`min-w-0 px-2.5 py-2.5 ${c.right ? "text-right tabular-nums" : ""}`}>{c.cell(r)}</div>)}
           </div>
         ))}
-        {rows.length === 0 && <div className="border-t border-line-soft px-2.5 py-5 text-center text-ink-2">{empty ?? "Nothing here yet."}</div>}
+        {rows.length === 0 && <div className="border-t border-line-soft px-2.5 py-5 text-center text-ink-2">{empty ?? tr("Nothing here yet.")}</div>}
       </div>
     </div>
   );
 }
 /** Breadcrumb link above a detail page title. */
 export function Crumb({ href, label, here }: { href: string; label: string; here?: string }) {
-  return <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-ink-2"><Link href={href} className="font-semibold">{label}</Link>{here && <><span aria-hidden>/</span><span className="truncate">{here}</span></>}</nav>;
+  const tr = useT();
+  return <nav aria-label={tr("Breadcrumb")} className="flex items-center gap-2 text-sm text-ink-2"><Link href={href} className="font-semibold">{label}</Link>{here && <><span aria-hidden>/</span><span className="truncate">{here}</span></>}</nav>;
 }
 /** Small pill chip with explicit tone. */
 export function Chip({ tone, children }: { tone: "received" | "estimate" | "work" | "done" | "bad"; children: ReactNode }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650] ${CHIP[tone]}`}>{children}</span>;
+  const tr = useT();
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650] ${CHIP[tone]}`}>{typeof children === "string" ? tr(children) : children}</span>;
 }

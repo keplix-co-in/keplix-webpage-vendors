@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import Link from "next/link";
@@ -39,6 +40,7 @@ const KEEP_BLANK = ["name", "phone", "city", "gstType", "vehicleType"];
  * Who may change what: garage.edit = details, tax, branches. garage.payments = UPI, bank, ways of paying. The server enforces both.
  */
 export default function GarageSettings() {
+  const tr = useT();
   const can = useCan(); const me = useMe(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ["garage-profile"], queryFn: teamApi.garage, enabled: can("garage.view") });
   const pay = useQuery({ queryKey: ["settings", "payment"], queryFn: () => team2.section<{ modes: Modes }>("payment"), enabled: can("garage.view") });
@@ -75,9 +77,9 @@ export default function GarageSettings() {
     onSuccess: () => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); after(); },
   });
   const verify = useMutation({ mutationFn: () => teamApi.patchGarage({ upiVerified: true }), onSuccess: () => { setUpiOpened(false); after(); } });
-  if (!can("garage.view")) return <NoAccess need="See the garage profile" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!can("garage.view")) return <NoAccess need={tr("See the garage profile")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
-  if (!g) return <ErrorState what="the garage profile" error={q.error} onRetry={() => q.refetch()} />;
+  if (!g) return <ErrorState what={tr("the garage profile")} error={q.error} onRetry={() => q.refetch()} />;
   const dirty = Object.keys(edits).length > 0 || !!modeEdits || !!branchEdits || Object.keys(invEdits).length > 0 || reviewEdit !== null || discEdit !== null;
   const reviewLink = reviewEdit ?? rev.data?.values.reviewLink ?? "";
   const reviewBad = reviewLink.trim() !== "" && !/^https:\/\/\S+$/.test(reviewLink.trim());
@@ -93,11 +95,11 @@ export default function GarageSettings() {
   const branchGstBad = branches.some((b) => !!b.gstin && !/^[0-9A-Z]{15}$/.test(b.gstin.toUpperCase()));
   const unchangedUpi = same(f.upiId, g.upiId);
   const submit = () => {
-    if (gstinBad || branchGstBad) return setErr("GSTIN must be 15 characters.");
-    if (upiBad) return setErr("That UPI ID does not look right. It looks like name@bank.");
-    if (reviewBad) return setErr("The review link must start with https://");
-    if (discBad) return setErr("The discount limit is a whole number from 0 to 100.");
-    if (Object.keys(modes).length && !MODES.some(([k]) => modes[k] !== false)) return setErr("Keep at least one way of paying switched on.");
+    if (gstinBad || branchGstBad) return setErr(tr("GSTIN must be 15 characters."));
+    if (upiBad) return setErr(tr("That UPI ID does not look right. It looks like name@bank."));
+    if (reviewBad) return setErr(tr("The review link must start with https://"));
+    if (discBad) return setErr(tr("The discount limit is a whole number from 0 to 100."));
+    if (Object.keys(modes).length && !MODES.some(([k]) => modes[k] !== false)) return setErr(tr("Keep at least one way of paying switched on."));
     setErr(null); save.mutate();
   };
   const upiUri = f.upiId ? `upi://pay?pa=${encodeURIComponent(f.upiId)}&pn=${encodeURIComponent(f.upiName || f.name || "Garage")}&am=1&cu=INR&tn=${encodeURIComponent("KEPLIX check")}` : "#";
@@ -109,80 +111,80 @@ export default function GarageSettings() {
       <span className="flex flex-col"><span className="text-[15px] font-semibold">{v.name}</span><span className="text-sm text-ink-2">{v.note}</span></span>
     </label>); };
   // what the owner still has to give before the first bill / payment link; asked here only when it is missing
-  const missing = [!f.address && "your address", gst === "regular" && !f.gstin && "your GSTIN", !f.upiId && "a UPI ID"].filter(Boolean) as string[];
+  const missing = [!f.address && tr("your address"), gst === "regular" && !f.gstin && tr("your GSTIN"), !f.upiId && tr("a UPI ID")].filter(Boolean) as string[];
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Garage profile" subtitle="Who you are, how you charge tax, and where your money goes.">
+      <PageHeader title={tr("Garage profile")} subtitle={tr("Who you are, how you charge tax, and where your money goes.")}>
         {!edit && !money && <ViewOnly />}
-        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); }}>Cancel</Button>
-          <Button disabled={!dirty || save.isPending} onClick={submit}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{save.isPending ? "Saving…" : "Save changes"}</Button></>}
+        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); }}>{tr("Cancel")}</Button>
+          <Button disabled={!dirty || save.isPending} onClick={submit}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{save.isPending ? tr("Saving…") : tr("Save changes")}</Button></>}
       </PageHeader>
       <ErrorNote error={save.error ?? verify.error} />
       {err && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{err}</p>}
-      {save.isSuccess && !dirty && <p role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">Saved. The change is in the audit log.</p>}
-      {(edit || money) && missing.length > 0 && <p role="status" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]">Still needed before you bill customers: {missing.join(", ")}.</p>}
+      {save.isSuccess && !dirty && <p role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">{tr("Saved. The change is in the audit log.")}</p>}
+      {(edit || money) && missing.length > 0 && <p role="status" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]">{tr("Still needed before you bill customers: {a}.", { a: missing.join(", ") })}</p>}
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
           <section aria-labelledby="gd-h" className={SEC}>
-            <h2 id="gd-h" className={H2}>Garage details</h2><p className={SUB}>Printed on every bill and estimate.</p>
+            <h2 id="gd-h" className={H2}>{tr("Garage details")}</h2><p className={SUB}>{tr("Printed on every bill and estimate.")}</p>
             <div className="flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-sunken text-sm font-bold text-muted">{logo ? <img src={logo} alt="Garage logo" className="h-full w-full object-contain" /> : "Logo"}</div>
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-sunken text-sm font-bold text-muted">{logo ? <img src={logo} alt={tr("Garage logo")} className="h-full w-full object-contain" /> : tr("Logo")}</div>
               <div className="flex flex-col gap-1">
-                <span className="text-[13px] font-semibold">Garage logo, square</span>
-                <span className="text-[13px] text-muted">PNG or JPG, up to 2 MB. Printed at the top of bills and estimates.</span>
-                {edit && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? "Change" : "Upload"}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr("Logo must be 2 MB or smaller."); return; } set("logoDataUrl", await shrink(file, 240)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>Remove</button>}</div>}
+                <span className="text-[13px] font-semibold">{tr("Garage logo, square")}</span>
+                <span className="text-[13px] text-muted">{tr("PNG or JPG, up to 2 MB. Printed at the top of bills and estimates.")}</span>
+                {edit && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? tr("Change") : tr("Upload")}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr(tr("Logo must be 2 MB or smaller.")); return; } set("logoDataUrl", await shrink(file, 240)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>{tr("Remove")}</button>}</div>}
               </div>
             </div>
-            <Field label="Garage name"><Input value={f.name ?? ""} disabled={!edit} onChange={(e) => set("name", e.target.value)} /></Field>
+            <Field label={tr("Garage name")}><Input value={f.name ?? ""} disabled={!edit} onChange={(e) => set("name", e.target.value)} /></Field>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Garage phone" hint="Shown on bills. Customers can call this number."><Input inputMode="tel" value={f.phone ?? ""} disabled={!edit} onChange={(e) => set("phone", e.target.value)} /></Field>
-              <Field label="City"><Input value={f.city ?? ""} disabled={!edit} onChange={(e) => set("city", e.target.value)} /></Field>
+              <Field label={tr("Garage phone")} hint={tr("Shown on bills. Customers can call this number.")}><Input inputMode="tel" value={f.phone ?? ""} disabled={!edit} onChange={(e) => set("phone", e.target.value)} /></Field>
+              <Field label={tr("City")}><Input value={f.city ?? ""} disabled={!edit} onChange={(e) => set("city", e.target.value)} /></Field>
             </div>
-            <Field label="Address"><Input value={f.address ?? ""} disabled={!edit} onChange={(e) => set("address", e.target.value)} placeholder="Plot 21, Sector 14, Gurugram, Haryana 122001" /></Field>
-            <Field label="Vehicles you work on"><Select value={f.vehicleType ?? "both"} disabled={!edit} onChange={(e) => set("vehicleType", e.target.value as GarageProfile["vehicleType"])}>{VEHICLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            <Field label={tr("Address")}><Input value={f.address ?? ""} disabled={!edit} onChange={(e) => set("address", e.target.value)} placeholder={tr("Plot 21, Sector 14, Gurugram, Haryana 122001")} /></Field>
+            <Field label={tr("Vehicles you work on")}><Select value={f.vehicleType ?? "both"} disabled={!edit} onChange={(e) => set("vehicleType", e.target.value as GarageProfile["vehicleType"])}>{VEHICLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
           </section>
           <section aria-labelledby="gs-h" className={SEC}>
-            <h2 id="gs-h" className={H2}>Tax and bills</h2><p className={SUB}>Pick what your garage is registered as. Bills change to match.</p>
-            <div role="radiogroup" aria-label="GST type" className="flex flex-col gap-2.5">{GST.map(radio)}</div>
+            <h2 id="gs-h" className={H2}>{tr("Tax and bills")}</h2><p className={SUB}>{tr("Pick what your garage is registered as. Bills change to match.")}</p>
+            <div role="radiogroup" aria-label={tr("GST type")} className="flex flex-col gap-2.5">{GST.map(radio)}</div>
             {gst !== "unregistered" && (
               <div className="grid gap-3.5 md:grid-cols-2">
-                <Field label="GSTIN" hint="15 characters. We check the format when you save." error={gstinBad ? "GSTIN must be 15 characters." : null}><Input value={f.gstin ?? ""} disabled={!edit} invalid={gstinBad} onChange={(e) => set("gstin", e.target.value.toUpperCase())} maxLength={15} placeholder="06ABCDE1234F1Z5" /></Field>
-                <Field label="Place of supply" hint="Decides CGST + SGST or IGST on each bill."><Input value={f.placeOfSupply ?? ""} disabled={!edit} onChange={(e) => set("placeOfSupply", e.target.value)} placeholder="Haryana (06)" /></Field>
+                <Field label="GSTIN" hint={tr("15 characters. We check the format when you save.")} error={gstinBad ? tr("GSTIN must be 15 characters.") : null}><Input value={f.gstin ?? ""} disabled={!edit} invalid={gstinBad} onChange={(e) => set("gstin", e.target.value.toUpperCase())} maxLength={15} placeholder="06ABCDE1234F1Z5" /></Field>
+                <Field label={tr("Place of supply")} hint={tr("Decides CGST + SGST or IGST on each bill.")}><Input value={f.placeOfSupply ?? ""} disabled={!edit} onChange={(e) => set("placeOfSupply", e.target.value)} placeholder={tr("Haryana (06)")} /></Field>
               </div>
             )}
             {gst !== "regular" && <p className={NOTE}>{GST_NOTE[gst]}</p>}
-            <p className="text-[13px] text-muted">Change the GST type only at the start of a financial year. Past bills never change.</p>
+            <p className="text-[13px] text-muted">{tr("Change the GST type only at the start of a financial year. Past bills never change.")}</p>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Bill prefix" hint="Numbers go up by one and never repeat. A new prefix starts a new series."><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
-              <Field label="Next bill number" hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}.` : "No bill made yet."}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
+              <Field label={tr("Bill prefix")} hint={tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
+              <Field label={tr("Next bill number")} hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}.` : tr("No bill made yet.")}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
             {gst !== "unregistered" && (
               <div className="grid gap-3.5 md:grid-cols-2">
-                <Field label="Parts, default HSN" hint="Used when a part has no code. Auto parts for motor vehicles is 8708."><Input value={invV.hsnParts} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, hsnParts: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
-                <Field label="Labour, default SAC" hint="Used for service and labour lines. Repair and maintenance is 9987."><Input value={invV.sacLabour} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, sacLabour: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
+                <Field label={tr("Parts, default HSN")} hint={tr("Used when a part has no code. Auto parts for motor vehicles is 8708.")}><Input value={invV.hsnParts} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, hsnParts: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
+                <Field label={tr("Labour, default SAC")} hint={tr("Used for service and labour lines. Repair and maintenance is 9987.")}><Input value={invV.sacLabour} disabled={!edit} onChange={(e) => setInvEdits((x) => ({ ...x, sacLabour: e.target.value.replace(/\D/g, "").slice(0, 8) }))} /></Field>
               </div>
             )}
-            <Field label="Bill terms" hint="Printed at the bottom of every bill, one point per line (up to 5). Leave empty to use the standard terms."><Textarea rows={4} value={f.billTerms ?? ""} disabled={!edit} onChange={(e) => set("billTerms", e.target.value.split("\n").slice(0, 5).join("\n"))} /></Field>
+            <Field label={tr("Bill terms")} hint={tr("Printed at the bottom of every bill, one point per line (up to 5). Leave empty to use the standard terms.")}><Textarea rows={4} value={f.billTerms ?? ""} disabled={!edit} onChange={(e) => set("billTerms", e.target.value.split("\n").slice(0, 5).join("\n"))} /></Field>
           </section>
           <section aria-labelledby="up-h" className={SEC}>
-            <h2 id="up-h" className={H2}>Get paid</h2><p className={SUB}>Customers pay straight to you. KEPLIX takes ₹0 and never touches the money.</p>
+            <h2 id="up-h" className={H2}>{tr("Get paid")}</h2><p className={SUB}>{tr("Customers pay straight to you. KEPLIX takes ₹0 and never touches the money.")}</p>
             <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[220px] flex-1"><Field label="UPI ID" error={upiBad ? "It looks like name@bank." : null}><Input value={f.upiId ?? ""} disabled={!money} invalid={upiBad} onChange={(e) => set("upiId", e.target.value.trim())} placeholder="sharmaauto@okicici" /></Field></div>
-              {unchangedUpi && g.upiId && money && <a href={upiUri} onClick={() => setUpiOpened(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-[18px] text-[15px] font-semibold hover:bg-paper"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>Verify with ₹1</a>}
-              {unchangedUpi && g.upiId && !g.upiVerifiedAt && <span className="pb-3 text-sm text-ink-2">Not verified yet</span>}
-              {unchangedUpi && g.upiVerifiedAt && <span className="pb-3 text-sm font-semibold text-ok">Verified {fmtDate(g.upiVerifiedAt)}</span>}
+              <div className="min-w-[220px] flex-1"><Field label={tr("UPI ID")} error={upiBad ? tr("It looks like name@bank.") : null}><Input value={f.upiId ?? ""} disabled={!money} invalid={upiBad} onChange={(e) => set("upiId", e.target.value.trim())} placeholder="sharmaauto@okicici" /></Field></div>
+              {unchangedUpi && g.upiId && money && <a href={upiUri} onClick={() => setUpiOpened(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-[18px] text-[15px] font-semibold hover:bg-paper"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>{tr("Verify with ₹1")}</a>}
+              {unchangedUpi && g.upiId && !g.upiVerifiedAt && <span className="pb-3 text-sm text-ink-2">{tr("Not verified yet")}</span>}
+              {unchangedUpi && g.upiVerifiedAt && <span className="pb-3 text-sm font-semibold text-ok">{tr("Verified {a}", { a: fmtDate(g.upiVerifiedAt) })}</span>}
             </div>
-            {upiOpened && unchangedUpi && <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-sunken p-3 text-sm"><span>Pay ₹1 to yourself in your UPI app. Did it reach you?</span><Button size="sm" disabled={verify.isPending} onClick={() => verify.mutate()}>Yes, mark verified</Button><Button size="sm" variant="ghost" onClick={() => setUpiOpened(false)}>Not yet</Button></div>}
-            <Field label="Name shown to the customer" hint="On the UPI payment screen and the pay link."><Input value={f.upiName ?? ""} disabled={!money} onChange={(e) => set("upiName", e.target.value)} /></Field>
+            {upiOpened && unchangedUpi && <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-sunken p-3 text-sm"><span>{tr("Pay ₹1 to yourself in your UPI app. Did it reach you?")}</span><Button size="sm" disabled={verify.isPending} onClick={() => verify.mutate()}>{tr("Yes, mark verified")}</Button><Button size="sm" variant="ghost" onClick={() => setUpiOpened(false)}>{tr("Not yet")}</Button></div>}
+            <Field label={tr("Name shown to the customer")} hint={tr("On the UPI payment screen and the pay link.")}><Input value={f.upiName ?? ""} disabled={!money} onChange={(e) => set("upiName", e.target.value)} /></Field>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Bank account name"><Input value={f.bankAccountName ?? ""} disabled={!money} onChange={(e) => set("bankAccountName", e.target.value)} /></Field>
-              <Field label="Bank and branch"><Input value={f.bankName ?? ""} disabled={!money} onChange={(e) => set("bankName", e.target.value)} /></Field>
-              <Field label="Account number" hint={money ? undefined : "Only the last 4 digits are shown to you."}><Input inputMode="numeric" value={f.bankAccountNo ?? ""} disabled={!money} onChange={(e) => set("bankAccountNo", e.target.value.replace(/\D/g, ""))} /></Field>
+              <Field label={tr("Bank account name")}><Input value={f.bankAccountName ?? ""} disabled={!money} onChange={(e) => set("bankAccountName", e.target.value)} /></Field>
+              <Field label={tr("Bank and branch")}><Input value={f.bankName ?? ""} disabled={!money} onChange={(e) => set("bankName", e.target.value)} /></Field>
+              <Field label={tr("Account number")} hint={money ? undefined : tr("Only the last 4 digits are shown to you.")}><Input inputMode="numeric" value={f.bankAccountNo ?? ""} disabled={!money} onChange={(e) => set("bankAccountNo", e.target.value.replace(/\D/g, ""))} /></Field>
               <Field label="IFSC"><Input value={f.bankIfsc ?? ""} disabled={!money} onChange={(e) => set("bankIfsc", e.target.value.toUpperCase())} maxLength={11} placeholder="HDFC0001234" /></Field>
             </div>
-            <div className="flex items-start justify-between gap-4 border-t border-line-soft pt-3"><div className="flex flex-col"><span className="text-[15px] font-semibold">Show bank details on bills</span><span className="text-[13px] text-ink-2">Prints your account name, number and IFSC at the bottom of the bill, for customers who pay by transfer.</span></div><Switch on={!!f.showBank} label="Show bank details on bills" disabled={!money} onChange={() => set("showBank", !f.showBank)} /></div>
-            <h3 className="mt-1 text-[15px] font-semibold">Ways of paying you accept</h3>
-            <p className="-mt-2 text-[13px] text-ink-2">Only these show when someone records a payment. At least one must stay on.</p>
+            <div className="flex items-start justify-between gap-4 border-t border-line-soft pt-3"><div className="flex flex-col"><span className="text-[15px] font-semibold">{tr("Show bank details on bills")}</span><span className="text-[13px] text-ink-2">{tr("Prints your account name, number and IFSC at the bottom of the bill, for customers who pay by transfer.")}</span></div><Switch on={!!f.showBank} label={tr("Show bank details on bills")} disabled={!money} onChange={() => set("showBank", !f.showBank)} /></div>
+            <h3 className="mt-1 text-[15px] font-semibold">{tr("Ways of paying you accept")}</h3>
+            <p className="-mt-2 text-[13px] text-ink-2">{tr("Only these show when someone records a payment. At least one must stay on.")}</p>
             {MODES.map(([k, label, note]) => (
               <div key={k} className="flex items-start justify-between gap-4 border-t border-line-soft pt-3 first:border-0 first:pt-0">
                 <div className="flex flex-col"><span className="text-[15px] font-semibold">{label}</span><span className="text-[13px] text-ink-2">{note}</span></div>
@@ -191,49 +193,49 @@ export default function GarageSettings() {
             ))}
           </section>
           <section aria-labelledby="rv-h" className={SEC}>
-            <h2 id="rv-h" className={H2}>Reviews</h2><p className={SUB}>After a car is delivered you can send the customer a review page. Happy customers (4 or 5 stars) are sent on to your Google review link. Unhappy ones (3 or fewer) become a complaint for you to handle.</p>
-            <Field label="Google review link" hint="Open your Google Business profile, press Ask for reviews, and paste the link here." error={reviewBad ? "The link must start with https://" : null}><Input value={reviewLink} disabled={!edit} invalid={reviewBad} onChange={(e) => setReviewEdit(e.target.value)} placeholder="https://g.page/r/..." /></Field>
+            <h2 id="rv-h" className={H2}>{tr("Reviews")}</h2><p className={SUB}>{tr("After a car is delivered you can send the customer a review page. Happy customers (4 or 5 stars) are sent on to your Google review link. Unhappy ones (3 or fewer) become a complaint for you to handle.")}</p>
+            <Field label={tr("Google review link")} hint={tr("Open your Google Business profile, press Ask for reviews, and paste the link here.")} error={reviewBad ? tr("The link must start with https://") : null}><Input value={reviewLink} disabled={!edit} invalid={reviewBad} onChange={(e) => setReviewEdit(e.target.value)} placeholder="https://g.page/r/..." /></Field>
           </section>
           {can("staff.manage") && (
             <section aria-labelledby="st-h" className={SEC}>
-              <h2 id="st-h" className={H2}>Staff rules</h2><p className={SUB}>Only you can see and change these.</p>
-              <Field label="Highest discount staff can give (%)" hint="Above this, the owner or manager has to approve." error={discBad ? "A whole number from 0 to 100." : null}><Input inputMode="numeric" value={discount} invalid={discBad} onChange={(e) => setDiscEdit(e.target.value.replace(/\D/g, ""))} /></Field>
-              <p className={NOTE}>Staff PINs lock for a while after 5 wrong tries. This is built in and cannot be switched off.</p>
+              <h2 id="st-h" className={H2}>{tr("Staff rules")}</h2><p className={SUB}>{tr("Only you can see and change these.")}</p>
+              <Field label={tr("Highest discount staff can give (%)")} hint={tr("Above this, the owner or manager has to approve.")} error={discBad ? tr("A whole number from 0 to 100.") : null}><Input inputMode="numeric" value={discount} invalid={discBad} onChange={(e) => setDiscEdit(e.target.value.replace(/\D/g, ""))} /></Field>
+              <p className={NOTE}>{tr("Staff PINs lock for a while after 5 wrong tries. This is built in and cannot be switched off.")}</p>
             </section>
           )}
           <section aria-labelledby="br-h" className={SEC}>
-            <h2 id="br-h" className={H2}>Branches</h2><p className={SUB}>Other workshops you run. Jobs, stock and bills are still kept per garage for now.</p>
+            <h2 id="br-h" className={H2}>{tr("Branches")}</h2><p className={SUB}>{tr("Other workshops you run. Jobs, stock and bills are still kept per garage for now.")}</p>
             {branches.map((b) => (
               <div key={b.id} className="flex flex-col gap-3 border-t border-line-soft pt-3 first:border-0 first:pt-0">
-                <div className="flex items-center justify-between gap-3"><b className="text-[15px]">{b.name || "Branch"}{b.main ? " (main)" : ""}</b>
-                  {!b.main && <label className="flex items-center gap-2 text-sm">Open<Switch on={b.active} label={`${b.name} open`} disabled={!edit} onChange={() => upBranch(b.id, { active: !b.active })} /></label>}</div>
+                <div className="flex items-center justify-between gap-3"><b className="text-[15px]">{b.name || tr("Branch")}{b.main ? tr(" (main)") : ""}</b>
+                  {!b.main && <label className="flex items-center gap-2 text-sm">{tr("Open")}<Switch on={b.active} label={`${b.name} open`} disabled={!edit} onChange={() => upBranch(b.id, { active: !b.active })} /></label>}</div>
                 <div className="grid gap-3.5 md:grid-cols-2">
-                  <Field label="Branch name"><Input value={b.name} disabled={!edit} onChange={(e) => upBranch(b.id, { name: e.target.value })} /></Field>
-                  <Field label="Phone"><Input inputMode="tel" value={b.phone} disabled={!edit} onChange={(e) => upBranch(b.id, { phone: e.target.value })} /></Field>
-                  <Field label="Address"><Input value={b.address} disabled={!edit} onChange={(e) => upBranch(b.id, { address: e.target.value })} /></Field>
-                  <Field label="Manager" hint="Name only. Add the person under Team."><Input value={b.manager} disabled={!edit} onChange={(e) => upBranch(b.id, { manager: e.target.value })} /></Field>
-                  <Field label="GSTIN" hint="Same as above only if your CA registered both as one place of business."><Input value={b.gstin} maxLength={15} disabled={!edit} onChange={(e) => upBranch(b.id, { gstin: e.target.value.toUpperCase() })} /></Field>
+                  <Field label={tr("Branch name")}><Input value={b.name} disabled={!edit} onChange={(e) => upBranch(b.id, { name: e.target.value })} /></Field>
+                  <Field label={tr("Phone")}><Input inputMode="tel" value={b.phone} disabled={!edit} onChange={(e) => upBranch(b.id, { phone: e.target.value })} /></Field>
+                  <Field label={tr("Address")}><Input value={b.address} disabled={!edit} onChange={(e) => upBranch(b.id, { address: e.target.value })} /></Field>
+                  <Field label={tr("Manager")} hint={tr("Name only. Add the person under Team.")}><Input value={b.manager} disabled={!edit} onChange={(e) => upBranch(b.id, { manager: e.target.value })} /></Field>
+                  <Field label="GSTIN" hint={tr("Same as above only if your CA registered both as one place of business.")}><Input value={b.gstin} maxLength={15} disabled={!edit} onChange={(e) => upBranch(b.id, { gstin: e.target.value.toUpperCase() })} /></Field>
                 </div>
               </div>
             ))}
-            {edit && <Button variant="ghost" className="w-fit" onClick={addBranch}>Add a branch</Button>}
+            {edit && <Button variant="ghost" className="w-fit" onClick={addBranch}>{tr("Add a branch")}</Button>}
           </section>
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <section className={SEC}>
-            <h2 className={H2}>Bill header and footer</h2>
+            <h2 className={H2}>{tr("Bill header and footer")}</h2>
             <div className="flex flex-col gap-1 rounded-xl border border-line-strong bg-paper p-4 text-sm">
               {logo && <img src={logo} alt="" className="mb-1 h-10 w-10 object-contain" />}
               <span className="text-[15px] font-bold">{f.name}</span>
               {f.address && <span className="text-ink-2">{f.address}{f.city ? `, ${f.city}` : ""}</span>}
-              <span className="text-ink-2">{gst === "unregistered" ? "Unregistered" : f.gstin ? `GSTIN ${f.gstin}` : "GSTIN not added yet"} · {GST_PREVIEW[gst]}</span>
+              <span className="text-ink-2">{gst === "unregistered" ? tr("Unregistered") : f.gstin ? `GSTIN ${f.gstin}` : tr("GSTIN not added yet")} · {GST_PREVIEW[gst]}</span>
               <span className="font-mono text-[13px]">{f.invoicePrefix ?? ""}{pad(nextNo || 1)}</span>
-              {f.upiId && <span>Pay by UPI: {f.upiId}</span>}
+              {f.upiId && <span>{tr("Pay by UPI: {a}", { a: f.upiId })}</span>}
             </div>
           </section>
           <section className="rounded-2xl border border-line bg-card p-[18px] text-sm text-ink-2">
-            {edit ? "You can change details, tax and branches." : "You can look at this page but not change the details."}{" "}
-            {money ? "You can change UPI and bank details." : "UPI and bank details are changed by the owner."} Every change is saved in the {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">audit log</Link> : "audit log"}.
+            {edit ? tr("You can change details, tax and branches.") : tr("You can look at this page but not change the details.")}{" "}
+            {money ? tr("You can change UPI and bank details.") : tr("UPI and bank details are changed by the owner.")} {tr("Every change is saved in the")} {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">{tr("audit log")}</Link> : tr("audit log")}.
           </section>
         </aside>
       </div>

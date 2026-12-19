@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { showPhone } from "@/lib/phone";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ interface Who { id: string; name: string; phone?: string | null; vehicles: Car[]
 
 /** The one booking form: find by phone or plate (or add the customer and car right here), then service, day and time. */
 export default function NewAppointmentPage() {
+  const tr = useT();
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const today = todayIST();
   const [find, setFind] = useState(""); const [cust, setCust] = useState<Who | null>(null); const [vehId, setVehId] = useState("");
@@ -84,66 +86,66 @@ export default function NewAppointmentPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); },
     onSettled: () => { void qc.invalidateQueries({ queryKey: ["customers"] }); },
   });
-  if (!manage) return <Page><NoAccess need="Book appointments" role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!manage) return <Page><NoAccess need={tr("Book appointments")} role={me?.role.name} person={me?.user.name} /></Page>;
 
   const services = names.data?.services ?? [];
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const sl = slots.data?.slots.find((s) => s.time === slot);
   const when = slot ? `${dayOf(day, { weekday: "short", day: "numeric", month: "short" })}, ${slot}` : "";
   const submit = () => {
-    const missing = !cust && !newCustomer ? "Find the customer or add a new one."
-      : !cust && !canAdd ? "Your role cannot add new customers."
-      : !cust && (!name.trim() || phoneVal.replace(/\D/g, "").length < 10) ? "Add the customer name and a 10-digit phone number."
-      : canAdd && (newCustomer || addingCar) && plateVal.trim().length < 4 ? "Add the number plate."
-      : !service ? "Pick or type the service."
-      : !slot ? "Pick a day and time."
-      : pickup && !addr.trim() ? "Add the pickup address so the driver can find the car." : "";
+    const missing = !cust && !newCustomer ? tr("Find the customer or add a new one.")
+      : !cust && !canAdd ? tr("Your role cannot add new customers.")
+      : !cust && (!name.trim() || phoneVal.replace(/\D/g, "").length < 10) ? tr("Add the customer name and a 10-digit phone number.")
+      : canAdd && (newCustomer || addingCar) && plateVal.trim().length < 4 ? tr("Add the number plate.")
+      : !service ? tr("Pick or type the service.")
+      : !slot ? tr("Pick a day and time.")
+      : pickup && !addr.trim() ? tr("Add the pickup address so the driver can find the car.") : "";
     setErr(missing);
     if (!missing) save.mutate();
   };
   const done = save.data;
-  const message = done ? `Namaste ${done.who.name.split(/\s+/)[0]} ji, ${me?.garage.name ?? "garage"} mein aapki ${[done.car?.make, done.car?.model].filter(Boolean).join(" ") || "gaadi"} ki booking confirm hai: ${when}. ${pickup ? "Hamara driver aapki gaadi lene aayega. " : ""}Koi badlav ho to is number par reply karein.` : "";
+  const message = done ? `Namaste ${done.who.name.split(/\s+/)[0]} ji, ${me?.garage.name ?? "garage"} mein aapki ${[done.car?.make, done.car?.model].filter(Boolean).join(" ") || "gaadi"} ki booking confirm hai: ${when}. ${pickup ? tr("Hamara driver aapki gaadi lene aayega. ") : ""}Koi badlav ho to is number par reply karein.` : "";
   const link = done && wa ? waLink(done.who.phone, message) : null;
 
   if (done) {
-    const rows = [["Customer", done.who.name], ["Car", done.car ? [formatPlate(done.car.plate), done.car.make, done.car.model].filter(Boolean).join(" ") : "Not set"], ["Service", service], ["When", when]] as const;
+    const rows = [[tr("Customer"), done.who.name], ["Car", done.car ? [formatPlate(done.car.plate), done.car.make, done.car.model].filter(Boolean).join(" ") : tr("Not set")], [tr("Service"), service], [tr("When"), when]] as const;
     return (
       <Page>
         <div role="status" className="mx-auto flex w-full max-w-[440px] flex-col items-center gap-4 rounded-2xl border border-line bg-white p-6 text-center">
           <span aria-hidden className="grid size-14 place-items-center rounded-full bg-[#d8f3e1] text-2xl font-bold text-ok">✓</span>
           <div className="flex flex-col gap-1">
-            <h1 className="m-0 font-heading text-2xl font-bold">Appointment booked</h1>
-            <span className="text-sm text-ink-2">Booked {done.a.number ? `A-${String(done.a.number).padStart(4, "0")}` : "the appointment"} for {done.who.name}</span>
+            <h1 className="m-0 font-heading text-2xl font-bold">{tr("Appointment booked")}</h1>
+            <span className="text-sm text-ink-2">{tr("Booked")} {done.a.number ? `A-${String(done.a.number).padStart(4, "0")}` : tr("the appointment")} {tr("for")} {done.who.name}</span>
           </div>
           <dl className="m-0 flex w-full flex-col text-left text-[15px]">
             {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-t border-[#f0ece4] py-2"><dt className="text-muted">{k}</dt><dd className="m-0 text-right font-semibold">{v}</dd></div>)}
           </dl>
-          {link && <a href={link} target="_blank" rel="noreferrer" className={`${btnClass("primary")} w-full justify-center`}>Send confirmation on WhatsApp</a>}
+          {link && <a href={link} target="_blank" rel="noreferrer" className={`${btnClass("primary")} w-full justify-center`}>{tr("Send confirmation on WhatsApp")}</a>}
           <div className="grid w-full grid-cols-2 gap-2.5">
-            <Link href={`/app/appointments/${done.a.id}`} className={`${btnClass("secondary")} justify-center`}>Open appointment</Link>
-            <button type="button" className={`${btnClass("secondary")} justify-center`} onClick={() => { save.reset(); reset(); setFind(""); setSvc(""); setOther(""); setSlot(""); setPickup(false); setAddr(""); setNote(""); }}>Book another</button>
+            <Link href={`/app/appointments/${done.a.id}`} className={`${btnClass("secondary")} justify-center`}>{tr("Open appointment")}</Link>
+            <button type="button" className={`${btnClass("secondary")} justify-center`} onClick={() => { save.reset(); reset(); setFind(""); setSvc(""); setOther(""); setSlot(""); setPickup(false); setAddr(""); setNote(""); }}>{tr("Book another")}</button>
           </div>
-          <Link href="/app/appointments" className="text-sm font-semibold">Back to appointments</Link>
+          <Link href="/app/appointments" className="text-sm font-semibold">{tr("Back to appointments")}</Link>
         </div>
       </Page>
     );
   }
   return (
     <Page>
-      <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline">‹ Appointments</Link>
-      <TitleBlock title="New appointment" subtitle="Customer, service, day and time." />
-      <form aria-label="New appointment form" noValidate className="flex w-full max-w-[720px] flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <Card id="s1" title="Customer and car">
+      <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline">{tr("‹ Appointments")}</Link>
+      <TitleBlock title={tr("New appointment")} subtitle={tr("Customer, service, day and time.")} />
+      <form aria-label={tr("New appointment form")} noValidate className="flex w-full max-w-[720px] flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <Card id="s1" title={tr("Customer and car")}>
           {!cust && canSee && (
-            <LField id="an-find" label="Phone number or number plate">
+            <LField id="an-find" label={tr("Phone number or number plate")}>
               <input id="an-find" type="text" autoComplete="off" value={find} onChange={(e) => { setFind(e.target.value); setFresh(false); setPhone(null); setPlate(null); }} placeholder="98730 55120 or DL 8C AF 4421" className={FIELD_INPUT} />
             </LField>
           )}
-          {!canSee && <p className="m-0 text-sm text-ink-2">Your role cannot look up customers. Ask the owner or manager.</p>}
+          {!canSee && <p className="m-0 text-sm text-ink-2">{tr("Your role cannot look up customers. Ask the owner or manager.")}</p>}
           <ErrorNote error={found.error} />
-          {!cust && found.isFetching && <p role="status" className="m-0 text-sm text-ink-2">Looking…</p>}
+          {!cust && found.isFetching && <p role="status" className="m-0 text-sm text-ink-2">{tr("Looking…")}</p>}
           {!cust && !fresh && !!found.data?.length && (
-            <ul aria-label="Customers found" className="m-0 flex list-none flex-col p-0">
+            <ul aria-label={tr("Customers found")} className="m-0 flex list-none flex-col p-0">
               {found.data.slice(0, 6).map((x) => {
                 const who = { id: x.id, name: x.name, phone: x.phone, vehicles: x.vehicles ?? [] };
                 return (
@@ -153,71 +155,71 @@ export default function NewAppointmentPage() {
                   </li>
                 );
               })}
-              {canAdd && <li className="border-t border-[#f0ece4] pt-2"><button type="button" onClick={() => setFresh(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold underline">Not these. Add a new customer</button></li>}
+              {canAdd && <li className="border-t border-[#f0ece4] pt-2"><button type="button" onClick={() => setFresh(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold underline">{tr("Not these. Add a new customer")}</button></li>}
             </ul>
           )}
-          {nothing && <p className="m-0 text-sm font-semibold text-[#7a4b05]">No customer found.</p>}
-          {newCustomer && !canAdd && <p role="alert" className="m-0 text-sm font-semibold text-bad">Your role cannot add new customers. Ask the owner or manager.</p>}
+          {nothing && <p className="m-0 text-sm font-semibold text-[#7a4b05]">{tr("No customer found.")}</p>}
+          {newCustomer && !canAdd && <p role="alert" className="m-0 text-sm font-semibold text-bad">{tr("Your role cannot add new customers. Ask the owner or manager.")}</p>}
           {cust && (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#d8f3e1] px-3.5 py-3">
               <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{cust.name}</span><span className="text-[13px] text-ink-2">{showPhone(cust.phone)}</span></span>
-              <button type="button" className="cursor-pointer border-0 bg-transparent text-sm font-semibold underline" onClick={reset}>Change</button>
+              <button type="button" className="cursor-pointer border-0 bg-transparent text-sm font-semibold underline" onClick={reset}>{tr("Change")}</button>
             </div>
           )}
           {cust && cust.vehicles.length > 0 && (
-            <div role="group" aria-label="Pick a car" className="flex flex-wrap gap-2.5">
+            <div role="group" aria-label={tr("Pick a car")} className="flex flex-wrap gap-2.5">
               {cust.vehicles.map((v) => <button key={v.id} type="button" aria-pressed={car?.id === v.id} onClick={() => { setVehId(v.id); setAddingCar(false); }} className={`flex min-h-11 items-center gap-2.5 ${pick(car?.id === v.id)}`}><Plate plate={v.plate} size="sm" /><span>{[v.make, v.model].filter(Boolean).join(" ")}</span></button>)}
-              {canAdd && <button type="button" aria-pressed={addingCar} onClick={() => { setAddingCar(true); setPlate(""); setMake(""); setModel(""); }} className={`min-h-11 ${pick(addingCar)}`}>Add a new car</button>}
+              {canAdd && <button type="button" aria-pressed={addingCar} onClick={() => { setAddingCar(true); setPlate(""); setMake(""); setModel(""); }} className={`min-h-11 ${pick(addingCar)}`}>{tr("Add a new car")}</button>}
             </div>
           )}
           {newCustomer && canAdd && (
             <div className="grid gap-3 md:grid-cols-2">
-              <LField id="an-name" label="Customer name"><input id="an-name" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_INPUT} /></LField>
-              <LField id="an-phone" label="Phone (WhatsApp)"><input id="an-phone" type="tel" inputMode="numeric" value={phoneVal} onChange={(e) => setPhone(e.target.value)} className={FIELD_INPUT} /></LField>
+              <LField id="an-name" label={tr("Customer name")}><input id="an-name" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_INPUT} /></LField>
+              <LField id="an-phone" label={tr("Phone (WhatsApp)")}><input id="an-phone" type="tel" inputMode="numeric" value={phoneVal} onChange={(e) => setPhone(e.target.value)} className={FIELD_INPUT} /></LField>
             </div>
           )}
           {carForm && canAdd && (
             <div className="grid gap-3 md:grid-cols-3">
-              <LField id="an-plate" label="Number plate"><input id="an-plate" value={plateVal} onChange={(e) => setPlate(e.target.value)} className={`${FIELD_INPUT} uppercase`} /></LField>
-              <LField id="an-make" label="Make (optional)"><input id="an-make" value={make} onChange={(e) => setMake(e.target.value)} placeholder="Maruti" className={FIELD_INPUT} /></LField>
-              <LField id="an-model" label="Model (optional)"><input id="an-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder="Baleno" className={FIELD_INPUT} /></LField>
+              <LField id="an-plate" label={tr("Number plate")}><input id="an-plate" value={plateVal} onChange={(e) => setPlate(e.target.value)} className={`${FIELD_INPUT} uppercase`} /></LField>
+              <LField id="an-make" label={tr("Make (optional)")}><input id="an-make" value={make} onChange={(e) => setMake(e.target.value)} placeholder={tr("Maruti")} className={FIELD_INPUT} /></LField>
+              <LField id="an-model" label={tr("Model (optional)")}><input id="an-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={tr("Baleno")} className={FIELD_INPUT} /></LField>
             </div>
           )}
-          {newCustomer && canAdd && <p className="m-0 text-[13px] text-muted">The name, phone and car are saved to book and service this car.</p>}
+          {newCustomer && canAdd && <p className="m-0 text-[13px] text-muted">{tr("The name, phone and car are saved to book and service this car.")}</p>}
         </Card>
-        <Card id="s2" title="Service">
-          <div role="group" aria-label="Pick a service" className="flex flex-wrap gap-2">
+        <Card id="s2" title={tr("Service")}>
+          <div role="group" aria-label={tr("Pick a service")} className="flex flex-wrap gap-2">
             {services.map((s) => <button key={s.name} type="button" aria-pressed={svc === s.name && !other} onClick={() => { setSvc(s.name); setOther(""); }} className={`min-h-11 ${pick(svc === s.name && !other)}`}>{s.name}{s.time && <span className="font-normal text-ink-2"> {s.time}</span>}</button>)}
           </div>
           <ErrorNote error={names.error} />
-          <LField id="an-other" label="Or type another service"><input id="an-other" value={other} onChange={(e) => setOther(e.target.value)} className={FIELD_INPUT} /></LField>
+          <LField id="an-other" label={tr("Or type another service")}><input id="an-other" value={other} onChange={(e) => setOther(e.target.value)} className={FIELD_INPUT} /></LField>
         </Card>
-        <Card id="s3" title="Day and time">
-          <div role="group" aria-label="Pick a day" className="flex flex-wrap items-center gap-2">
+        <Card id="s3" title={tr("Day and time")}>
+          <div role="group" aria-label={tr("Pick a day")} className="flex flex-wrap items-center gap-2">
             {days.map((d) => <button key={d} type="button" aria-pressed={day === d} onClick={() => { setDay(d); setSlot(""); }} className={`flex min-h-14 min-w-14 flex-col items-center justify-center ${pick(day === d)}`}><span className="text-xs font-medium">{dayOf(d, { weekday: "short" })}</span><span className="text-lg font-bold">{dayOf(d, { day: "numeric" })}</span></button>)}
-            <input type="date" aria-label="Another day" min={today} value={day} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setSlot(""); } }} className="h-11 rounded-[10px] border border-line-strong bg-white px-2 text-sm" />
+            <input type="date" aria-label={tr("Another day")} min={today} value={day} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setSlot(""); } }} className="h-11 rounded-[10px] border border-line-strong bg-white px-2 text-sm" />
           </div>
-          {slots.data && !slots.data.open && <p className="m-0 text-sm font-semibold text-bad">{slots.data.reason}. Pick another day.</p>}
+          {slots.data && !slots.data.open && <p className="m-0 text-sm font-semibold text-bad">{tr("{a}. Pick another day.", { a: slots.data.reason })}</p>}
           <ErrorNote error={slots.error} />
-          {slots.isLoading && <p role="status" className="m-0 text-sm text-ink-2">Loading times…</p>}
-          <div role="group" aria-label="Pick a time slot" className="flex flex-wrap gap-2">
+          {slots.isLoading && <p role="status" className="m-0 text-sm text-ink-2">{tr("Loading times…")}</p>}
+          <div role="group" aria-label={tr("Pick a time slot")} className="flex flex-wrap gap-2">
             {slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free)}</span></button>)}
           </div>
-          {sl && sl.free === 0 && <span className="text-sm font-semibold text-[#9b1c1c]">This time is full. Pick another, or book it anyway as an extra.</span>}
+          {sl && sl.free === 0 && <span className="text-sm font-semibold text-[#9b1c1c]">{tr("This time is full. Pick another, or book it anyway as an extra.")}</span>}
         </Card>
         <details className="rounded-2xl border border-line bg-white p-4">
-          <summary className="cursor-pointer text-[15px] font-[650]">More options</summary>
+          <summary className="cursor-pointer text-[15px] font-[650]">{tr("More options")}</summary>
           <div className="flex flex-col gap-3 pt-3">
-            <Row title="Pickup needed" note="A driver collects the car and returns it." on={pickup} set={setPickup} />
-            {pickup && <LField id="an-addr" label="Pickup address" hint="The driver sees this and the customer phone number."><input id="an-addr" value={addr} onChange={(e) => setAddr(e.target.value)} className={FIELD_INPUT} /></LField>}
-            <LField id="an-note" label="Notes for the garage"><textarea id="an-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} /></LField>
-            <Row title="Send confirmation on WhatsApp" note="A ready message you send with one tap." on={wa} set={setWa} />
-            <Row title="Remind one day before" note="Goes out at 6 pm the day before." on={remind} set={setRemind} />
+            <Row title={tr("Pickup needed")} note={tr("A driver collects the car and returns it.")} on={pickup} set={setPickup} />
+            {pickup && <LField id="an-addr" label={tr("Pickup address")} hint={tr("The driver sees this and the customer phone number.")}><input id="an-addr" value={addr} onChange={(e) => setAddr(e.target.value)} className={FIELD_INPUT} /></LField>}
+            <LField id="an-note" label={tr("Notes for the garage")}><textarea id="an-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} /></LField>
+            <Row title={tr("Send confirmation on WhatsApp")} note={tr("A ready message you send with one tap.")} on={wa} set={setWa} />
+            <Row title={tr("Remind one day before")} note={tr("Goes out at 6 pm the day before.")} on={remind} set={setRemind} />
           </div>
         </details>
         {err && <span role="alert" className="text-sm font-semibold text-bad">{err}</span>}
         <ErrorNote error={save.error} />
-        <div className="flex flex-wrap items-center gap-3"><Btn type="submit" disabled={save.isPending}>{save.isPending ? "Booking…" : "Book appointment"}</Btn><ALink href="/app/appointments">Cancel</ALink></div>
+        <div className="flex flex-wrap items-center gap-3"><Btn type="submit" disabled={save.isPending}>{save.isPending ? tr("Booking…") : tr("Book appointment")}</Btn><ALink href="/app/appointments">{tr("Cancel")}</ALink></div>
       </form>
     </Page>
   );

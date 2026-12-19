@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,16 +26,18 @@ function whatHappened(m: StockMovement) {
 
 /** Part board (canvas page 8): details, correct stock and stock history on one page. `id` null opens it with empty boxes (Add part). */
 export function PartPage({ id }: { id: string | null }) {
+  const tr = useT();
   const can = useCan(); const { data: me } = useMe();
   const allowed = can("stock.view") && can(["stock.edit", "stock.costs"]); // GET /parts/:id needs stock.view
   const q = useQuery({ queryKey: ["part", id], queryFn: () => api.part(id!), enabled: allowed && !!id });
-  if (!allowed) return <Page><NoAccess need="View stock" person={me?.user.name} role={me?.role.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("View stock")} person={me?.user.name} role={me?.role.name} /></Page>;
   if (id && q.isLoading) return <Loading />;
-  if (id && !q.data) return <ErrorState what="this part" error={q.error} onRetry={() => q.refetch()} />;
+  if (id && !q.data) return <ErrorState what={tr("this part")} error={q.error} onRetry={() => q.refetch()} />;
   return <PartBody key={q.data?.part.id ?? "new"} id={id} d={q.data} />;
 }
 
 function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
+  const tr = useT();
   const router = useRouter(); const qc = useQueryClient(); const can = useCan();
   const p = d?.part;
   const canEdit = can("stock.edit"); const canBuy = can("stock.costs"); const viewOnly = !canEdit;
@@ -61,68 +64,68 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
   );
   return (
     <Page>
-      <TitleBlock title={p?.name ?? "New part"} subtitle="See the part, change its details, fix the count. All on one page.">
+      <TitleBlock title={p?.name ?? tr("New part")} subtitle={tr("See the part, change its details, fix the count. All on one page.")}>
         {viewOnly && <ViewOnlyPill />}
-        <Link href="/app/parts" className={btnClass("secondary")}>Back to Stock</Link>
-        {id && canEdit && <button type="button" onClick={() => setLabel(!label)} className={btnClass("secondary")}>Print label</button>}
-        {id && can("purchases.manage") && <Link href={`/app/purchases?partId=${id}`} className={btnClass("primary")}>Buy more</Link>}
+        <Link href="/app/parts" className={btnClass("secondary")}>{tr("Back to Stock")}</Link>
+        {id && canEdit && <button type="button" onClick={() => setLabel(!label)} className={btnClass("secondary")}>{tr("Print label")}</button>}
+        {id && can("purchases.manage") && <Link href={`/app/purchases?partId=${id}`} className={btnClass("primary")}>{tr("Buy more")}</Link>}
       </TitleBlock>
       {label && p && (
         <div className={`${CARD} flex-row flex-wrap items-center justify-between`}>
           <div className="flex min-w-[220px] flex-col gap-0.5 rounded-lg border-2 border-dashed border-ink px-4 py-2.5"><span className="text-[15px] font-bold">{p.name}</span><span className="font-mono text-[13px]">{[p.partNo, p.rack].filter(Boolean).join(" · ")}</span><span className="text-xl font-bold tabular-nums">{formatPaise(p.sellPaise)}</span></div>
-          <span className="text-sm font-semibold text-[#135c32]">Label ready. Print it from your browser.</span>
+          <span className="text-sm font-semibold text-[#135c32]">{tr("Label ready. Print it from your browser.")}</span>
         </div>
       )}
       <div className="flex flex-wrap items-start gap-5">
         <section aria-labelledby="pd-d" className={`${CARD} flex-[999_1_520px]`}>
-          <h2 id="pd-d" className="m-0 font-sans text-[17px] font-[650]">Part details</h2>
+          <h2 id="pd-d" className="m-0 font-sans text-[17px] font-[650]">{tr("Part details")}</h2>
           <div className="grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
-            {input("name", "Name", "", true)}{input("partNo", "Part number", "font-mono")}{input("hsn", "HSN code", "font-mono")}{input("gst", "GST %")}{input("rack", "Rack")}
-            {canBuy && input("buy", "Buy price (₹)")}{input("sell", "Sell price (₹)")}{input("min", "Tell me when stock falls to")}
+            {input("name", tr("Name"), "", true)}{input("partNo", tr("Part number"), "font-mono")}{input("hsn", tr("HSN code"), "font-mono")}{input("gst", tr("GST %"))}{input("rack", tr("Rack"))}
+            {canBuy && input("buy", tr("Buy price (₹)"))}{input("sell", tr("Sell price (₹)"))}{input("min", tr("Tell me when stock falls to"))}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" disabled={viewOnly || save.isPending || !f.name.trim()} onClick={() => { setSaved(false); save.mutate(); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>Save part</button>
-            {saved && <span role="status" className="text-sm font-semibold text-[#135c32]">Saved. The change is kept with your name and the time.</span>}
+            <button type="button" disabled={viewOnly || save.isPending || !f.name.trim()} onClick={() => { setSaved(false); save.mutate(); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save part")}</button>
+            {saved && <span role="status" className="text-sm font-semibold text-[#135c32]">{tr("Saved. The change is kept with your name and the time.")}</span>}
           </div>
           <ErrorNote error={save.error} />
         </section>
         {id && p && (
           <aside aria-labelledby="pd-c" className={`${CARD} flex-[1_1_320px]`}>
-            <h2 id="pd-c" className="m-0 font-sans text-[17px] font-[650]">Correct stock</h2>
-            <div className="flex items-baseline gap-2"><span className="font-heading text-[40px] font-bold tabular-nums" style={{ color: onHand <= p.reorderLevel ? "#b42318" : "#17140f" }}>{fmtQty(onHand)}</span><span className="text-sm text-muted">in stock now · minimum {fmtQty(p.reorderLevel)}</span></div>
+            <h2 id="pd-c" className="m-0 font-sans text-[17px] font-[650]">{tr("Correct stock")}</h2>
+            <div className="flex items-baseline gap-2"><span className="font-heading text-[40px] font-bold tabular-nums" style={{ color: onHand <= p.reorderLevel ? "#b42318" : "#17140f" }}>{fmtQty(onHand)}</span><span className="text-sm text-muted">{tr("in stock now · minimum {a}", { a: fmtQty(p.reorderLevel) })}</span></div>
             <div className="flex items-center gap-2.5">
-              <button type="button" aria-label="Take one out" disabled={viewOnly} onClick={() => { setDelta(delta - 1); setFixMsg(""); }} className={SMALL_BTN}>−</button>
+              <button type="button" aria-label={tr("Take one out")} disabled={viewOnly} onClick={() => { setDelta(delta - 1); setFixMsg(""); }} className={SMALL_BTN}>−</button>
               <span className="min-w-14 text-center font-heading text-[26px] font-bold tabular-nums">{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}</span>
-              <button type="button" aria-label="Add one" disabled={viewOnly} onClick={() => { setDelta(delta + 1); setFixMsg(""); }} className={SMALL_BTN}>+</button>
-              <span className="text-[13px] text-muted">New count: <strong className="text-ink">{fmtQty(Math.max(0, onHand + delta))}</strong></span>
+              <button type="button" aria-label={tr("Add one")} disabled={viewOnly} onClick={() => { setDelta(delta + 1); setFixMsg(""); }} className={SMALL_BTN}>+</button>
+              <span className="text-[13px] text-muted">{tr("New count:")} <strong className="text-ink">{fmtQty(Math.max(0, onHand + delta))}</strong></span>
             </div>
-            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>Reason (required)</span><div className="flex flex-wrap gap-2">{REASONS.map((r) => <Pill key={r} on={reason === r} disabled={viewOnly} onClick={() => { setReason(r); setFixMsg(""); }}>{r}</Pill>)}</div></div>
-            <button type="button" disabled={viewOnly || fix.isPending} onClick={() => { if (delta !== 0 && reason) fix.mutate(); else setFixMsg("Choose a change and a reason first."); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>Save correction</button>
+            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Reason (required)")}</span><div className="flex flex-wrap gap-2">{REASONS.map((r) => <Pill key={r} on={reason === r} disabled={viewOnly} onClick={() => { setReason(r); setFixMsg(""); }}>{r}</Pill>)}</div></div>
+            <button type="button" disabled={viewOnly || fix.isPending} onClick={() => { if (delta !== 0 && reason) fix.mutate(); else setFixMsg(tr("Choose a change and a reason first.")); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save correction")}</button>
             {fixMsg && <span role="status" className="text-sm font-semibold text-[#135c32]">{fixMsg}</span>}
             <ErrorNote error={fix.error} />
-            <span className="text-[13px] text-muted">For a full shelf count, ask the owner. Small fixes go here.</span>
+            <span className="text-[13px] text-muted">{tr("For a full shelf count, ask the owner. Small fixes go here.")}</span>
           </aside>
         )}
       </div>
       {id && d && (
         <section aria-labelledby="pd-hi" className={CARD}>
-          <h2 id="pd-hi" className="m-0 font-sans text-[17px] font-[650]">Stock history</h2>
-          <div className="overflow-x-auto"><div role="table" aria-label="Stock history" className="flex min-w-[760px] flex-col">
-            <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: HISTORY_COLS }}><span role="columnheader">Date</span><span role="columnheader">Customer</span><span role="columnheader">What happened</span><span role="columnheader">Taken by</span><span role="columnheader" className="text-right">Change</span><span role="columnheader" className="text-right">Left</span></div>
+          <h2 id="pd-hi" className="m-0 font-sans text-[17px] font-[650]">{tr("Stock history")}</h2>
+          <div className="overflow-x-auto"><div role="table" aria-label={tr("Stock history")} className="flex min-w-[760px] flex-col">
+            <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: HISTORY_COLS }}><span role="columnheader">{tr("Date")}</span><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("What happened")}</span><span role="columnheader">{tr("Taken by")}</span><span role="columnheader" className="text-right">{tr("Change")}</span><span role="columnheader" className="text-right">{tr("Left")}</span></div>
             {d.movements.map((m) => (
               <div role="row" key={m.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-[11px] text-[15px]" style={{ gridTemplateColumns: HISTORY_COLS }}>
                 <span role="cell" className="text-sm text-ink-2">{dShort(m.createdAt)}</span>
                 <span role="cell" className="font-semibold">{m.customerName ?? "—"}</span>
-                <span role="cell">{whatHappened(m)}{m.type !== "out" && m.by ? <span className="text-sm text-ink-2"> · by {m.by}</span> : null}</span>
+                <span role="cell">{whatHappened(m)}{m.type !== "out" && m.by ? <span className="text-sm text-ink-2"> {tr("· by {a}", { a: m.by })}</span> : null}</span>
                 <span role="cell" className="text-sm">{m.type === "out" ? m.by ?? "—" : "—"}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums" style={{ color: m.qty > 0 ? "#15803d" : "#b42318" }}>{m.qty > 0 ? "+" : "−"}{fmtQty(Math.abs(m.qty))}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums">{fmtQty(m.balanceAfter)}</span>
               </div>))}
-            {d.movements.length === 0 && <span className="border-t border-[#f0ece4] px-1 py-3 text-[15px] text-ink-2">Nothing has moved yet.</span>}
+            {d.movements.length === 0 && <span className="border-t border-[#f0ece4] px-1 py-3 text-[15px] text-ink-2">{tr("Nothing has moved yet.")}</span>}
           </div></div>
         </section>
       )}
-      <p className={FOOT_NOTE}>Owner and Manager can change a part. Accountant can only look. Buy price is hidden from the Manager. The Add part button on Stock opens this same page with empty boxes.</p>
+      <p className={FOOT_NOTE}>{tr("Owner and Manager can change a part. Accountant can only look. Buy price is hidden from the Manager. The Add part button on Stock opens this same page with empty boxes.")}</p>
     </Page>
   );
 }

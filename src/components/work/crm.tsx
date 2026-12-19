@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -31,11 +32,12 @@ export const Stars = ({ n }: { n: number }) => <span aria-label={`${n} of 5`} cl
  * The text box is editable, and the link is rebuilt from what is in the box when you press the button.
  */
 export function SendList({ result, onOpen, onClose }: { result: WaSend; onOpen?: (customerId: string) => void; onClose: () => void }) {
+  const tr = useT();
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [text, setText] = useState<Record<string, string>>({});
   return (
-    <Card title="Check each message, then send on WhatsApp" aside={<Btn kind="secondary" onClick={onClose}>Close</Btn>}>
-      <p className="m-0 text-sm text-ink-2">Read the message and change anything you like. WhatsApp opens on your phone with your words ready. You press send.</p>
+    <Card title={tr("Check each message, then send on WhatsApp")} aside={<Btn kind="secondary" onClick={onClose}>{tr("Close")}</Btn>}>
+      <p className="m-0 text-sm text-ink-2">{tr("Read the message and change anything you like. WhatsApp opens on your phone with your words ready. You press send.")}</p>
       {result.items.map((i) => {
         const k = i.customerId + (i.vehicleId ?? "");
         const body = text[k] ?? i.text;
@@ -43,12 +45,12 @@ export function SendList({ result, onOpen, onClose }: { result: WaSend; onOpen?:
         return (
           <div key={k} className="flex flex-col gap-2 border-t border-[#f0ece4] pt-2.5 text-sm">
             <span className="font-semibold">{i.name}</span>
-            <textarea aria-label={`Message to ${i.name}`} rows={3} maxLength={1024} value={body} onChange={(e) => setText({ ...text, [k]: e.target.value })} className="w-full rounded-xl border border-line-strong bg-white p-2.5 text-sm" />
-            <div>{href ? <a href={href} target="_blank" rel="noreferrer" onClick={() => { setDone({ ...done, [k]: true }); onOpen?.(i.customerId); }} className="inline-flex min-h-10 items-center rounded-xl bg-[#15803d] px-4 font-semibold text-white no-underline">{done[k] ? "Opened" : "Open WhatsApp"}</a> : <span className="text-[13px] text-muted">You cannot see phone numbers</span>}</div>
+            <textarea aria-label={tr("Message to {a}", { a: i.name })} rows={3} maxLength={1024} value={body} onChange={(e) => setText({ ...text, [k]: e.target.value })} className="w-full rounded-xl border border-line-strong bg-white p-2.5 text-sm" />
+            <div>{href ? <a href={href} target="_blank" rel="noreferrer" onClick={() => { setDone({ ...done, [k]: true }); onOpen?.(i.customerId); }} className="inline-flex min-h-10 items-center rounded-xl bg-[#15803d] px-4 font-semibold text-white no-underline">{done[k] ? tr("Opened") : tr("Open WhatsApp")}</a> : <span className="text-[13px] text-muted">{tr("You cannot see phone numbers")}</span>}</div>
           </div>
         );
       })}
-      {result.items.length === 0 && <p className="m-0 text-sm">Nobody to message.</p>}
+      {result.items.length === 0 && <p className="m-0 text-sm">{tr("Nobody to message.")}</p>}
       {result.skipped.map((s) => <p key={s.name} className="m-0 text-[13px] text-[#7a4b05]">{s.name}: {s.reason}</p>)}
     </Card>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Bill } from "@/lib/api";
@@ -19,6 +20,7 @@ const ZERO: SplitText = { cash: "", upi: "", card: "", udhaar: "" };
  * A customer-typed UTR waiting on this bill shows first with Confirm and Reject.
  */
 export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () => void }) {
+  const tr = useT();
   const qc = useQueryClient(); const can = useCan(); const { data: me } = useMe();
   const [text, setText] = useState<SplitText>(ZERO); const [due, setDue] = useState(""); const [utr, setUtr] = useState("");
   const pending = (bill.payments ?? []).filter((p) => p.status === "pending");
@@ -43,28 +45,28 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
   const ok = total > 0 && total <= collectable && !problem && !needUtr && !utrUsed.data?.used;
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" aria-label="Close panel" onClick={onClose} className="flex-1 cursor-pointer border-0 bg-[rgba(23,20,15,.35)]" />
-      <aside role="dialog" aria-label="Record payment" className="flex w-[420px] max-w-full flex-col gap-3.5 overflow-y-auto bg-paper p-6 shadow-[-12px_0_32px_-18px_rgba(23,20,15,.4)]">
-        <div className="flex items-center justify-between gap-2"><h2 className="m-0 font-heading text-[22px] font-bold">Record payment</h2><button type="button" onClick={onClose} className={btnClass("secondary")}>Close</button></div>
-        <span className="text-sm text-ink-2">Bill {billNo(bill.number, bill.issuedAt, bill.invoiceNo)} · balance <b>{formatPaise(bill.balancePaise)}</b></span>
+      <button type="button" aria-label={tr("Close panel")} onClick={onClose} className="flex-1 cursor-pointer border-0 bg-[rgba(23,20,15,.35)]" />
+      <aside role="dialog" aria-label={tr("Record payment")} className="flex w-[420px] max-w-full flex-col gap-3.5 overflow-y-auto bg-paper p-6 shadow-[-12px_0_32px_-18px_rgba(23,20,15,.4)]">
+        <div className="flex items-center justify-between gap-2"><h2 className="m-0 font-heading text-[22px] font-bold">{tr("Record payment")}</h2><button type="button" onClick={onClose} className={btnClass("secondary")}>{tr("Close")}</button></div>
+        <span className="text-sm text-ink-2">{tr("Bill")} {billNo(bill.number, bill.issuedAt, bill.invoiceNo)} {tr("· balance")} <b>{formatPaise(bill.balancePaise)}</b></span>
         {pending.map((p) => (
           <div key={p.id} className="flex flex-col gap-2 rounded-xl bg-[#fdf0c8] p-3.5 text-[#7a4b05]">
-            <span className="text-sm font-semibold">{bill.customer?.name} typed UTR <span className="font-mono">{p.utr}</span> for {formatPaise(p.amountPaise)}. Check it in your bank app.</span>
-            {can("payments.confirm") && <div className="flex flex-wrap gap-2"><button type="button" className={btnClass("primary")} disabled={confirm.isPending} onClick={() => confirm.mutate(p.id)}>Confirm payment</button><button type="button" className={btnClass("secondary")} disabled={reject.isPending} onClick={() => reject.mutate(p.id)}>Reject, money not received</button></div>}
+            <span className="text-sm font-semibold">{bill.customer?.name} {tr("typed UTR")} <span className="font-mono">{p.utr}</span> {tr("for")} {formatPaise(p.amountPaise)}{tr(". Check it in your bank app.")}</span>
+            {can("payments.confirm") && <div className="flex flex-wrap gap-2"><button type="button" className={btnClass("primary")} disabled={confirm.isPending} onClick={() => confirm.mutate(p.id)}>{tr("Confirm payment")}</button><button type="button" className={btnClass("secondary")} disabled={reject.isPending} onClick={() => reject.mutate(p.id)}>{tr("Reject, money not received")}</button></div>}
           </div>
         ))}
         {collectable > 0 && <>
           <MoneySplit text={text} onChange={setText} total={collectable} dueDate={due} onDue={setDue} customer={bill.customer?.name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
           {split.upi > 0 && (
-            <div className="flex flex-col gap-1.5"><label htmlFor="rp-utr" className={FIELD_LABEL}>UTR from your bank app</label>
-              <input id="rp-utr" inputMode="numeric" maxLength={12} placeholder="12 digits" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono tracking-[.08em]`} />
-              {utrUsed.data?.used && <span role="alert" className="text-[13px] font-semibold text-bad">This UTR was already used on another bill.</span>}
-              <span className={HINT}>A less-than-balance payment leaves the rest as udhaar.</span></div>
+            <div className="flex flex-col gap-1.5"><label htmlFor="rp-utr" className={FIELD_LABEL}>{tr("UTR from your bank app")}</label>
+              <input id="rp-utr" inputMode="numeric" maxLength={12} placeholder={tr("12 digits")} value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono tracking-[.08em]`} />
+              {utrUsed.data?.used && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("This UTR was already used on another bill.")}</span>}
+              <span className={HINT}>{tr("A less-than-balance payment leaves the rest as udhaar.")}</span></div>
           )}
           <ErrorNote error={save.error ?? confirm.error ?? reject.error} />
-          <button type="button" className={btnClass("primary")} disabled={!ok || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Confirm payment"}</button>
+          <button type="button" className={btnClass("primary")} disabled={!ok || save.isPending} onClick={() => save.mutate()}>{save.isPending ? tr("Saving…") : tr("Confirm payment")}</button>
         </>}
-        {collectable <= 0 && pending.length === 0 && <p className="m-0 rounded-xl bg-[#d8f3e1] px-4 py-3 font-semibold text-ok">Nothing is due on this bill.</p>}
+        {collectable <= 0 && pending.length === 0 && <p className="m-0 rounded-xl bg-[#d8f3e1] px-4 py-3 font-semibold text-ok">{tr("Nothing is due on this bill.")}</p>}
       </aside>
     </div>
   );

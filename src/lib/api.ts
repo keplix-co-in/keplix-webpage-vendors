@@ -304,9 +304,18 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
   // money posts carry an Idempotency-Key, so a double click or a retry cannot post twice (see lib/idem.ts)
   const keyed = isMoneyPost(init.method, path);
   if (keyed) headers["Idempotency-Key"] = idemKey(path, init.body);
-  const res = await fetch(`${API_URL}/v1${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+  // A dropped connection makes fetch throw a bare TypeError ("Failed to fetch"). Say what it means, and keep the
+  // Idempotency-Key (idemDone is only called on success) so pressing Save again cannot post the money twice.
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/v1${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+  } catch {
+    throw new ApiError("NETWORK", "No internet connection. Nothing was saved yet. Check your connection and press Save again.", 0);
+  }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  // a gateway error page (502 HTML) is not JSON: do not let JSON.parse turn it into a confusing SyntaxError
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new ApiError("BAD_RESPONSE", "The server sent an unexpected reply. Try again.", res.status); }
   // A signed-in call that comes back 401 means the session ended: show the "signed out" screen once.
   if (res.status === 401 && sent && typeof window !== "undefined" && !path.startsWith("/auth/") && !window.location.pathname.startsWith("/session-expired")) {
     setStaffToken(null);

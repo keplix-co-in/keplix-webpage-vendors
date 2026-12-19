@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatPlate } from "@/lib/plate";
@@ -34,10 +35,11 @@ export function Chip({ status, tone, children }: { status?: JobStatus | string; 
 
 /** Number plate: 2px ink border, blue IND strip, mono 600. size "sm" is the board-card variant. */
 export function Plate({ plate, size = "md" }: { plate: string | null | undefined; size?: "sm" | "md" | "lg" | "xl" }) {
+  const tr = useT();
   const sm = size === "sm";
   return (
     <span className={`inline-flex shrink-0 items-stretch overflow-hidden whitespace-nowrap bg-white font-mono font-semibold text-ink ${sm ? "rounded-[5px] border-[1.5px] border-ink text-xs tracking-[.05em]" : `rounded-md border-2 border-ink ${size === "xl" ? "text-xl" : size === "lg" ? "text-lg" : "text-base"} tracking-[.06em]`}`}>
-      <span className={`flex items-end bg-[#1d3f99] text-white ${sm ? "px-0.5 pb-px text-[7px]" : "px-[3px] pb-0.5 text-[8px]"}`}>IND</span>
+      <span className={`flex items-end bg-[#1d3f99] text-white ${sm ? "px-0.5 pb-px text-[7px]" : "px-[3px] pb-0.5 text-[8px]"}`}>{tr("IND")}</span>
       <span className={sm ? "px-1.5 py-px" : "px-2 py-0.5"}>{formatPlate(plate)}</span>
     </span>
   );
@@ -109,24 +111,25 @@ export const jobNo = (n: number) => `J-${n}`;
 
 /** AppStates "no access" panel. Shown when the role lacks the permission the page needs. */
 export function NoAccess({ need, person, role, phone }: { need: string; person?: string; role?: string; phone?: string }) {
+  const tr = useT();
   return (
     <>
     {/* Phone board: a left-aligned card with the page's own sentence. Desktop keeps the centred panel below. */}
     {phone && (
       <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5 md:hidden">
         <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-[#efece5]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
-        <span className="text-[17px] font-[650]">This screen is not for your role</span>
+        <span className="text-[17px] font-[650]">{tr("This screen is not for your role")}</span>
         <span className="text-sm leading-normal text-ink-2">{phone}</span>
-        <ALink kind="primary" href="/app/today">Back to Today</ALink>
+        <ALink kind="primary" href="/app/today">{tr("Back to Today")}</ALink>
       </div>
     )}
     <section className={`${phone ? "hidden md:flex " : "flex "}flex-col items-center gap-3.5 rounded-[20px] border border-line bg-white px-6 py-14 text-center`}>
       <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-[#f2efe8] text-ink-2">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>
       </span>
-      <h2 className="m-0 font-heading text-2xl font-bold tracking-[-0.02em]">This page is not part of your role</h2>
-      <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person ?? "You"} {person ? "is" : "are"} set up as <strong>{role ?? "this role"}</strong>. Seeing this needs the “{need}” permission. Only the owner can change roles.</p>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/today">Back to Today</ALink></div>
+      <h2 className="m-0 font-heading text-2xl font-bold tracking-[-0.02em]">{tr("This page is not part of your role")}</h2>
+      <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person ?? "You"} {person ? "is" : "are"} {tr("set up as")} <strong>{role ?? tr("this role")}</strong>{tr(". Seeing this needs the “")}{need}{tr("” permission. Only the owner can change roles.")}</p>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/today">{tr("Back to Today")}</ALink></div>
     </section>
     </>
   );
@@ -179,12 +182,13 @@ export const FORM_MAIN = "flex min-w-0 flex-[999_1_560px] flex-col gap-5";
 export const FORM_ASIDE = "sticky top-4 flex min-w-0 max-w-full flex-[1_1_300px] flex-col gap-4";
 export const ASIDE_CARD = "flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(23,20,15,.05),0_12px_32px_-16px_rgba(23,20,15,.18)]";
 export function CheckRow({ ok, children }: { ok: boolean; children: ReactNode }) {
+  const tr = useT();
   return (
     <li className="flex items-center gap-2">
       <span className={ok ? "text-ok" : "text-muted"} aria-hidden>
         {ok ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" /></svg>}
       </span>
-      <span className="sr-only">{ok ? "Done: " : "Pending: "}</span>{children}
+      <span className="sr-only">{ok ? tr("Done: ") : tr("Pending: ")}</span>{children}
     </li>
   );
 }

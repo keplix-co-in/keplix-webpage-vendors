@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -10,15 +11,16 @@ const noSub = () => () => {};
 
 /** Canvas JobSteps: 4 steps, each with its own page once the job exists. Steps before the active one show as done. */
 export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "work" | "bill" | "handover" }) {
+  const tr = useT();
   const keys = Object.keys(STEP_LABELS);
   const at = keys.indexOf(active);
   // Board JobSteps: a full-width strip between the top bar and the page, so it renders into the shell's slot.
   // useSyncExternalStore: null on the server and first hydration pass, the element afterwards (no setState inside an effect).
   const slot = useSyncExternalStore(noSub, () => document.getElementById("step-slot"), () => null);
   const bar = (
-    <nav aria-label="Job steps" className="w-full overflow-x-auto border-b border-line bg-white px-4 py-2.5 md:px-8">
+    <nav aria-label={tr("Job steps")} className="w-full overflow-x-auto border-b border-line bg-white px-4 py-2.5 md:px-8">
       <ol className="m-0 flex min-w-max list-none items-center gap-1.5 p-0">
-        <li className="pr-2 text-xs font-[650] uppercase tracking-[.08em] text-ink-2">Job steps</li>
+        <li className="pr-2 text-xs font-[650] uppercase tracking-[.08em] text-ink-2">{tr("Job steps")}</li>
         {keys.map((key, i) => {
           const on = key === active;
           const done = i < at;
@@ -43,11 +45,12 @@ export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "w
 
 /** The one top card of the job card, bill and handover pages: who and which car, with the call button, then the step bar. */
 export function StepHeader({ job, title, chip, active, sub, actions }: { job: J; title?: string; chip?: ReactNode; active: "new" | "work" | "bill" | "handover"; sub?: ReactNode; actions?: ReactNode }) {
+  const tr = useT();
   const phone: string = job.customer?.phone ?? "";
   const tel = /x/i.test(phone) ? "" : phone.replace(/\D/g, "").slice(-10);
   return (
     <div className="flex flex-col gap-2.5">
-      <Link href={title ? `/app/jobs/${job.id}` : "/app/jobs"} className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>{title ? "Job card" : "Jobs board"}</Link>
+      <Link href={title ? `/app/jobs/${job.id}` : "/app/jobs"} className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>{title ? tr("Job card") : tr("Jobs board")}</Link>
       <header className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-white p-5">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3.5">
@@ -55,7 +58,7 @@ export function StepHeader({ job, title, chip, active, sub, actions }: { job: J;
             <h1 className="m-0 font-heading text-[26px] font-bold tracking-[-0.025em]">{title ? `${title} · ` : ""}{carName(job.vehicle)}</h1>
             {chip}
           </div>
-          <p className="m-0 text-sm text-ink-2">Job <span className="font-mono font-semibold">{jobNo(job.number)}</span>{sub ? <> · {sub}</> : null}</p>
+          <p className="m-0 text-sm text-ink-2">{tr("Job")} <span className="font-mono font-semibold">{jobNo(job.number)}</span>{sub ? <> · {sub}</> : null}</p>
           {job.complaint && <p className="m-0 text-[15px] font-semibold">{job.complaint}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-4">
@@ -65,8 +68,8 @@ export function StepHeader({ job, title, chip, active, sub, actions }: { job: J;
               <div className="flex flex-col"><span className="font-heading text-xl font-bold tracking-[-0.02em]">{job.customer.name}</span>{phone && <span className="text-[17px] font-bold tabular-nums">{phone}</span>}</div>
               {tel.length === 10 && (
                 <div className="flex gap-2">
-                  <a href={`tel:+91${tel}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-bold text-white no-underline">Call customer</a>
-                  <a href={`https://wa.me/91${tel}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#135c32] px-5 text-[15px] font-bold text-white no-underline">WhatsApp</a>
+                  <a href={`tel:+91${tel}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-bold text-white no-underline">{tr("Call customer")}</a>
+                  <a href={`https://wa.me/91${tel}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#135c32] px-5 text-[15px] font-bold text-white no-underline">{tr("WhatsApp")}</a>
                 </div>
               )}
             </div>
@@ -91,10 +94,11 @@ export function JobColumns({ rail, children }: { rail: ReactNode; children: Reac
 
 /** The first card on the right: what to do now, the amounts, and the buttons. */
 export function RailCard({ next, children }: { next: ReactNode; children: ReactNode }) {
+  const tr = useT();
   return (
-    <section aria-label="Next step" className="flex flex-col overflow-hidden rounded-2xl border border-ink bg-white">
+    <section aria-label={tr("Next step")} className="flex flex-col overflow-hidden rounded-2xl border border-ink bg-white">
       <div className="flex flex-col gap-0.5 bg-ink px-[18px] py-3.5 text-white">
-        <span className="text-xs font-[650] uppercase tracking-[.08em] opacity-70">Next step</span>
+        <span className="text-xs font-[650] uppercase tracking-[.08em] opacity-70">{tr("Next step")}</span>
         <span className="text-[17px] font-[650] leading-snug">{next}</span>
       </div>
       <div className="flex flex-col gap-2.5 p-[18px]">{children}</div>
@@ -103,8 +107,9 @@ export function RailCard({ next, children }: { next: ReactNode; children: ReactN
 }
 
 export function LoadGate({ q, children }: { q: { isLoading: boolean; data?: J; error: unknown }; children: (d: J) => ReactNode }) {
+  const tr = useT();
   if (q.isLoading) return <Loading />;
-  if (!q.data) return <ErrorNote error={q.error ?? new Error("Not found")} />;
+  if (!q.data) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
   return <>{children(q.data)}</>;
 }
 

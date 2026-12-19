@@ -94,3 +94,9 @@ aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
   .kx-phone-board { flex: 0 0 min(560px, 46vw); display: flex; justify-content: center; align-items: center; overflow-y: auto; max-height: 100dvh; }
   .kx-phone-board > * { min-height: auto !important; }
 }
+
+/* Phone: iOS Safari zooms the page when a focused field is under 16px, which then needs a pinch to undo. Keep
+   every field at 16px on narrow screens (the page text classes use 15px). Do not lower this. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}

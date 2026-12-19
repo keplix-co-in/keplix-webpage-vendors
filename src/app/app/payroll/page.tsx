@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ const MODES = [["upi", "UPI"], ["cash", "Cash"], ["bank", "Bank transfer"]] as c
 
 /** Salary sheet (Payroll board). Owner and Accountant only; the server refuses everyone else. */
 export default function Payroll() {
+  const tr = useT();
   const me = useMe(); const can = useCan(); const qc = useQueryClient();
   const [month, setMonth] = useState(monthIST());
   const [mode, setMode] = useState<"upi" | "cash" | "bank">("upi");
@@ -22,37 +24,37 @@ export default function Payroll() {
   const q = useQuery({ queryKey: ["payroll", month], queryFn: () => team2.sheet(month), enabled: !!allowed });
   const pay = useMutation({ mutationFn: (id: string) => team2.pay(id, month, mode), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["payroll"] }); void qc.invalidateQueries({ queryKey: ["expenses"] }); } });
   if (me.isLoading) return <Loading />;
-  if (!allowed) return <NoAccess need="View the salary sheet" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!allowed) return <NoAccess need={tr("View the salary sheet")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
-  if (q.error || !q.data) return <ErrorState what="the salary sheet" error={q.error} onRetry={() => q.refetch()} />;
+  if (q.error || !q.data) return <ErrorState what={tr("the salary sheet")} error={q.error} onRetry={() => q.refetch()} />;
   const s = q.data; const t = s.totals;
   const slip = async (r: PayRow) => {
-    const text = `Namaste ${r.name.split(" ")[0]}, your ${monthName(month)} salary: pay ${formatPaise(r.payPaise)}, incentive ${formatPaise(r.incentivePaise)}, advance cut ${formatPaise(r.advancePaise)}. Net ${formatPaise(r.netPaise)}.`;
+    const text = tr("Namaste {a}, your {b} salary: pay {c}, incentive {d}, advance cut {e}. Net {f}.", { a: r.name.split(" ")[0], b: monthName(month), c: formatPaise(r.payPaise), d: formatPaise(r.incentivePaise), e: formatPaise(r.advancePaise), f: formatPaise(r.netPaise) });
     window.open(waLink("", text), "_blank", "noopener");
   };
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Salary sheet, ${monthName(month)} ${month.slice(0, 4)}`} subtitle="What each person is owed for the month, after advances. Mark paid when the money has gone.">
+      <PageHeader title={tr("Salary sheet, {a} {b}", { a: monthName(month), b: month.slice(0, 4) })} subtitle={tr("What each person is owed for the month, after advances. Mark paid when the money has gone.")}>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" onClick={() => setMonth(prevMonth(month))} aria-label="Previous month">‹</Button>
-          <Button variant="ghost" onClick={() => setMonth(nextMonth(month))} disabled={month >= monthIST()} aria-label="Next month">›</Button>
-          {owner && <Link href="/app/incentives" className="text-sm font-semibold underline">Incentive rules</Link>}
+          <Button variant="ghost" onClick={() => setMonth(prevMonth(month))} aria-label={tr("Previous month")}>‹</Button>
+          <Button variant="ghost" onClick={() => setMonth(nextMonth(month))} disabled={month >= monthIST()} aria-label={tr("Next month")}>›</Button>
+          {owner && <Link href="/app/incentives" className="text-sm font-semibold underline">{tr("Incentive rules")}</Link>}
         </div>
       </PageHeader>
       <TileGrid>
-        <StatTile label="Total net pay" value={formatPaise(t.netPaise)} note={`${s.rows.length} people, ${monthName(month)}`} />
-        <StatTile label="Paid so far" value={formatPaise(t.paidPaise)} note={`${t.paidCount} of ${s.rows.length} paid`} tone="in" />
-        <StatTile label="Still to pay" value={formatPaise(t.duePaise)} note={`${s.rows.length - t.paidCount} still to pay`} />
-        <StatTile label="Advances cut" value={formatPaise(t.advancesCutPaise)} note={t.laterAdvancesPaise ? "More advances are in later months." : "Taken off this month's salary."} />
+        <StatTile label={tr("Total net pay")} value={formatPaise(t.netPaise)} note={`${s.rows.length} people, ${monthName(month)}`} />
+        <StatTile label={tr("Paid so far")} value={formatPaise(t.paidPaise)} note={tr("{a} of {b} paid", { a: t.paidCount, b: s.rows.length })} tone="in" />
+        <StatTile label={tr("Still to pay")} value={formatPaise(t.duePaise)} note={tr("{a} still to pay", { a: s.rows.length - t.paidCount })} />
+        <StatTile label={tr("Advances cut")} value={formatPaise(t.advancesCutPaise)} note={t.laterAdvancesPaise ? tr("More advances are in later months.") : tr("Taken off this month's salary.")} />
       </TileGrid>
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="font-semibold">Pay for {s.workingDays} working days (Sundays off)</span>
-        <span className="text-muted">Paying by</span>
-        <div role="group" aria-label="Paying by" className="flex gap-2">{MODES.map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${mode === k ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{l}</button>)}</div>
+        <span className="font-semibold">{tr("Pay for {a} working days (Sundays off)", { a: s.workingDays })}</span>
+        <span className="text-muted">{tr("Paying by")}</span>
+        <div role="group" aria-label={tr("Paying by")} className="flex gap-2">{MODES.map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${mode === k ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{l}</button>)}</div>
       </div>
       {pay.error && <ErrorNote error={pay.error} />}
       {owner && <StaffAdvance rows={s.rows} month={month} />}
-      <DataTable<PayRow> label="Salary sheet" min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty="Nobody has a salary set yet. Add it on the staff page."
+      <DataTable<PayRow> label={tr("Salary sheet")} min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty={tr("Nobody has a salary set yet. Add it on the staff page.")}
         cols={[
           { header: "Staff", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span> },
           { header: "Type", w: "80px", cell: (r) => (r.type === "daily" ? "Daily" : "Monthly") },
@@ -64,12 +66,12 @@ export default function Payroll() {
           { header: "Net pay", right: true, w: "110px", cell: (r) => <b>{formatPaise(r.netPaise)}</b> },
           { header: "Status", w: "minmax(0,1.3fr)", cell: (r) => (
             <span className="flex flex-col items-start gap-1">
-              {r.paid ? <span className="rounded-full bg-[#d8f3e1] px-2.5 py-0.5 text-[13px] font-semibold text-[#135c32]">Paid by {r.paid.mode.toUpperCase()}</span>
-                : <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate(r.membershipId)}>Mark paid by {MODES.find((m) => m[0] === mode)![1]}</Button>}
-              <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>Share payslip</button>
+              {r.paid ? <span className="rounded-full bg-[#d8f3e1] px-2.5 py-0.5 text-[13px] font-semibold text-[#135c32]">{tr("Paid by {a}", { a: r.paid.mode.toUpperCase() })}</span>
+                : <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate(r.membershipId)}>{tr("Mark paid by")} {MODES.find((m) => m[0] === mode)![1]}</Button>}
+              <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>{tr("Share payslip")}</button>
             </span>) },
         ]} />
-      <p className="text-[13px] text-muted">Pay = salary × days present ÷ {s.workingDays} for monthly staff, or days × daily rate. Half days count as 0.5. Net pay = pay + incentive − advance deducted. Marking paid is written to the audit log and to Expenses (Salary) with the way it was paid. Cash also goes out of the Daily hisab.</p>
+      <p className="text-[13px] text-muted">{tr("Pay = salary × days present ÷ {a} for monthly staff, or days × daily rate. Half days count as 0.5. Net pay = pay + incentive − advance deducted. Marking paid is written to the audit log and to Expenses (Salary) with the way it was paid. Cash also goes out of the Daily hisab.", { a: s.workingDays })}</p>
     </div>
   );
 }

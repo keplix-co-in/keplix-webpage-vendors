@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { formatPaise } from "@/lib/money";
 import { Button, Crumb, PageHeader } from "@/components/ui";
@@ -13,13 +14,14 @@ export function downloadCsv(name: string, rows: (string | number)[][]) {
 const DlIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>;
 /** Report page head: "All reports" crumb, title, subtitle and the Download buttons. */
 export function ReportHead({ title, subtitle, csv, children }: { title: string; subtitle: ReactNode; csv?: () => void; children?: ReactNode }) {
+  const tr = useT();
   return (
     <div className="flex flex-col gap-3.5">
-      <Crumb href="/app/reports" label="All reports" />
+      <Crumb href="/app/reports" label={tr("All reports")} />
       <PageHeader title={title} subtitle={subtitle}>
         {children}
-        {csv && <Button variant="ghost" onClick={csv}><DlIcon />Download Excel</Button>}
-        <Button variant="ghost" onClick={() => window.print()}><DlIcon />Download PDF</Button>
+        {csv && <Button variant="ghost" onClick={csv}><DlIcon />{tr("Download Excel")}</Button>}
+        <Button variant="ghost" onClick={() => window.print()}><DlIcon />{tr("Download PDF")}</Button>
       </PageHeader>
     </div>
   );

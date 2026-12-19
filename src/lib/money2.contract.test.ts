@@ -8,7 +8,7 @@ import { waLink as teamWa } from "./team";
 
 describe("idempotency keys", () => {
   it("only the money posts carry one", () => {
-    for (const p of ["/bills", "/jobs/j1/bill", "/jobs/quick", "/bills/b1/payments", "/expenses", "/suppliers/s1/payments", "/jobs/j1/advance/refund", "/udhaar/customers/c1/pay", "/udhaar/customers/c1/opening", "/udhaar/customers/c1/write-off", "/payments/p1/reverse", "/cash/adjustments", "/purchases/returns", "/purchases/p1/cancel"]) expect(isMoneyPost("POST", p)).toBe(true);
+    for (const p of ["/bills", "/jobs/j1/bill", "/jobs/quick", "/bills/b1/payments", "/expenses", "/suppliers/s1/payments", "/jobs/j1/advance/refund", "/udhaar/customers/c1/pay", "/udhaar/customers/c1/opening", "/udhaar/customers/c1/write-off", "/payments/p1/reverse", "/cash/adjustments", "/purchases", "/purchases/returns", "/purchases/p1/cancel"]) expect(isMoneyPost("POST", p)).toBe(true);
     expect(isMoneyPost("GET", "/bills")).toBe(false);
     expect(isMoneyPost("POST", "/customers")).toBe(false);
   });

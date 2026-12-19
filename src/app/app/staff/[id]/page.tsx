@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ const ROWS: { key: string; label: string; yes: string; no: string }[] = [
 
 /** One person: profile, permissions against their role, jobs this month, pay (owner), attendance, sign-in and stop access. */
 export default function StaffDetail({ params }: { params: Promise<{ id: string }> }) {
+  const tr = useT();
   const { id } = use(params);
   const can = useCan(); const me = useMe(); const owner = useIsOwner(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ["staff", id], queryFn: () => teamApi.staffDetail(id), enabled: can("staff.view") });
@@ -38,9 +40,9 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const patch = useMutation({ mutationFn: (b: Parameters<typeof teamApi.patchStaff>[1]) => teamApi.patchStaff(id, b), onSuccess: () => { setAskDx(false); setRole(null); setEdit(null); refresh(); } });
   const canReset = can("staff.reset_pin");
   const pin = useMutation({ mutationFn: () => (q.data?.staff.hasPin || !owner ? api.resetStaffPin(id) : api.inviteStaff(id)), onSuccess: (r) => { setWa(r); void qc.invalidateQueries({ queryKey: ["staff"] }); } });
-  if (!can("staff.view")) return <NoAccess need="View staff" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (!can("staff.view")) return <NoAccess need={tr("View staff")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
-  if (!q.data) return <ErrorState what="this person" error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <ErrorState what={tr("this person")} error={q.error} onRetry={() => q.refetch()} />;
   const { staff: s, jobs, openJobs, attendance } = q.data;
   const first = s.name.split(" ")[0] ?? s.name;
   const roleRec = roles.data?.roles.find((r) => r.id === s.role.id);
@@ -55,51 +57,51 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const todayN = Number(todayIST().slice(8, 10));
   const presentN = [...attMap.values()].filter((v) => v === "present").length + [...attMap.values()].filter((v) => v === "half").length * 0.5;
   const working = [...attMap.values()].filter((v) => v !== "weekoff" && v !== "leave").length;
-  const stat = !s.active ? { l: "Deactivated", c: "bg-bad-soft text-bad-ink" } : s.hasPin || isOwnerRow ? { l: "Active", c: "bg-[#d8f3e1] text-[#135c32]" } : { l: "Invited", c: "bg-[#fdf0c8] text-[#7a4b05]" };
+  const stat = !s.active ? { l: tr("Deactivated"), c: "bg-bad-soft text-bad-ink" } : s.hasPin || isOwnerRow ? { l: tr("Active"), c: "bg-[#d8f3e1] text-[#135c32]" } : { l: tr("Invited"), c: "bg-[#fdf0c8] text-[#7a4b05]" };
   const startEdit = () => setEdit({ title: s.title ?? "", type: s.salaryType ?? "monthly", amount: s.salaryPaise != null ? String(s.salaryPaise / 100) : "", join: s.joinedOn ?? "" });
   const saveEdit = () => { if (!edit) return; const p = edit.amount.trim() ? rupeesToPaise(edit.amount) : null; patch.mutate({ title: edit.title.trim() || null, salaryType: p != null ? edit.type : null, salaryPaise: p, joinedOn: edit.join || null }); };
   return (
     <div className="flex flex-col gap-6">
-      <Crumb href="/app/staff" label="Back to staff" />
+      <Crumb href="/app/staff" label={tr("Back to staff")} />
       <header className="flex flex-wrap items-center gap-4">
         <span aria-hidden className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-night-line text-xl font-[650] text-night-text">{initials(s.name)}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5"><h1 className="text-[28px] font-bold leading-tight tracking-[-0.025em]">{s.name}</h1>
             <span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">{s.role.name}</span>
             <span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${stat.c}`}>{stat.l}</span></div>
-          <span className="text-sm text-ink-2">{s.joinedOn ? `Joined ${fmtDate(s.joinedOn)} · ` : ""}{me.data?.garage.name}{s.title ? ` · ${s.title}` : ""}</span>
+          <span className="text-sm text-ink-2">{s.joinedOn ? tr("Joined {a} · ", { a: fmtDate(s.joinedOn) }) : ""}{me.data?.garage.name}{s.title ? ` · ${s.title}` : ""}</span>
           {owner && s.phone && <span className="font-mono text-sm">{s.phone}</span>}
         </div>
         {owner && !isOwnerRow && (role === null
-          ? <Button variant="ghost" onClick={() => setRole(s.role.id)}>Change role</Button>
-          : <div className="flex flex-wrap items-center gap-2"><Select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)} className="min-w-[160px]">{(roles.data?.roles ?? []).filter((r) => r.key !== "owner").map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
-              <Button disabled={patch.isPending || role === s.role.id} onClick={() => patch.mutate({ roleId: role })}>Save role</Button><Button variant="ghost" onClick={() => setRole(null)}>Cancel</Button></div>)}
+          ? <Button variant="ghost" onClick={() => setRole(s.role.id)}>{tr("Change role")}</Button>
+          : <div className="flex flex-wrap items-center gap-2"><Select aria-label={tr("Role")} value={role} onChange={(e) => setRole(e.target.value)} className="min-w-[160px]">{(roles.data?.roles ?? []).filter((r) => r.key !== "owner").map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
+              <Button disabled={patch.isPending || role === s.role.id} onClick={() => patch.mutate({ roleId: role })}>{tr("Save role")}</Button><Button variant="ghost" onClick={() => setRole(null)}>{tr("Cancel")}</Button></div>)}
       </header>
       <ErrorNote error={patch.error ?? pin.error} />
       {!s.active && (
         <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-bad-soft p-4 text-sm text-bad-ink">
-          <span>{first} can no longer sign in. Their jobs and history stay. Written to the audit log.</span>
-          {owner && <Button variant="ghost" onClick={() => patch.mutate({ active: true })}>Turn access back on</Button>}
+          <span>{tr("{a} can no longer sign in. Their jobs and history stay. Written to the audit log.", { a: first })}</span>
+          {owner && <Button variant="ghost" onClick={() => patch.mutate({ active: true })}>{tr("Turn access back on")}</Button>}
         </section>
       )}
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
           <section aria-labelledby="perm-h" className={SEC}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="perm-h" className={H2}>Permissions compared with the {s.role.name} role</h2><span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">No personal changes</span></div>
-            <span className="text-sm text-ink-2">{first} follows the {s.role.name} role exactly. To change what {first} can do, edit the role or move them to another role.</span>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="perm-h" className={H2}>{tr("Permissions compared with the {a} role", { a: s.role.name })}</h2><span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">{tr("No personal changes")}</span></div>
+            <span className="text-sm text-ink-2">{tr("{a} follows the {b} role exactly. To change what {c} can do, edit the role or move them to another role.", { a: first, b: s.role.name, c: first })}</span>
             {roleRec ? (
-              <div role="table" aria-label="Permissions" className="overflow-hidden rounded-xl border border-line text-sm">
-                <div role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] gap-2 bg-sunken px-3 py-2 text-xs font-[650] uppercase tracking-[0.06em] text-ink-2"><span role="columnheader">Permission</span><span role="columnheader">Role gives</span><span role="columnheader">{first} has</span></div>
+              <div role="table" aria-label={tr("Permissions")} className="overflow-hidden rounded-xl border border-line text-sm">
+                <div role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] gap-2 bg-sunken px-3 py-2 text-xs font-[650] uppercase tracking-[0.06em] text-ink-2"><span role="columnheader">{tr("Permission")}</span><span role="columnheader">{tr("Role gives")}</span><span role="columnheader">{tr("{a} has", { a: first })}</span></div>
                 {ROWS.map((r) => { const on = roleRec.permissions.includes(r.key); const v = on ? r.yes : r.no; const c = on ? "bg-[#d8f3e1] text-[#135c32]" : "bg-chip text-[#4a443b]";
                   return <div key={r.key} role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] items-center gap-2 border-t border-line-soft px-3 py-2.5"><span role="cell" className="font-medium">{r.label}</span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{v}</span></span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{v}</span></span></div>; })}
               </div>
-            ) : <span className="text-sm text-ink-2">{owner ? "Loading the role…" : `${first} is on the ${s.role.name} role.`}</span>}
-            <span className="text-[13px] text-muted">Money fields (prices, bills, phones) stay off for roles without them. The server never sends them.{owner && roleRec && <> <Link href={`/app/settings/roles/${roleRec.id}`} className="font-semibold underline">Edit the role</Link> to change it for everyone.</>}</span>
+            ) : <span className="text-sm text-ink-2">{owner ? tr("Loading the role…") : tr("{a} is on the {b} role.", { a: first, b: s.role.name })}</span>}
+            <span className="text-[13px] text-muted">{tr("Money fields (prices, bills, phones) stay off for roles without them. The server never sends them.")}{owner && roleRec && <> <Link href={`/app/settings/roles/${roleRec.id}`} className="font-semibold underline">{tr("Edit the role")}</Link> {tr("to change it for everyone.")}</>}</span>
           </section>
           {jobs && (
             <section aria-labelledby="job-h" className={SEC}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="job-h" className={H2}>Jobs this month</h2><span className="text-[13px] text-ink-2">1 to {todayN} {monthName} · {done} done, {inHand} in hand</span></div>
-              {jobs.length === 0 ? <span className="text-sm text-ink-2">No jobs given to {first} this month.</span> : jobs.map((j) => (
+              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="job-h" className={H2}>{tr("Jobs this month")}</h2><span className="text-[13px] text-ink-2">{tr("1 to {a} {b} · {c} done, {d} in hand", { a: todayN, b: monthName, c: done, d: inHand })}</span></div>
+              {jobs.length === 0 ? <span className="text-sm text-ink-2">{tr("No jobs given to {a} this month.", { a: first })}</span> : jobs.map((j) => (
                 <div key={j.id} className="flex flex-wrap items-center gap-3 border-t border-line-soft pt-2.5 first-of-type:border-0 first-of-type:pt-0">
                   <Link href={`/app/jobs/${j.id}`} className="w-20 font-mono text-sm font-semibold underline">J-{j.number}</Link>
                   <span className="min-w-0 flex-1 truncate text-[15px]">{[j.vehicle?.make, j.vehicle?.model].filter(Boolean).join(" ")}{j.vehicle ? " · " : ""}{j.complaint}</span>
@@ -110,58 +112,58 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
           )}
           {owner && !isOwnerRow && (
             <section aria-labelledby="sal-h" className={SEC}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="sal-h" className={H2}>Salary and details</h2><span className="text-[13px] text-muted">Only Owner sees these figures</span></div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="sal-h" className={H2}>{tr("Salary and details")}</h2><span className="text-[13px] text-muted">{tr("Only Owner sees these figures")}</span></div>
               {edit ? (
                 <div className="flex flex-col gap-3.5">
-                  <Field label="What they do"><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
+                  <Field label={tr("What they do")}><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
                   <div className="grid gap-3.5 md:grid-cols-3">
-                    <Field label="Pay type"><Select value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as "monthly" | "daily" })}><option value="monthly">Monthly salary</option><option value="daily">Daily wage</option></Select></Field>
-                    <Field label={edit.type === "monthly" ? "Monthly salary (₹)" : "Daily wage (₹)"}><Input inputMode="numeric" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></Field>
-                    <Field label="Joining date"><Input type="date" value={edit.join} onChange={(e) => setEdit({ ...edit, join: e.target.value })} /></Field>
+                    <Field label={tr("Pay type")}><Select value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as "monthly" | "daily" })}><option value="monthly">{tr("Monthly salary")}</option><option value="daily">{tr("Daily wage")}</option></Select></Field>
+                    <Field label={edit.type === "monthly" ? tr("Monthly salary (₹)") : tr("Daily wage (₹)")}><Input inputMode="numeric" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></Field>
+                    <Field label={tr("Joining date")}><Input type="date" value={edit.join} onChange={(e) => setEdit({ ...edit, join: e.target.value })} /></Field>
                   </div>
-                  <div className="flex gap-2.5"><Button disabled={patch.isPending} onClick={saveEdit}>Save</Button><Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button></div>
+                  <div className="flex gap-2.5"><Button disabled={patch.isPending} onClick={saveEdit}>{tr("Save")}</Button><Button variant="ghost" onClick={() => setEdit(null)}>{tr("Cancel")}</Button></div>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div className="flex flex-col"><span className="text-[13px] font-semibold text-ink-2">{s.salaryType === "daily" ? "Daily wage" : "Monthly salary"}</span><span className="font-heading text-[28px] font-bold tabular-nums">{s.salaryPaise != null ? formatPaise(s.salaryPaise) : "Not set"}</span>{s.title && <span className="text-[13px] text-muted">{s.title}</span>}</div>
-                  <Button variant="ghost" onClick={startEdit}>Edit</Button>
+                  <div className="flex flex-col"><span className="text-[13px] font-semibold text-ink-2">{s.salaryType === "daily" ? tr("Daily wage") : tr("Monthly salary")}</span><span className="font-heading text-[28px] font-bold tabular-nums">{s.salaryPaise != null ? formatPaise(s.salaryPaise) : tr("Not set")}</span>{s.title && <span className="text-[13px] text-muted">{s.title}</span>}</div>
+                  <Button variant="ghost" onClick={startEdit}>{tr("Edit")}</Button>
                 </div>
               )}
-              <span className="text-[13px] text-muted">Changes to pay are written to the audit log.</span>
+              <span className="text-[13px] text-muted">{tr("Changes to pay are written to the audit log.")}</span>
             </section>
           )}
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           {attendance && (
             <section aria-labelledby="att-h" className={SEC}>
-              <div className="flex items-baseline justify-between"><h2 id="att-h" className={H2}>{monthName} attendance</h2>{can("attendance.view") && <Link href="/app/attendance" className="text-sm font-semibold underline">Full register</Link>}</div>
+              <div className="flex items-baseline justify-between"><h2 id="att-h" className={H2}>{tr("{a} attendance", { a: monthName })}</h2>{can("attendance.view") && <Link href="/app/attendance" className="text-sm font-semibold underline">{tr("Full register")}</Link>}</div>
               <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">{Array.from({ length: 7 }, (_, i) => <span key={i}>{WD[(start + i) % 7]}</span>)}</div>
-              <div className="grid grid-cols-7 gap-1">{Array.from({ length: dim }, (_, i) => { const d = i + 1; const st = attMap.get(d); return <span key={d} aria-label={`${d} ${monthName}: ${st ?? "not marked"}`} className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold ${st ? CAL[st] : "bg-paper text-muted"} ${d === todayN ? "border-2 border-accent" : "border border-line-soft"}`}>{d}</span>; })}</div>
-              <span className="text-[13px] text-muted">Green present · blue leave · yellow half day · grey weekly off. Present {presentN} of {working} working days so far.</span>
+              <div className="grid grid-cols-7 gap-1">{Array.from({ length: dim }, (_, i) => { const d = i + 1; const st = attMap.get(d); return <span key={d} aria-label={`${d} ${monthName}: ${st ?? tr("not marked")}`} className={`grid h-9 place-items-center rounded-lg text-[13px] font-semibold ${st ? CAL[st] : "bg-paper text-muted"} ${d === todayN ? "border-2 border-accent" : "border border-line-soft"}`}>{d}</span>; })}</div>
+              <span className="text-[13px] text-muted">{tr("Green present · blue leave · yellow half day · grey weekly off. Present {a} of {b} working days so far.", { a: presentN, b: working })}</span>
             </section>
           )}
           <section aria-labelledby="login-h" className={SEC}>
-            <h2 id="login-h" className={H2}>Login</h2>
-            <div className="flex flex-col gap-1 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-2">Sign-in</span><span className="font-semibold">{isOwnerRow ? "Email or Google" : "PIN on phone"}</span></div>
-              {!isOwnerRow && <div className="flex justify-between gap-3"><span className="text-ink-2">PIN</span><span className={`font-semibold ${s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{s.hasPin ? "Set" : "Not set yet"}</span></div>}
-              <div className="flex justify-between gap-3"><span className="text-ink-2">Last seen</span><span className="font-semibold">{ago(s.lastActiveAt)}</span></div></div>
-            {(owner || canReset) && !isOwnerRow && s.active && s.userId !== me.data?.user.id && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? "Reset PIN" : "Send invite"}</Button>)}
-            {!owner && <span className="text-[13px] text-muted">{canReset ? "You can reset a forgotten PIN. Other changes are for the owner." : "View only. Manager can see staff but not change them."}</span>}
+            <h2 id="login-h" className={H2}>{tr("Login")}</h2>
+            <div className="flex flex-col gap-1 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-2">{tr("Sign-in")}</span><span className="font-semibold">{isOwnerRow ? tr("Email or Google") : tr("PIN on phone")}</span></div>
+              {!isOwnerRow && <div className="flex justify-between gap-3"><span className="text-ink-2">{tr("PIN")}</span><span className={`font-semibold ${s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{s.hasPin ? "Set" : tr("Not set yet")}</span></div>}
+              <div className="flex justify-between gap-3"><span className="text-ink-2">{tr("Last seen")}</span><span className="font-semibold">{ago(s.lastActiveAt)}</span></div></div>
+            {(owner || canReset) && !isOwnerRow && s.active && s.userId !== me.data?.user.id && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? tr("Reset PIN") : tr("Send invite")}</Button>)}
+            {!owner && <span className="text-[13px] text-muted">{canReset ? tr("You can reset a forgotten PIN. Other changes are for the owner.") : tr("View only. Manager can see staff but not change them.")}</span>}
           </section>
           {owner && !isOwnerRow && s.active && (
             <section aria-labelledby="dx-h" className={SEC}>
-              <h2 id="dx-h" className={H2}>Stop access</h2>
-              <span className="text-sm text-ink-2">Deactivate when someone leaves. They cannot sign in, but old jobs, attendance and pay records stay.</span>
+              <h2 id="dx-h" className={H2}>{tr("Stop access")}</h2>
+              <span className="text-sm text-ink-2">{tr("Deactivate when someone leaves. They cannot sign in, but old jobs, attendance and pay records stay.")}</span>
               {askDx && (
                 <div role="alertdialog" className="flex flex-col gap-2.5 rounded-xl bg-bad-soft p-3.5 text-sm text-bad-ink">
-                  <span>Deactivate {s.name}?{openJobs && openJobs.length > 0 ? ` ${first} has ${openJobs.length} job${openJobs.length > 1 ? "s" : ""} in hand (${openJobs.map((j) => `J-${j.number}`).join(", ")}). Give them to someone first.` : ""}</span>
-                  <div className="flex gap-2.5"><Button variant="danger" disabled={patch.isPending} onClick={() => patch.mutate({ active: false })}>Yes, deactivate</Button><Button variant="ghost" onClick={() => setAskDx(false)}>Keep active</Button></div>
+                  <span>{tr("Deactivate")} {s.name}?{openJobs && openJobs.length > 0 ? ` ${first} has ${openJobs.length} job${openJobs.length > 1 ? "s" : ""} in hand (${openJobs.map((j) => `J-${j.number}`).join(", ")}). Give them to someone first.` : ""}</span>
+                  <div className="flex gap-2.5"><Button variant="danger" disabled={patch.isPending} onClick={() => patch.mutate({ active: false })}>{tr("Yes, deactivate")}</Button><Button variant="ghost" onClick={() => setAskDx(false)}>{tr("Keep active")}</Button></div>
                 </div>
               )}
-              {!askDx && <Button variant="danger" onClick={() => setAskDx(true)}>Deactivate {first}</Button>}
+              {!askDx && <Button variant="danger" onClick={() => setAskDx(true)}>{tr("Deactivate {a}", { a: first })}</Button>}
             </section>
           )}
-          <span className="text-[13px] text-muted">Every change on this page goes to the {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">audit log</Link> : "audit log"}. Owner can edit. Manager can view, without salary. Mechanic and Accountant have no access.</span>
+          <span className="text-[13px] text-muted">{tr("Every change on this page goes to the")} {can("audit.view") ? <Link href="/app/audit" className="font-semibold underline">{tr("audit log")}</Link> : tr("audit log")}{tr(". Owner can edit. Manager can view, without salary. Mechanic and Accountant have no access.")}</span>
         </aside>
       </div>
     </div>

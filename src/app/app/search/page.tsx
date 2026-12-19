@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
 import { useSearchParams } from "next/navigation";
@@ -18,15 +19,17 @@ const chev = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 const STATUS_CHIP: Record<string, string> = { issued: "Owed", paid: "Paid", cancelled: "Cancelled" };
 
 function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  const tr = useT();
   return (
     <section className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white pb-1 pt-3.5" aria-label={title}>
-      <div className="flex items-center justify-between px-3.5 pb-2.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{title}</h2><span className="text-[13px] text-muted">{count} found</span></div>
+      <div className="flex items-center justify-between px-3.5 pb-2.5"><h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{title}</h2><span className="text-[13px] text-muted">{tr("{a} found", { a: count })}</span></div>
       {children}
     </section>
   );
 }
 
 function SearchInner() {
+  const tr = useT();
   const params = useSearchParams();
   const can = useCan();
   const term = (params.get("q") ?? "").trim();
@@ -47,8 +50,8 @@ function SearchInner() {
 
   return (
     <Page>
-      <TitleBlock title="Search" subtitle={term ? <>{d ? `${total} ${total === 1 ? "result" : "results"}` : "Results"} for “{term}” across cars, customers, jobs and bills.</> : "Type in the search box at the top."} />
-      {term.length > 0 && term.length < 2 && <p className="m-0 text-ink-2">Type at least 2 letters.</p>}
+      <TitleBlock title={tr("Search")} subtitle={term ? <>{d ? `${total} ${total === 1 ? "result" : "results"}` : tr("Results")} {tr("for “")}{term}{tr("” across cars, customers, jobs and bills.")}</> : tr("Type in the search box at the top.")} />
+      {term.length > 0 && term.length < 2 && <p className="m-0 text-ink-2">{tr("Type at least 2 letters.")}</p>}
       {r.isLoading && term.length >= 2 && <Loading />}
       <ErrorNote error={r.error} />
 
@@ -56,13 +59,13 @@ function SearchInner() {
         <div ref={root} onKeyDown={keys} className="flex w-full min-w-0 max-w-[880px] flex-col gap-4">
           {d && total === 0 && (
             <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
-              <span className="text-base font-[650]">Nothing found</span>
-              <span className="text-sm text-ink-2">No match for “{term}”. Check the spelling or plate, or add this car as new.</span>
-              {can("jobs.create") && <div><ALink href="/app/customers/new">Add as a new customer</ALink></div>}
+              <span className="text-base font-[650]">{tr("Nothing found")}</span>
+              <span className="text-sm text-ink-2">{tr("No match for “{a}”. Check the spelling or plate, or add this car as new.", { a: term })}</span>
+              {can("jobs.create") && <div><ALink href="/app/customers/new">{tr("Add as a new customer")}</ALink></div>}
             </section>
           )}
           {d && d.vehicles.length > 0 && (
-            <Group title="Vehicles" count={d.vehicles.length}>
+            <Group title={tr("Vehicles")} count={d.vehicles.length}>
               {d.vehicles.map((v) => (
                 <Link key={v.id} href={`/app/customers/${v.customerId}`} data-result className={ROW}>
                   <Plate plate={v.plate} size="sm" />
@@ -73,7 +76,7 @@ function SearchInner() {
             </Group>
           )}
           {d && d.customers.length > 0 && (
-            <Group title="Customers" count={d.customers.length}>
+            <Group title={tr("Customers")} count={d.customers.length}>
               {d.customers.map((c) => (
                 <Link key={c.id} href={`/app/customers/${c.id}`} data-result className={ROW}>
                   <span aria-hidden className="inline-grid size-9 flex-none place-items-center rounded-full bg-[#efece5] text-xs font-bold">{c.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
@@ -85,7 +88,7 @@ function SearchInner() {
             </Group>
           )}
           {d && d.jobs.length > 0 && (
-            <Group title="Jobs" count={d.jobs.length}>
+            <Group title={tr("Jobs")} count={d.jobs.length}>
               {d.jobs.map((j) => (
                 <Link key={j.id} href={`/app/jobs/${j.id}`} data-result className={ROW}>
                   <span className="w-16 flex-none font-mono text-[13px] font-semibold">J-{j.number}</span>
@@ -97,13 +100,13 @@ function SearchInner() {
             </Group>
           )}
           {d && d.bills.length > 0 && (
-            <Group title="Bills" count={d.bills.length}>
+            <Group title={tr("Bills")} count={d.bills.length}>
               {d.bills.map((b) => {
                 const owed = b.totalPaise !== undefined && b.paidPaise !== undefined && b.status === "issued" ? b.totalPaise - b.paidPaise > 0 : null;
-                const label = b.status === "cancelled" ? "Cancelled" : owed === null ? STATUS_CHIP[b.status] ?? b.status : owed ? "Owed" : "Paid";
+                const label = b.status === "cancelled" ? tr("Cancelled") : owed === null ? STATUS_CHIP[b.status] ?? b.status : owed ? tr("Owed") : tr("Paid");
                 return (
                   <Link key={b.id} href={`/app/bills/${b.id}`} data-result className={ROW}>
-                    <span className="w-28 flex-none font-mono text-[13px] font-semibold">Bill #{b.number}</span>
+                    <span className="w-28 flex-none font-mono text-[13px] font-semibold">{tr("Bill #{a}", { a: b.number })}</span>
                     <span className="min-w-0 flex-1 truncate text-[15px]">{b.customer.name}</span>
                     {money && b.totalPaise !== undefined && <span className="text-sm font-[650] tabular-nums">{formatPaise(b.totalPaise)}</span>}
                     <Chip tone={label === "Owed" ? "bad" : label === "Cancelled" ? "received" : "done"}>{label}</Chip>
@@ -112,7 +115,7 @@ function SearchInner() {
               })}
             </Group>
           )}
-          {mech && <p className="m-0 text-[13px] text-muted">You see only the cars and jobs given to you. Customer names, numbers and bills are kept with the counter.</p>}
+          {mech && <p className="m-0 text-[13px] text-muted">{tr("You see only the cars and jobs given to you. Customer names, numbers and bills are kept with the counter.")}</p>}
         </div>
       </div>
     </Page>

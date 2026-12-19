@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ function when(iso: string) {
 }
 
 function NotificationsDesk() {
+  const tr = useT();
   const can = useCan();
   const q = useQuery({ queryKey: ["notifications", "feed"], queryFn: api.notificationsFeed, refetchInterval: 60_000 });
   const [tab, setTab] = useState<(typeof TABS)[number]>("All");
@@ -48,17 +50,17 @@ function NotificationsDesk() {
   const save = (s: Set<string>) => { try { localStorage.setItem(KEY, JSON.stringify([...s].slice(-300))); } catch { /* ignore */ } window.dispatchEvent(new Event("gos-read")); };
   const markAll = () => save(new Set([...read, ...items.map((n) => n.id)]));
   const mech = !can("jobs.view_all") && can("jobs.view_own");
-  const note = mech ? "You only get news about your own jobs and part requests. No prices, no customer numbers."
-    : !can("jobs.view_all") ? "You get payments, UTRs to check and udhaar. Job updates are not sent to you."
-      : can("roles.manage") ? "You get everything, including plan, role and audit alerts."
-        : "You get approvals, payments and what the team marks done. Roles, plan and audit alerts go to the owner.";
+  const note = mech ? tr("You only get news about your own jobs and part requests. No prices, no customer numbers.")
+    : !can("jobs.view_all") ? tr("You get payments, UTRs to check and udhaar. Job updates are not sent to you.")
+      : can("roles.manage") ? tr("You get everything, including plan, role and audit alerts.")
+        : tr("You get approvals, payments and what the team marks done. Roles, plan and audit alerts go to the owner.");
 
   return (
     <Page>
-      <TitleBlock title="Notifications" subtitle="Things that need you, and things that just happened.">
-        <button type="button" onClick={markAll} disabled={unread("All") === 0} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink disabled:cursor-default disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>Mark all as read</button>
+      <TitleBlock title={tr("Notifications")} subtitle={tr("Things that need you, and things that just happened.")}>
+        <button type="button" onClick={markAll} disabled={unread("All") === 0} className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink disabled:cursor-default disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{tr("Mark all as read")}</button>
       </TitleBlock>
-      <div role="tablist" aria-label="Notification type" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={tr("Notification type")} className="flex flex-wrap gap-2">
         {TABS.map((t) => {
           const on = tab === t;
           return (
@@ -78,7 +80,7 @@ function NotificationsDesk() {
             return (
               <div key={n.id} className={`flex flex-wrap items-center gap-3.5 px-[18px] py-3.5 ${i ? "border-t border-[#f0ece4]" : ""} ${i === 0 ? "rounded-t-2xl" : ""} ${i === shown.length - 1 ? "rounded-b-2xl" : ""}`} style={{ background: isNew ? "#faf8f4" : "#ffffff" }}>
                 <span aria-hidden className="grid size-10 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[n.icon] ?? ICONS.clock} /></svg></span>
-                <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5"><span className="text-[15px]" style={{ fontWeight: isNew ? 650 : 500 }}>{isNew && <span className="sr-only">New: </span>}{n.title}</span><span className="text-[13px] text-muted">{n.note}</span></div>
+                <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5"><span className="text-[15px]" style={{ fontWeight: isNew ? 650 : 500 }}>{isNew && <span className="sr-only">{tr("New:")} </span>}{n.title}</span><span className="text-[13px] text-muted">{n.note}</span></div>
                 <span className="text-[13px] tabular-nums text-muted">{when(n.at)}</span>
                 <Link href={n.href} onClick={() => save(new Set([...read, n.id]))} className="inline-flex min-h-10 items-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper">{n.cta}</Link>
               </div>
@@ -87,15 +89,15 @@ function NotificationsDesk() {
           {!q.isLoading && shown.length === 0 && (
             <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center">
               <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-[#f2efe8] text-ink-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg></span>
-              <span className="text-base font-[650]">All clear in this tab</span><span className="text-sm text-muted">Nothing needs you right now.</span>
+              <span className="text-base font-[650]">{tr("All clear in this tab")}</span><span className="text-sm text-muted">{tr("Nothing needs you right now.")}</span>
             </div>
           )}
         </section>
         <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
           <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
-            <span className="text-[15px] font-[650]">Notification settings</span>
-            <span className="text-sm text-ink-2">Choose what reaches your phone as a push, and what only shows here.</span>
-            <Link href="/app/more" className="text-sm font-semibold">Open my notification settings</Link>
+            <span className="text-[15px] font-[650]">{tr("Notification settings")}</span>
+            <span className="text-sm text-ink-2">{tr("Choose what reaches your phone as a push, and what only shows here.")}</span>
+            <Link href="/app/more" className="text-sm font-semibold">{tr("Open my notification settings")}</Link>
           </section>
           <section className="rounded-2xl border border-line bg-white p-[18px] text-sm text-ink-2">{note}</section>
         </aside>

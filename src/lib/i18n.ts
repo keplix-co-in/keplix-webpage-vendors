@@ -20,11 +20,11 @@ export function setLang(l: Lang) {
 }
 export const useLang = (): Lang => useSyncExternalStore(subscribe, read, () => "en");
 
-export function translate(lang: Lang, en: string, vars?: Record<string, string | number>) {
+export function translate(lang: Lang, en: string, vars?: Record<string, string | number | null | undefined>) {
   const s = (lang === "hi" && HI[en]) || en;
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? m)) : s;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? "")) : s;
 }
 export function useT() {
   const lang = useLang();
-  return useCallback((en: string, vars?: Record<string, string | number>) => translate(lang, en, vars), [lang]);
+  return useCallback((en: string, vars?: Record<string, string | number | null | undefined>) => translate(lang, en, vars), [lang]);
 }
