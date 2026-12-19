@@ -1,18 +1,20 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Plate, carName, jobNo } from "@/components/work";
 import { STEP_LABELS, STEP_ROUTES, type J } from "@/lib/steps";
+
+const noSub = () => () => {};
 
 /** Canvas JobSteps: 4 steps, each with its own page once the job exists. Steps before the active one show as done. */
 export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "work" | "bill" | "handover" }) {
   const keys = Object.keys(STEP_LABELS);
   const at = keys.indexOf(active);
   // Board JobSteps: a full-width strip between the top bar and the page, so it renders into the shell's slot.
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById("step-slot")); }, []);
+  // useSyncExternalStore: null on the server and first hydration pass, the element afterwards (no setState inside an effect).
+  const slot = useSyncExternalStore(noSub, () => document.getElementById("step-slot"), () => null);
   const bar = (
     <nav aria-label="Job steps" className="w-full overflow-x-auto border-b border-line bg-white px-4 py-2.5 md:px-8">
       <ol className="m-0 flex min-w-max list-none items-center gap-1.5 p-0">

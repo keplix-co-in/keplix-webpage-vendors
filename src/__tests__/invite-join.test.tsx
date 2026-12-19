@@ -42,7 +42,7 @@ describe("owner sees the code once and it is not in the message", () => {
     const wa = screen.getByText("WhatsApp").closest("a")!.getAttribute("href")!;
     expect(wa).toContain("wa.me/919000001002");
     expect(decodeURIComponent(wa)).not.toContain("482913");
-    expect(screen.getByText("SMS").closest("a")!.getAttribute("href")).toMatch(/^sms:919000001002\?body=/);
+    expect(screen.getByText("SMS").closest("a")!.getAttribute("href")).toMatch(/^sms:\+919000001002\?body=/);
     expect(screen.getByText("Copy link")).toBeInTheDocument();
     expect(document.body.textContent).toMatch(/not in the message/);
   });

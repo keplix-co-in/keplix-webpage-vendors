@@ -13,7 +13,7 @@ import { useCan } from "@/hooks/useMe";
 import { inr, steps, type J } from "@/lib/steps";
 import { formatPlate } from "@/lib/plate";
 
-const stamp = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "—");
+const stamp = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "—");
 const TERMS = [
   "The estimate is a guess until the customer approves it. Extra work is done only after the customer says yes (call, WhatsApp link or signature).",
   "Old parts are kept for the customer unless they say otherwise at delivery.",
@@ -80,7 +80,7 @@ function More({ id }: { id: string }) {
     <>
       {(address || second) && <Block title="More about the customer">{address && <KV k="Address" v={address} />}{second && <KV k="Second contact" v={second} />}</Block>}
       {note && <Block title="Note from the counter"><span className="whitespace-pre-wrap text-[15px]">{note}</span></Block>}
-      {shots.length > 0 && <Block title="Photos at check-in"><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.dataUrl} alt={p.label ?? p.slot ?? "Photo"} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
+      {shots.length > 0 && <Block title="Photos at check-in"><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5"><img src={p.dataUrl} alt={p.label ?? p.slot ?? "Photo"} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
     </>
   );
 }

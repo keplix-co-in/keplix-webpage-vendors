@@ -21,6 +21,8 @@ export default function BillNew() {
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [b2b, setB2b] = useState(false); const [biz, setBiz] = useState(""); const [gstin, setGstin] = useState("");
   const [lines, setLines] = useState<Line[]>([blank()]); const [disc, setDisc] = useState(""); const [pay, setPay] = useState<"upi" | "cash" | "udhaar" | "card">("cash"); const [note, setNote] = useState(""); const [find, setFind] = useState(""); const [msg, setMsg] = useState("");
   const parts = useQuery({ queryKey: ["parts", find], queryFn: () => api.parts({ q: find }), enabled: allowed && find.length >= 2 });
+  // Restoring the saved draft needs localStorage, which only exists after mount (SSR-safe), so setState in this one-shot effect is intended.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d) { setName(d.name ?? ""); setPhone(d.phone ?? ""); setLines(d.lines ?? [blank()]); setDisc(d.disc ?? ""); setNote(d.note ?? ""); setMsg("Draft restored."); } } catch { /* ignore */ } }, []);
   const regular = me?.garage.gstType === "regular";
   const items = lines.reduce((s, l) => s + Math.round((Number(l.qty) || 0) * (rupeesToPaise(l.rate) ?? 0)), 0);

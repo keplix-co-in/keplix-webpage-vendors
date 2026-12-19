@@ -1,4 +1,4 @@
-import { callablePhone } from "./phone";
+import { mobile10 } from "./phone";
 /** Shared helpers for the money pages (bill numbers, amount in words, CSV). */
 
 /** Financial year label for a date: Apr-Mar, e.g. 9 Dec 2026 -> "26-27". */
@@ -56,8 +56,9 @@ export function downloadCsv(name: string, rows: Record<string, string | number>[
 
 /** wa.me link; digits only, India country code added to 10-digit numbers. Masked numbers fall back to the contact picker. */
 export function waLink(phone: string | null | undefined, text: string) {
-  const d = callablePhone(phone);
-  const num = /^\d{10}$/.test(d) ? `91${d}` : "";
+  // mobile10 also handles "+91 98765 43210" and "09876543210", which a bare 10-digit check left without a recipient.
+  const d = mobile10(phone);
+  const num = d ? `91${d}` : "";
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 }
 export const fmtDay = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });

@@ -30,12 +30,21 @@ export default function AddStaff() {
   const nameErr = tried && f.name.trim().length < 2 ? "Enter the full name." : null;
   const assignable = (roles.data?.roles ?? []).filter((r) => r.key !== "owner");
   const role = assignable.find((r) => r.id === (f.roleId || assignable[0]?.id));
+  // Kept across retries: if addStaff worked but inviteStaff failed, a retry must only re-invite, not create a second staff row.
+  const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+  const amountText = f.amount.trim();
+  const paise = amountText ? rupeesToPaise(amountText) : null;
+  // Text in the salary box that is not a valid amount is an error, never silently dropped (the person would be saved with no pay).
+  const amountErr = tried && amountText && paise === null ? "Enter the amount in rupees, like 18,000 or 700.50." : null;
   const add = useMutation({
     mutationFn: async () => {
-      const paise = f.amount ? rupeesToPaise(f.amount) : null;
-      const s = await teamApi.addStaff({ name: f.name.trim(), phone: digits, roleId: role!.id, title: f.title.trim() || null, salaryType: paise != null ? sal : null, salaryPaise: paise, joinedOn: f.join || null });
-      const inv = await api.inviteStaff(s.id);
-      return { s, inv };
+      let s = created;
+      if (!s) {
+        const r = await teamApi.addStaff({ name: f.name.trim(), phone: digits, roleId: role!.id, title: f.title.trim() || null, salaryType: paise != null ? sal : null, salaryPaise: paise, joinedOn: f.join || null });
+        s = { id: r.id, name: r.name }; setCreated(s);
+      }
+      try { return { s, inv: await api.inviteStaff(s.id) }; }
+      catch (e) { throw new Error(`${s.name} was added, but the invite could not be made${e instanceof Error && e.message ? ` (${e.message})` : ""}. Press Send invite again to retry. They will not be added twice.`); }
     },
     onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, invite: inv }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
   });
@@ -47,7 +56,7 @@ export default function AddStaff() {
   const first = f.name.trim().split(/\s+/)[0] || "Mohit";
   const garage = me.data?.garage.name ?? "your garage";
   const on = role ? PERM_GROUPS.flatMap((g) => g.items).filter((i) => role.permissions.includes(i.key)).map((i) => i.label) : [];
-  const submit = () => { setTried(true); if (f.name.trim().length >= 2 && digits.length === 10 && role) add.mutate(); };
+  const submit = () => { setTried(true); if (f.name.trim().length >= 2 && digits.length === 10 && role && !(amountText && paise === null)) add.mutate(); };
   const seg = (v: "monthly" | "daily", label: string) => <button type="button" aria-pressed={sal === v} onClick={() => setSal(v)} className={`min-h-11 rounded-xl border px-[18px] text-[15px] font-semibold ${sal === v ? "border-ink bg-ink text-paper" : "border-line-strong bg-white text-ink"}`}>{label}</button>;
   return (
     <div className="flex flex-col gap-6">
@@ -76,7 +85,7 @@ export default function AddStaff() {
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pay-h" className={h2}>Salary</h2><span className="text-[13px] text-muted">Only Owner and Accountant see this</span></div>
             <div role="group" aria-label="Pay type" className="flex gap-2">{seg("monthly", "Monthly salary")}{seg("daily", "Daily wage")}</div>
             <div className="grid gap-4 md:grid-cols-2">
-              <Field label={sal === "monthly" ? "Monthly salary (₹)" : "Daily wage (₹ per day present)"} hint={sal === "monthly" ? "Paid for the days present, Sunday is the weekly off." : "Paid only for days marked present. Half day pays half."}><Input inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={sal === "monthly" ? "18,000" : "700"} /></Field>
+              <Field label={sal === "monthly" ? "Monthly salary (₹)" : "Daily wage (₹ per day present)"} hint={sal === "monthly" ? "Paid for the days present, Sunday is the weekly off." : "Paid only for days marked present. Half day pays half."} error={amountErr}><Input inputMode="decimal" invalid={!!amountErr} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={sal === "monthly" ? "18,000" : "700"} /></Field>
               <Field label="Joining date" hint="Pay and attendance are counted from this day."><Input type="date" value={f.join} onChange={(e) => setF({ ...f, join: e.target.value })} /></Field>
             </div>
           </section>

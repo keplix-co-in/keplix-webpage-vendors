@@ -1,4 +1,3 @@
-import { isPlaceholderPhone } from "./phone";
 import { body, qs, request, type AttStatus, type Role, type Staff } from "@/lib/api";
 
 /**
@@ -84,4 +83,5 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
 export const INCLUDED_LOGINS = 5;
 export const EXTRA_LOGIN_PAISE = 9900;
 export const initials = (name: string) => { const p = name.trim().split(/\s+/); return ((p[0]?.[0] ?? "?") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
-export const waLink = (phone: string | null | undefined, text: string) => `https://wa.me/${(isPlaceholderPhone(phone) ? "" : (phone ?? "").replace(/\D/g, "")).replace(/^(\d{10})$/, "91$1")}?text=${encodeURIComponent(text)}`;
+// One WhatsApp helper for the app: the moneyUi one (also rejects masked numbers).
+export { waLink } from "./moneyUi";
