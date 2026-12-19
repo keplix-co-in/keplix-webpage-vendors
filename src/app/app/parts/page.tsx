@@ -18,7 +18,8 @@ const isLow = (p: Part) => p.onHand <= p.reorderLevel;
 function Stock() {
   const can = useCan(); const { data: me } = useMe();
   const [q, setQ] = useState(""); const [cat, setCat] = useState("All");
-  const allowed = can(["stock.edit", "stock.costs"]); const canBuy = can("stock.costs");
+  // GET /parts needs stock.view, so the menu rule (edit or costs) is not enough on its own
+  const allowed = can("stock.view") && can(["stock.edit", "stock.costs"]); const canBuy = can("stock.costs");
   const list = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: allowed });
   if (!allowed) return <Page><NoAccess need="View stock" person={me?.user.name} role={me?.role.name} /></Page>;
   const parts = list.data ?? [];

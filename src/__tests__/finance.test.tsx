@@ -30,9 +30,12 @@ describe("Finance menu (canvas page 7)", () => {
     expect(labels(manager, "Finance")).toEqual(["Bills & payments", "Udhaar"]);
   });
   it("Profit per job needs money.view", () => {
-    const has = (p: string[]) => visibleNav(p).some((i) => i.label === "Profit per job");
-    expect(has(owner)).toBe(true);
-    expect(has(["reports.view"])).toBe(false);
+    // the page and the server also need the owner role, so the menu entry shows only to the owner (visibleNav's second argument)
+    const has = (p: string[], isOwner = false) => visibleNav(p, isOwner).some((i) => i.label === "Profit per job");
+    expect(has(owner, true)).toBe(true);
+    expect(has(owner)).toBe(false);
+    expect(has(["money.view"])).toBe(false);
+    expect(has(["reports.view"], true)).toBe(false);
   });
 });
 

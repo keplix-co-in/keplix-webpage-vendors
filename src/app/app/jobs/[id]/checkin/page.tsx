@@ -14,7 +14,7 @@ import { steps, type J } from "@/lib/steps";
 export default function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter(); const qc = useQueryClient(); const can = useCan();
-  const q = useQuery({ queryKey: ["job-checkin", id], queryFn: () => steps.checkin(id) });
+  const q = useQuery({ queryKey: ["job-checkin", id], queryFn: () => steps.checkin(id), enabled: can(["jobs.view_all", "jobs.view_own"]) });
   const start = useMutation({
     mutationFn: () => api.updateJob(id, { status: "inspecting" }),
     onSuccess: () => {

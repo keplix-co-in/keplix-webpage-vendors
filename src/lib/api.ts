@@ -291,6 +291,9 @@ export interface InviteResult { url: string; code: string; whatsappText: string;
 /** Error code the backend returns on /me when the Supabase user has no garage yet (404). */
 export const NO_GARAGE = "NO_GARAGE";
 
+/** Fired on every 403 so the app can refresh the signed-in member's permissions. */
+export const FORBIDDEN_EVENT = "gos:forbidden";
+
 export async function request<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (init.auth !== false) {
@@ -315,6 +318,8 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the screen shows the fresh plan numbers
     window.location.href = "/app/settings/limit-reached";
   }
+  // 403 = the role no longer allows this (it may have just been changed): tell the app so it re-reads /me (see Providers)
+  if (res.status === 403 && typeof window !== "undefined" && path !== "/me") window.dispatchEvent(new Event(FORBIDDEN_EVENT));
   if (keyed && res.ok) idemDone(path, init.body);
   if (!res.ok) {
     throw new ApiError(data?.error?.code ?? "error", data?.error?.message ?? res.statusText, res.status, data?.error?.details);

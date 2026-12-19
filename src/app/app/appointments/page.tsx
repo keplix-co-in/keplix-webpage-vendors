@@ -30,7 +30,7 @@ function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
     <div role="row" className="flex flex-col gap-1.5 border-t border-[#f0ece4] py-2.5 text-[15px]">
       <div className="grid grid-cols-[70px_minmax(0,1.4fr)_150px_minmax(0,1.6fr)_110px_minmax(0,1.3fr)] items-center gap-3 max-md:grid-cols-2">
         <span role="cell" className="font-[650] tabular-nums">{fmtTime(a.startsAt)}</span>
-        <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/appointments/${a.id}`} className="font-semibold text-ink no-underline">{a.customer?.name ?? "—"}</Link><span className="text-[13px] text-muted"><Phone value={a.customer?.phone} /></span></span>
+        <span role="cell" className="flex min-w-0 flex-col">{manage ? <Link href={`/app/appointments/${a.id}`} className="font-semibold text-ink no-underline">{a.customer?.name ?? "—"}</Link> : <span className="font-semibold text-ink">{a.customer?.name ?? "—"}</span>}<span className="text-[13px] text-muted"><Phone value={a.customer?.phone} /></span></span>
         <span role="cell">{a.vehicle ? <Plate plate={a.vehicle.plate} size="sm" /> : <span className="text-sm text-muted">Not set</span>}</span>
         <span role="cell" className="text-ink-2">{a.serviceNote}</span>
         <span role="cell"><Pill s={st} /></span>
@@ -53,11 +53,12 @@ export default function Appointments() {
   const [anchor, setAnchor] = useState(today);
   const from = view === "week" ? weekStart(anchor) : anchor;
   const to = view === "week" ? addDays(from, 6) : anchor;
-  const allowed = can("appointments.manage");
+  // server: GET /appointments needs appointments.view (mechanics have it); the buttons below stay behind appointments.manage
+  const allowed = can("appointments.view");
   const q = useQuery({ queryKey: ["appointments", from, to], queryFn: () => api.appointments({ from, to }), enabled: allowed });
   const tq = useQuery({ queryKey: ["appointments", today, today], queryFn: () => api.appointments({ from: today, to: today }), enabled: allowed });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["jobs"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); };
-  if (!allowed) return <Page><NoAccess need="Manage appointments" phone="Appointments are for the owner, manager and mechanics. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need="View appointments" phone="Appointments are for the owner, manager and mechanics. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const list = (q.data ?? []) as ApptFull[];
   const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [anchor];
   const range = view === "week" ? `${fmtDay(from, { weekday: "short", day: "numeric" })} to ${fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}` : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });

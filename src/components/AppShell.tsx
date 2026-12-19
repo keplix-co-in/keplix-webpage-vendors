@@ -40,7 +40,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!checked || !hasToken || isLoading) return <div className="p-6"><Loading /></div>;
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
-  const nav = visibleNav(me.permissions);
+  const isOwner = me.role.key === "owner";
+  const nav = visibleNav(me.permissions, isOwner);
   const active = (href: string) => path === href || path.startsWith(href + "/");
   const logout = async () => { await signOut(); qc.clear(); router.replace("/login"); };
   const mechanicOnly = can(me.permissions, "jobs.view_own") && !can(me.permissions, "jobs.view_all");
@@ -73,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 flex-col"><span className="truncate font-heading text-[15px] font-bold tracking-[-0.01em]">{me.garage.name}</span><span className="truncate text-xs text-night-muted">{planLine || "KEPLIX"}</span></div>
         </div>
         <nav aria-label="Main" className="flex flex-col gap-4">
-          {groupedNav(me.permissions).map((g) => (
+          {groupedNav(me.permissions, isOwner).map((g) => (
             <div key={g.group} role="group" aria-label={g.group} className="flex flex-col gap-0.5">
               <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{tr(g.group)}</span>
               {g.items.map((n) => (

@@ -32,7 +32,7 @@ export function PhMyJobs() {
             <Link key={j.id} href={`/app/jobs/${j.id}`} className={`${PH_CARD} min-h-11 !gap-2 !px-3.5 !py-3`}>
               <div className="flex items-center justify-between"><Plate plate={j.vehicle?.plate} size="sm" /><PhChip tone={tone}>{t}</PhChip></div>
               <div className="flex items-baseline justify-between gap-2"><span className="text-[15px] font-[650]">{carName(j.vehicle)}</span><span className="font-mono text-xs text-muted">{jobNo(j.number)}</span></div>
-              <div className="flex justify-between gap-2 text-[13px] text-ink-2"><span>{j.complaint}</span><span className="flex-none font-[650] tabular-nums">{j.estimatePaise ? formatPaise(j.estimatePaise) : ""}</span></div>
+              <div className="flex justify-between gap-2 text-[13px] text-ink-2"><span>{j.complaint}</span><span className="flex-none font-[650] tabular-nums">{j.estimatePaise && can("jobs.prices") ? formatPaise(j.estimatePaise) : ""}</span></div>
               <span className="text-xs text-muted">Mechanic: {j.assignedTo?.name ?? "not given"}</span>
             </Link>); })}
           {q.isSuccess && list.length === 0 && <PhEmpty>No cars match.</PhEmpty>}

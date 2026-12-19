@@ -46,7 +46,7 @@ export default function GarageSettings() {
   const [edits, setEdits] = useState<Form>({});
   const inv = useQuery({ queryKey: ["settings", "invoice"], queryFn: () => team2.section<Inv>("invoice"), enabled: can("garage.view") });
   const rev = useQuery({ queryKey: ["settings", "integrations"], queryFn: () => team2.section<{ reviewLink: string }>("integrations"), enabled: can("garage.view") });
-  const sec = useQuery({ queryKey: ["settings", "security"], queryFn: () => team2.section<{ discountLimitPct: number }>("security"), enabled: can("staff.manage") });
+  const sec = useQuery({ queryKey: ["settings", "security"], queryFn: () => team2.section<{ discountLimitPct: number }>("security"), enabled: can("garage.view") && can("staff.manage") });
   const [invEdits, setInvEdits] = useState<Partial<Inv>>({});
   const [reviewEdit, setReviewEdit] = useState<string | null>(null);
   const [discEdit, setDiscEdit] = useState<string | null>(null);

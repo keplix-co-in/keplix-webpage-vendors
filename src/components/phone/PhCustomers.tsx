@@ -11,7 +11,7 @@ import { PhDenied, PhEmpty, PhFilters, PhSearch } from "./index";
 /** Ph-Customers: search, four filters, one card per customer, Add customer. Phone numbers only for roles that may see them. */
 const FILTERS: Record<string, string> = { All: "", Owes: "udhaar", Recent: "recent", Companies: "company" };
 export function PhCustomers() {
-  const can = useCan(); const allowed = can("customers.view");
+  const can = useCan(); const allowed = can("customers.view"); const money = can("money.view");
   const [q, setQ] = useState(""); const [f, setF] = useState("All");
   const list = useQuery({ queryKey: ["customers", "list", q, FILTERS[f]], queryFn: () => apiE.customerList({ q: q || undefined, filter: FILTERS[f] || undefined }), enabled: allowed });
   if (!allowed) return <PhDenied text="Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles." />;
@@ -27,7 +27,7 @@ export function PhCustomers() {
       <div className="flex flex-col gap-2.5">
         {rows.map((c) => { const v = c.vehicles?.[0]; return (
           <Link key={c.id} href={`/app/customers/${c.id}`} className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
-            <div className="flex items-baseline justify-between gap-2"><span className="text-base font-[650]">{c.name}</span>{!!c.udhaarPaise && <span className="text-[13px] font-[650] text-[#b42318]">Owes {formatPaise(c.udhaarPaise)}</span>}</div>
+            <div className="flex items-baseline justify-between gap-2"><span className="text-base font-[650]">{c.name}</span>{money && !!c.udhaarPaise && <span className="text-[13px] font-[650] text-[#b42318]">Owes {formatPaise(c.udhaarPaise)}</span>}</div>
             {v && <div className="flex items-center gap-2.5"><Plate plate={v.plate} size="sm" /><span className="text-sm text-ink-2">{carName(v)}</span></div>}
             <span className="text-[13px] text-muted">{c.phone ? `${c.phone} ` : ""}{c.type === "company" ? "Company" : `${c.visitCount} visit${c.visitCount === 1 ? "" : "s"}`}</span>
           </Link>); })}

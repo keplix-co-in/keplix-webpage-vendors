@@ -21,7 +21,7 @@ import CustomerPage from "@/app/app/customers/[id]/page";
 import { Suspense } from "react";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
-const manager = ["customers.view", "customers.edit", "customers.phone", "appointments.manage", "jobs.create"];
+const manager = ["customers.view", "customers.edit", "customers.phone", "appointments.view", "appointments.manage", "jobs.create"];
 
 describe("Add a car (same page as Add customer)", () => {
   it("has variant, year, gearbox, VIN and engine number; a short VIN shows an error", () => {

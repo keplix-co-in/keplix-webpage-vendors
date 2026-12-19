@@ -26,7 +26,7 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
   const { id } = use(params); const can = useCan();
   const [prices, setPrices] = useState(true);
   const money = can(["jobs.prices", "bills.view"]);
-  const q = useQuery({ queryKey: ["print", id, prices && money], queryFn: () => steps.print(id, prices && money) });
+  const q = useQuery({ queryKey: ["print", id, prices && money], queryFn: () => steps.print(id, prices && money), enabled: can(["jobs.view_all", "jobs.view_own", "bills.view"]) });
   if (!can(["jobs.view_all", "jobs.view_own", "bills.view"])) return <Page><NoAccess need="Print job cards" /></Page>;
   return (
     <Page>

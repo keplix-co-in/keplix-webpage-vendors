@@ -40,7 +40,8 @@ export default function NewAppointmentPage() {
   const [svc, setSvc] = useState(""); const [other, setOther] = useState(""); const [day, setDay] = useState(today); const [slot, setSlot] = useState("");
   const [pickup, setPickup] = useState(false); const [addr, setAddr] = useState(""); const [note, setNote] = useState("");
   const [wa, setWa] = useState(true); const [remind, setRemind] = useState(true); const [err, setErr] = useState("");
-  const manage = can("appointments.manage"); const canSee = can("customers.view"); const canAdd = can("customers.edit");
+  // booking needs manage (POST) and view (the slot list is GET /appointments/slots)
+  const manage = can("appointments.manage") && can("appointments.view"); const canSee = can("customers.view"); const canAdd = can("customers.edit");
   // search only after typing pauses, so one phone number is not ten requests
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(find.trim()), 300); return () => clearTimeout(t); }, [find]);

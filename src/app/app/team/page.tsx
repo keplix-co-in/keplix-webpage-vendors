@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { team2, type TeamRow } from "@/lib/team2";
-import { useMe } from "@/hooks/useMe";
+import { useCan, useMe } from "@/hooks/useMe";
 import { formatPaise } from "@/lib/money";
 import { Avatar, DataTable, ErrorState, Loading, NoAccess, PageHeader, StatTile, TileGrid } from "@/components/ui";
 
@@ -15,8 +15,13 @@ const dm = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN",
 export default function Team() {
   const me = useMe();
   const owner = me.data?.role.key === "owner";
-  const q = useQuery({ queryKey: ["team-overview"], queryFn: () => team2.team(), enabled: !me.isLoading });
-  if (me.isLoading || q.isLoading) return <Loading />;
+  const can = useCan();
+  // the server needs jobs.view_all AND attendance.view (owner has both); ask for nothing otherwise
+  const allowed = can("jobs.view_all") && can("attendance.view");
+  const q = useQuery({ queryKey: ["team-overview"], queryFn: () => team2.team(), enabled: !me.isLoading && allowed });
+  if (me.isLoading) return <Loading />;
+  if (!allowed) return <NoAccess need="View the team page" person={me.data?.user.name} role={me.data?.role.name} />;
+  if (q.isLoading) return <Loading />;
   if (q.error) return q.error instanceof Error && /FORBIDDEN|permission/i.test(q.error.message) ? <NoAccess need="View the team page" person={me.data?.user.name} role={me.data?.role.name} /> : <ErrorState what="the team page" error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data!;
   const jobs = d.rows.reduce((s, r) => s + r.jobs, 0), hours = Math.round(d.rows.reduce((s, r) => s + r.hours, 0) * 10) / 10, quick = d.rows.reduce((s, r) => s + r.quick, 0);

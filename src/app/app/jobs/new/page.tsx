@@ -60,7 +60,7 @@ function NewJob() {
     catch (x) { setErr(x); } finally { setBusy(false); }
   };
   const staffQ = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can(["jobs.assign"]) && can("staff.view") });
-  const jobsQ = useQuery({ queryKey: ["jobs", "load"], queryFn: () => api.jobs(), enabled: can("jobs.view_all") });
+  const jobsQ = useQuery({ queryKey: ["jobs", "load"], queryFn: () => api.jobs(), enabled: can("jobs.create") && can("jobs.view_all") });
   const load = (id: string) => (jobsQ.data ?? []).filter((j) => j.assignedTo?.id === id && !["delivered", "cancelled"].includes(j.status)).length;
 
   if (!can("jobs.create")) return <Page><NoAccess need="Create job" phone="Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;

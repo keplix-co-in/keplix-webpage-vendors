@@ -73,9 +73,9 @@ describe("sidebar groups", () => {
     expect(g.find((x) => x.group === "Finance")!.items.map((i) => i.label)).toEqual(["Export for CA / Tally"]);
     expect(g.find((x) => x.group === "Stock")!.items.map((i) => i.label)).toEqual(["Stock", "Purchases"]);
   });
-  it("mechanic sees appointments and attendance but no stock pages, money or reports", () => {
+  it("mechanic sees appointments but no stock pages, money, reports or the team board (the server refuses the team board without jobs.view_all)", () => {
     const labels = groupedNav(mechanic).flatMap((x) => x.items.map((i) => i.label));
-    expect(labels).toEqual(expect.arrayContaining(["Today", "Jobs board", "Appointments", "Team & attendance"]));
-    for (const hidden of ["Expenses", "Daily hisab", "Stock", "Purchases", "Reports"]) expect(labels).not.toContain(hidden);
+    expect(labels).toEqual(expect.arrayContaining(["Today", "Jobs board", "Appointments"]));
+    for (const hidden of ["Expenses", "Daily hisab", "Stock", "Purchases", "Reports", "Team & attendance"]) expect(labels).not.toContain(hidden);
   });
 });

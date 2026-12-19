@@ -34,7 +34,9 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
 function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const me = useMe().data;
-  const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
+  // RBAC: ask the server for nothing until the role is known to be allowed on this page (the guard further down shows NoAccess)
+  const allowed = can(["jobs.view_all", "jobs.view_own"]);
+  const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id), enabled: allowed });
   // left by New job when the job was made but a check-in step failed; shown once
   const [saveWarn] = useState(() => (typeof window === "undefined" ? null : sessionStorage.getItem(`job-warn-${id}`)));
   useEffect(() => { sessionStorage.removeItem(`job-warn-${id}`); }, [id]);
@@ -80,21 +82,22 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
     onSuccess: () => { setLine({ ...line, name: "", price: "", labour: "", gst: "18", partId: "" }); refresh(); void qc.invalidateQueries({ queryKey: ["parts"] }); },
   });
 
-  const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id), retry: false });
+  const stepsQ = useQuery({ queryKey: ["job-steps", id], queryFn: () => steps.steps(id), retry: false, enabled: allowed });
   const sd = stepsQ.data;
-  const estQ = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false });
+  const estQ = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false, enabled: allowed });
   const discountPaise: number = estQ.data?.estimate?.discountPaise ?? 0;
-  const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job") });
-  const checkinPhotos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin") });
+  const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job"), enabled: allowed });
+  const checkinPhotos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin"), enabled: allowed });
   const tick = useMutation({ mutationFn: (v: { l: string; d: boolean }) => steps.tick(id, v.l, v.d), onSuccess: refresh });
   const addPhoto = useMutation({ mutationFn: (dataUrl: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
+  if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need="See all jobs" phone={can("jobs.edit") ? "Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles." : "Job cards with prices are for the counter and mechanics. Accounts see bills instead. Roles are set by the owner in Staff and roles."} /></Page>;
   if (q.isLoading) return <Loading />;
   const j = q.data;
   if (!j) return <ErrorNote error={q.error ?? new Error("Job not found")} />;
-  if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need="See all jobs" phone={can("jobs.edit") ? "Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles." : "Job cards with prices are for the counter and mechanics. Accounts see bills instead. Roles are set by the owner in Staff and roles."} /></Page>;
 
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
-  const showMoney = j.lines?.some((l) => l.totalPaise !== undefined) || j.estimatePaise !== undefined;
+  // the server strips every *Paise field without jobs.prices; the screen also refuses to show one it was handed anyway
+  const showMoney = can("jobs.prices") && (j.lines?.some((l) => l.totalPaise !== undefined) || j.estimatePaise !== undefined);
   const lines = j.lines ?? [];
   const canBill = can("bills.create");
   const assignee = j.assignedTo?.name ?? (j.assignedToId ? "Assigned" : null);

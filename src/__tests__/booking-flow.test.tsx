@@ -23,7 +23,7 @@ import { startJob } from "@/lib/jobflow";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>{ui}</QueryClientProvider>);
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const manager = ["appointments.manage", "customers.view", "customers.edit"];
+const manager = ["appointments.view", "appointments.manage", "customers.view", "customers.edit"];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -59,7 +59,7 @@ describe("one booking form", () => {
     expect(mocks.book).toHaveBeenLastCalledWith(expect.objectContaining({ customerId: "c1", vehicleId: "v1", serviceNote: "Brake job" }));
   });
   it("tells a role that cannot add customers", async () => {
-    perms.list = ["appointments.manage", "customers.view"];
+    perms.list = ["appointments.view", "appointments.manage", "customers.view"];
     wrap(<NewAppointment />);
     type("Phone number or number plate", "98110 22457");
     expect(await screen.findByText(/Your role cannot add new customers/)).toBeInTheDocument();

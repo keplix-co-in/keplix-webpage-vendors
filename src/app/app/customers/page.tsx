@@ -19,7 +19,7 @@ const PLUS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
 function CustomersInner() {
   const can = useCan(); const { data: me } = useMe();
   const [q, setQ] = useState(""); const [filter, setFilter] = useState<"" | "udhaar" | "recent" | "company">("");
-  const allowed = can("customers.view");
+  const allowed = can("customers.view"); const money = can("money.view"); // spend and udhaar are money: shown only with money.view
   const list = useQuery({ queryKey: ["customers", "list", q, filter], queryFn: () => apiE.customerList({ q: q || undefined, filter: filter || undefined }), enabled: allowed });
   if (!allowed) return <Page><NoAccess need="View customers" phone="Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles." role={me?.role.name} person={me?.user.name} /></Page>;
   const rows = list.data?.customers ?? []; const counts = list.data?.counts; const total = list.data?.total ?? 0;
@@ -42,7 +42,7 @@ function CustomersInner() {
           <span aria-hidden className="pointer-events-none absolute left-3 top-[13px] flex text-ink-2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg></span>
         </div>
         {chip("", "All", counts?.all)}
-        {counts?.udhaar !== undefined && chip("udhaar", "Has udhaar", counts.udhaar)}
+        {money && counts?.udhaar !== undefined && chip("udhaar", "Has udhaar", counts.udhaar)}
         {chip("recent", "Visited in last 90 days", counts?.recent)}
         {chip("company", "Companies", counts?.company)}
       </div>
@@ -61,15 +61,15 @@ function CustomersInner() {
           <div role="table" aria-label="Customers" className="overflow-x-auto"><div className="min-w-[900px]">
             <div role="row" className={`${TABLE_HEAD} !px-3.5 !py-2 ${GRID}`}><span role="columnheader">Customer</span><span role="columnheader">Phone</span><span role="columnheader">Vehicles</span><span role="columnheader">Last visit</span><span role="columnheader" className="text-right">Total spent</span><span role="columnheader" className="text-right">Udhaar</span></div>
             {rows.map((c) => {
-              const ud = c.udhaarPaise ?? 0;
+              const ud = money ? c.udhaarPaise ?? 0 : 0;
               return (
                 <Link key={c.id} role="row" href={`/app/customers/${c.id}`} className={`${TABLE_ROW} ${GRID} !px-3.5 text-[15px] text-ink no-underline hover:bg-paper`}>
                   <span role="cell" className="flex min-w-0 flex-col gap-0.5"><span className="font-semibold">{c.name}</span>{c.type === "company" && <span className="w-fit rounded-full bg-[#e6e4fb] px-2 py-0.5 text-xs font-[650] text-[#3b3491]">Company</span>}<span className="text-[13px] text-muted">{c.type === "company" ? `${c.companyName ?? "Company"} · ${c.vehicles?.length ?? 0} vehicle${c.vehicles?.length === 1 ? "" : "s"}` : `Since ${mon(c.since)} · ${c.visitCount} ${c.visitCount === 1 ? "visit" : "visits"}`}</span></span>
                   <span role="cell" className="tabular-nums text-ink-2"><Phone value={c.phone} /></span>
                   <span role="cell" className="flex flex-wrap items-center gap-1.5">{c.vehicles?.[0] ? <Plate plate={c.vehicles[0].plate} size="sm" /> : "—"}{(c.vehicles?.length ?? 0) > 1 && <span className="text-[13px] text-muted">+{c.vehicles!.length - 1} more</span>}</span>
                   <span role="cell" className="text-ink-2">{c.lastVisitAt ? fmtDate(c.lastVisitAt) : "—"}</span>
-                  <span role="cell" className="text-right tabular-nums">{c.totalSpentPaise !== undefined ? formatPaise(c.totalSpentPaise) : "•••"}</span>
-                  <span role="cell" className={`text-right tabular-nums ${ud > 0 ? "font-[650] text-bad" : "text-muted"}`}>{c.udhaarPaise === undefined ? "•••" : ud > 0 ? formatPaise(ud) : "—"}</span>
+                  <span role="cell" className="text-right tabular-nums">{money && c.totalSpentPaise !== undefined ? formatPaise(c.totalSpentPaise) : "•••"}</span>
+                  <span role="cell" className={`text-right tabular-nums ${ud > 0 ? "font-[650] text-bad" : "text-muted"}`}>{!money || c.udhaarPaise === undefined ? "•••" : ud > 0 ? formatPaise(ud) : "—"}</span>
                 </Link>
               );
             })}

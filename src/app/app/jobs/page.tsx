@@ -19,12 +19,13 @@ const hoursSince = (iso?: string) => (iso ? Math.floor((Date.now() - new Date(is
 const ageLabel = (iso?: string) => { const h = hoursSince(iso); return h < 1 ? "just now" : h < 24 ? `${h} h` : `${Math.floor(h / 24)} day${h >= 48 ? "s" : ""}`; };
 const initials = (n: string) => n.trim()[0]?.toUpperCase() ?? "?";
 const waitingLong = (j: JobSummary) => j.status === "estimate_sent" && hoursSince(j.createdAt) >= 2;
-const amount = (j: JobSummary) => (j.estimatePaise === undefined ? "" : j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "₹—");
+// money follows jobs.prices: the server strips estimatePaise without it, and the screen does not show one it was handed anyway
+const amount = (j: JobSummary, prices: boolean) => (!prices || j.estimatePaise === undefined ? "" : j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "₹—");
 const LIST_GRID = "grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.1fr)_90px_minmax(0,.9fr)]";
 
 function BoardCard({ j }: { j: JobSummary }) {
   const who = j.assignedTo?.name;
-  const canBill = useCan()("bills.create");
+  const can = useCan(); const canBill = can("bills.create"); const prices = can("jobs.prices");
   return (
     <Link href={jobHref(j, canBill)} className="flex flex-col gap-[9px] rounded-xl border border-line bg-white p-3 text-ink no-underline">
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.vehicle?.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
@@ -33,7 +34,7 @@ function BoardCard({ j }: { j: JobSummary }) {
       <span className="text-[13px] leading-[1.4] text-ink-2">{j.complaint}</span>
       <div className="flex items-center justify-between gap-2 text-[13px]">
         <span className="inline-flex items-center gap-1.5 text-ink-2"><span aria-hidden className="inline-grid size-[26px] flex-none place-items-center rounded-full bg-[#efece5] text-[11px] font-bold">{who ? initials(who) : "?"}</span>{who ?? "Not given"}</span>
-        <span className="font-[650] tabular-nums">{amount(j)}</span>
+        <span className="font-[650] tabular-nums">{amount(j, prices)}</span>
       </div>
       <div className="flex items-center gap-1 text-xs text-muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" /></svg>{j.status === "estimate_sent" ? `Came in ${hhmm(j.createdAt)} · ${ageLabel(j.createdAt)} waiting` : `Came in ${hhmm(j.createdAt)} · ${ageLabel(j.createdAt)}`}</div>
       {waitingLong(j) && <span className="rounded-lg bg-[#fdf0c8] px-2 py-1 text-xs font-[650] text-[#7a4b05]">Waiting for approval {ageLabel(j.createdAt)}</span>}
@@ -121,7 +122,7 @@ function Jobs() {
               <span role="cell"><Chip status={j.status} /></span>
               <span role="cell" className="text-sm">{j.assignedTo?.name ?? "Not given"}</span>
               <span role="cell" className="text-sm text-ink-2">{ageLabel(j.createdAt)}</span>
-              <span role="cell" className="text-right font-[650] tabular-nums">{amount(j)}</span>
+              <span role="cell" className="text-right font-[650] tabular-nums">{amount(j, can("jobs.prices"))}</span>
             </div>
           ))}
           {shown.length === 0 && !q.isLoading && <div className="px-4 py-8 text-center text-[15px] text-ink-2">No jobs in this view.</div>}

@@ -18,7 +18,7 @@ export function can(perms: readonly string[] | null | undefined, perm: Permissio
 
 export type NavGroup = "Work" | "Finance" | "Stock" | "Grow" | "Reports" | "Team" | "Garage";
 export const NAV_GROUPS: NavGroup[] = ["Work", "Finance", "Stock", "Grow", "Reports", "Team", "Garage"];
-export interface NavItem { href: string; label: string; any: Permission[]; group: NavGroup; tab?: boolean }
+export interface NavItem { href: string; label: string; any: Permission[]; /** a second "any of" group that must ALSO hold (AND with `any`), for pages whose server rule needs two permissions */ also?: Permission[]; /** the page and server refuse every role but the owner */ ownerOnly?: boolean; group: NavGroup; tab?: boolean }
 
 /* Side menu groups, order, labels and icons follow the canvas board "Component · app side menu".
    Owner 2026-12-12: every built page stays in the menu, so pages the board leaves out (day book,
@@ -30,32 +30,33 @@ export const NAV: NavItem[] = [
   { href: "/app/today", label: "Today", any: [], group: "Work", tab: true },
   { href: "/app/jobs", label: "Jobs board", any: ["jobs.view_all", "jobs.view_own"], group: "Work", tab: true },
   { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work" },
-  { href: "/app/customers", label: "Customers", any: ["customers.edit", "customers.phone"], group: "Work", tab: true },
-  { href: "/app/workload", label: "Mechanic workload", any: ["jobs.assign"], group: "Work" },
+  { href: "/app/customers", label: "Customers", any: ["customers.edit", "customers.phone"], also: ["customers.view"], group: "Work", tab: true },
+  { href: "/app/workload", label: "Mechanic workload", any: ["jobs.assign"], also: ["jobs.view_all", "jobs.view_own"], group: "Work" },
   { href: "/app/bills", label: "Bills & payments", any: ["bills.view"], group: "Finance", tab: true },
   { href: "/app/udhaar", label: "Udhaar", any: ["udhaar.view"], group: "Finance" },
   { href: "/app/cash", label: "Daily hisab", any: ["cash.close", "money.view"], group: "Finance" },
   { href: "/app/export", label: "Export for CA / Tally", any: ["reports.view"], group: "Finance" },
-  { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], group: "Stock" },
+  { href: "/app/parts", label: "Stock", any: ["stock.edit", "stock.costs"], also: ["stock.view"], group: "Stock" },
   { href: "/app/purchases", label: "Purchases", any: ["purchases.manage", "suppliers.view"], group: "Stock" },
   { href: "/app/reminders", label: "Service reminders", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/reviews", label: "Reviews", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/complaints", label: "Complaints", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/reports", label: "All reports", any: ["reports.view", "udhaar.view", "expenses.view"], group: "Reports" },
-  { href: "/app/reports/profit", label: "Profit per job", any: ["money.view"], group: "Reports" },
+  { href: "/app/reports/profit", label: "Profit per job", any: ["money.view"], ownerOnly: true, group: "Reports" },
   { href: "/app/staff", label: "Staff", any: ["staff.view"], group: "Team" },
-  { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], group: "Team" },
-  { href: "/app/payroll", label: "Salary", any: ["attendance.manage"], group: "Team" },
+  { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], also: ["jobs.view_all"], group: "Team" },
+  { href: "/app/payroll", label: "Salary", any: ["money.view"], also: ["reports.view"], group: "Team" },
   // one door for the garage setup: everything else there is a tile on this page (owner 2026-12-14)
   { href: "/app/settings", label: "Settings", any: ["garage.view", "roles.manage", "appointments.manage", "audit.view"], group: "Garage" },
 ];
 
-export function visibleNav(perms: readonly string[] | null | undefined): NavItem[] {
-  return NAV.filter((i) => (i.any.length === 0 || can(perms, i.any)));
+/** `owner` = the signed-in member is the garage owner (role key "owner"); only that unlocks ownerOnly entries. */
+export function visibleNav(perms: readonly string[] | null | undefined, owner = false): NavItem[] {
+  return NAV.filter((i) => (i.any.length === 0 || can(perms, i.any)) && (!i.also || can(perms, i.also)) && (!i.ownerOnly || owner));
 }
 
 /** Visible nav items bucketed by group, in sidebar order; empty groups are dropped. */
-export function groupedNav(perms: readonly string[] | null | undefined): { group: NavGroup; items: NavItem[] }[] {
-  const v = visibleNav(perms);
+export function groupedNav(perms: readonly string[] | null | undefined, owner = false): { group: NavGroup; items: NavItem[] }[] {
+  const v = visibleNav(perms, owner);
   return NAV_GROUPS.map((group) => ({ group, items: v.filter((i) => i.group === group) })).filter((g) => g.items.length > 0);
 }

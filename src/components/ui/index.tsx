@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
+import { ApiError } from "@/lib/api";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { formatPlate } from "@/lib/plate";
 import { formatPaise } from "@/lib/money";
@@ -218,9 +219,12 @@ export function NoAccess({ need, person, role, owner = "the owner", phone }: { n
     </>
   );
 }
+/** A 403 reads as an access message, not a raw server sentence (the role may have just changed). */
+const GENERIC_403 = /^(forbidden|permission|you do not have permission|not allowed)/i;
+const friendly = (e: unknown) => (e instanceof ApiError && e.status === 403 && (!e.message || GENERIC_403.test(e.message)) ? "Your role does not allow this. Ask the owner if you need it." : e instanceof Error ? e.message : "Something went wrong");
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{error instanceof Error ? error.message : "Something went wrong"}</p>;
+  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{friendly(error)}</p>;
 }
 /** Skeleton while a page loads (canvas "Loading" state). */
 export function Loading() {

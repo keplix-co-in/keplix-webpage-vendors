@@ -19,7 +19,7 @@ import { groupedNav } from "@/lib/permissions";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const ready = Object.assign(Promise.resolve({ id: "c1" }), { status: "fulfilled", value: { id: "c1" } }); // React 19 reads this without suspending
-const manager = ["customers.view", "customers.edit", "customers.phone", "appointments.manage"];
+const manager = ["customers.view", "customers.edit", "customers.phone", "appointments.view", "appointments.manage"];
 const row = { id: "c1", name: "Raj Kumar", phone: "9811022457", visitCount: 2, lastVisitAt: null, since: "2026-01-01", type: "company", companyName: "Raj Travels", vehicles: [{ id: "v1", plate: "HR26EB1092" }, { id: "v2", plate: "HR26EB1093" }] };
 
 describe("Customers page", () => {

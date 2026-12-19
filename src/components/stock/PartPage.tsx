@@ -26,7 +26,7 @@ function whatHappened(m: StockMovement) {
 /** Part board (canvas page 8): details, correct stock and stock history on one page. `id` null opens it with empty boxes (Add part). */
 export function PartPage({ id }: { id: string | null }) {
   const can = useCan(); const { data: me } = useMe();
-  const allowed = can(["stock.edit", "stock.costs"]);
+  const allowed = can("stock.view") && can(["stock.edit", "stock.costs"]); // GET /parts/:id needs stock.view
   const q = useQuery({ queryKey: ["part", id], queryFn: () => api.part(id!), enabled: allowed && !!id });
   if (!allowed) return <Page><NoAccess need="View stock" person={me?.user.name} role={me?.role.name} /></Page>;
   if (id && q.isLoading) return <Loading />;
