@@ -29,7 +29,7 @@ export function StaffLoginForm() {
   const dots = [0, 1, 2, 3, 4, 5].map((i) => ({ bg: bad || i < pin.length ? c : "transparent", bd: c }));
   return (
     <OfflineGuard>
-      <Phone><StaffLoginBoard v={{ f, on, dots, msg, busy, press, del: () => setPin((p) => p.slice(0, -1)), hi: "Enter your 6-digit PIN", pinLabel: `${pin.length} of 6 digits entered` }} /></Phone>
+      <Phone><StaffLoginBoard v={{ f, on, dots, msg, busy, press, del: () => setPin((p) => p.slice(0, -1)), hi: "PIN (your password): 6 digits", pinLabel: `${pin.length} of 6 digits entered` }} /></Phone>
     </OfflineGuard>
   );
 }

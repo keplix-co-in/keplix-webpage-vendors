@@ -8,7 +8,7 @@ import { StaffLoginForm } from "@/components/auth/StaffLoginForm";
 
 it("staff login tells staff to ask the owner for a forgotten PIN and fills dots from the keypad", () => {
   render(<StaffLoginForm />);
-  expect(screen.getByText("Forgot PIN? Ask the owner.")).toBeTruthy();
+  expect(screen.getByText("Forgot PIN? Ask the owner or a manager.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "1" }));
   expect(screen.getByRole("img", { name: /1 of 6/ })).toBeTruthy();
 });

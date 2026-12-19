@@ -344,6 +344,8 @@ export const api = {
   addStaff: (b: { name: string; phone: string; roleId: string }) => request<{ staff: Staff }>("/staff", { method: "POST", body: body(b) }).then((r) => r.staff),
   updateStaff: (id: string, b: Partial<{ name: string; roleId: string; active: boolean }>) => request<{ staff: Staff }>(`/staff/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.staff),
   inviteStaff: (id: string) => request<InviteResult>(`/staff/${id}/invite`, { method: "POST" }),
+  resetStaffPin: (id: string) => request<InviteResult>(`/staff/${id}/reset-pin`, { method: "POST" }),
+  cancelPinReset: (id: string) => request<{ revoked: number }>(`/staff/${id}/reset-pin`, { method: "DELETE" }),
   revokeInvite: (id: string) => request<{ revoked: number }>(`/staff/${id}/invite`, { method: "DELETE" }),
   customers: (q?: string) => request<{ customers: Customer[] }>(`/customers${qs({ q })}`).then((r) => r.customers),
   customer: (id: string) => request<{ customer: Customer }>(`/customers/${id}`).then((r) => r.customer),

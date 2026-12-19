@@ -44,6 +44,7 @@ export const PERM_GROUPS: PermGroup[] = [
   { name: "Team", items: [
     { key: "staff.view", label: "See the staff list" },
     { key: "staff.manage", label: "Add staff, send invites, deactivate", note: "Owner only. Cannot be given away." },
+    { key: "staff.reset_pin", label: "Reset a staff member's PIN", note: "For a forgotten PIN. Cannot reset the owner, themselves or people who manage staff or roles." },
     { key: "attendance.view", label: "See attendance" },
     { key: "attendance.manage", label: "Mark attendance" },
   ] },
@@ -51,12 +52,12 @@ export const PERM_GROUPS: PermGroup[] = [
     { key: "garage.view", label: "See the garage profile" },
     { key: "garage.edit", label: "Edit garage details, tax and branches" },
     { key: "garage.payments", label: "Change UPI and bank details, and see the full bank account number", note: "Owner decides who gets this." },
-    { key: "roles.manage", label: "Edit roles and permissions" },
+    { key: "roles.manage", label: "Edit roles and permissions", note: "Owner only. Cannot be given away." },
     { key: "audit.view", label: "See the audit log" },
   ] },
 ];
 /** Permissions no role except Owner may hold. The Roles page shows them locked off and never sends them. */
-export const OWNER_ONLY = ["staff.manage"];
+export const OWNER_ONLY = ["staff.manage", "roles.manage"]; // the server refuses to give either to another role
 /** Permission keys the server knows that the groups above do not name (shown in an "Other" group so nothing is hidden). */
 export const unlisted = (all: readonly string[]) => all.filter((p) => !PERM_GROUPS.some((g) => g.items.some((i) => i.key === p)));
 export const KNOWN = ALL_PERMISSIONS;

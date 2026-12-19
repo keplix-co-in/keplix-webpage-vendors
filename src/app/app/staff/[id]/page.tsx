@@ -36,7 +36,8 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const [wa, setWa] = useState<InviteResult | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["staff"] }); };
   const patch = useMutation({ mutationFn: (b: Parameters<typeof teamApi.patchStaff>[1]) => teamApi.patchStaff(id, b), onSuccess: () => { setAskDx(false); setRole(null); setEdit(null); refresh(); } });
-  const pin = useMutation({ mutationFn: () => api.inviteStaff(id), onSuccess: (r) => { setWa(r); void qc.invalidateQueries({ queryKey: ["staff"] }); } });
+  const canReset = can("staff.reset_pin");
+  const pin = useMutation({ mutationFn: () => (q.data?.staff.hasPin || !owner ? api.resetStaffPin(id) : api.inviteStaff(id)), onSuccess: (r) => { setWa(r); void qc.invalidateQueries({ queryKey: ["staff"] }); } });
   if (!can("staff.view")) return <NoAccess need="View staff" person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
   if (!q.data) return <ErrorState what="this person" error={q.error} onRetry={() => q.refetch()} />;
@@ -144,8 +145,8 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
             <div className="flex flex-col gap-1 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-2">Sign-in</span><span className="font-semibold">{isOwnerRow ? "Email or Google" : "PIN on phone"}</span></div>
               {!isOwnerRow && <div className="flex justify-between gap-3"><span className="text-ink-2">PIN</span><span className={`font-semibold ${s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{s.hasPin ? "Set" : "Not set yet"}</span></div>}
               <div className="flex justify-between gap-3"><span className="text-ink-2">Last seen</span><span className="font-semibold">{ago(s.lastActiveAt)}</span></div></div>
-            {owner && !isOwnerRow && s.active && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? "Reset PIN" : "Send invite"}</Button>)}
-            {!owner && <span className="text-[13px] text-muted">View only. Manager can see staff but not change them.</span>}
+            {(owner || canReset) && !isOwnerRow && s.active && s.userId !== me.data?.user.id && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? "Reset PIN" : "Send invite"}</Button>)}
+            {!owner && <span className="text-[13px] text-muted">{canReset ? "You can reset a forgotten PIN. Other changes are for the owner." : "View only. Manager can see staff but not change them."}</span>}
           </section>
           {owner && !isOwnerRow && s.active && (
             <section aria-labelledby="dx-h" className={SEC}>
