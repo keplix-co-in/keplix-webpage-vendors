@@ -42,7 +42,6 @@ export const NAV: NavItem[] = [
   { href: "/app/reviews", label: "Reviews", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/complaints", label: "Complaints", any: ["appointments.manage"], group: "Grow" },
   { href: "/app/reports", label: "All reports", any: ["reports.view", "udhaar.view", "expenses.view"], group: "Reports" },
-  { href: "/app/reports/monthly", label: "Monthly report", any: ["reports.view"], group: "Reports" },
   { href: "/app/reports/profit", label: "Profit per job", any: ["money.view"], group: "Reports" },
   { href: "/app/staff", label: "Staff", any: ["staff.view"], group: "Team" },
   { href: "/app/team", label: "Team & attendance", any: ["attendance.view"], group: "Team" },

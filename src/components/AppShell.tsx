@@ -130,7 +130,6 @@ export const NAV_ICONS: Record<string, string> = {
   "/app/complaints": "M4 5h16v11H9l-5 4zM12 8v4M12 14h.01",
   "/app/reminders": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   "/app/reviews": "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z",
-  "/app/reports/monthly": "M6 2h9l5 5v15H6zM14 2v6h6",
   "/app/reports/profit": "M3 17l6-6 4 4 8-8M15 7h6v6",
   "/app/export": "M12 3v12M7 10l5 5 5-5M4 21h16",
   "/app/team": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 12-4.9M16 19l2 2 4-4",

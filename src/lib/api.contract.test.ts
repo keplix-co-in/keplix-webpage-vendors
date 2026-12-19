@@ -182,7 +182,6 @@ it("reports", async () => {
   reply(ageing); expect(await api.ageingReport()).toEqual(ageing);
   const jobs = { from: "a", to: "b", done: 3, prevDone: 2, open: 1, openByStatus: [], full: 2, quick: 1, avgFullDays: 1.5, avgQuickMins: 30, longestFullDays: 2, longestQuickMins: 30, weeks: [], bestWeek: null, mechanics: [] };
   reply(jobs); expect((await api.jobsReport()).done).toBe(3);
-  reply({ from: "a", to: "b", rows: [], totals: { done: 0 } }); expect((await api.staffReport({ from: "a" })).rows).toEqual([]);
   reply({ from: "a", to: "b", asOf: "b", partCount: 1, lowCount: 0, outCount: 0, groups: [], low: [], fast: [], slow: [] }); expect((await api.stockReport()).valuePaise).toBeUndefined();
 });
 it("attendance register and upsert", async () => {

@@ -9,16 +9,15 @@ vi.mock("@/hooks/useMe", () => ({
   useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)),
   useMe: () => ({ data: { permissions: perms.list, user: { name: "T" }, role: { name: "R", key: perms.role }, garage: { name: "G" } } }),
 }));
-const mocks = vi.hoisted(() => ({ jobsReport: vi.fn(), staffReport: vi.fn(), stockReport: vi.fn(), salesReport: vi.fn(), ageingReport: vi.fn() }));
+const mocks = vi.hoisted(() => ({ jobsReport: vi.fn(), stockReport: vi.fn(), salesReport: vi.fn(), ageingReport: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
 import Home from "@/app/app/reports/page";
 import Jobs from "@/app/app/reports/jobs/page";
-import Staff from "@/app/app/reports/staff/page";
 import Stock from "@/app/app/reports/stock/page";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
-const kind = { full: 2, quick: 1, avgFullDays: 1.5, avgQuickMins: 30, longestFullDays: 2, longestQuickMins: 30 };
+const kind = { full: 2, quick: 1, avgFullDays: 1.5, avgFullMins: 2160, avgQuickMins: 30, longestFullDays: 2, longestFullMins: 2880, longestQuickMins: 30 };
 
 describe("reports home", () => {
   beforeEach(() => { localStorage.clear(); });
@@ -27,7 +26,7 @@ describe("reports home", () => {
     wrap(<Home />);
     const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(names[0]).toBe("Profit per job");
-    expect(names).toEqual(expect.arrayContaining(["Jobs report", "Stock report", "Staff report", "Sales & GST"]));
+    expect(names).toEqual(expect.arrayContaining(["Jobs & mechanics", "Stock report", "Sales & GST"]));
     expect(names.join()).not.toMatch(/Parts sales|Expense|Day book/);
   });
   it("manager: profit per job is shown as not available", () => {
@@ -53,14 +52,6 @@ describe("work reports", () => {
     expect(screen.getByText(/Jobs report/)).toBeInTheDocument();
     expect(mocks.jobsReport).not.toHaveBeenCalled();
   });
-  it("staff report has no money and links to attendance", async () => {
-    perms.list = ["attendance.manage"];
-    mocks.staffReport.mockResolvedValue({ from: "a", to: "b", rows: [{ membershipId: "m1", name: "Imran", total: 3, daysPresent: 25, daysMarked: 26, ...kind }], totals: { done: 3, mechanics: 1, perMechanic: 3, ...kind, daysPresent: 25, daysMarked: 26, attendancePct: 96 } });
-    wrap(<Staff />);
-    expect((await screen.findAllByText("Imran")).length).toBeGreaterThan(0);
-    expect(screen.getByText("Open attendance").closest("a")).toHaveAttribute("href", "/app/team");
-    expect(document.body.textContent).not.toMatch(/₹/);
-  });
   it("stock report hides every value when the server sent none", async () => {
     perms.list = ["stock.edit"];
     mocks.stockReport.mockResolvedValue({ from: "a", to: "b", asOf: "b", partCount: 2, lowCount: 1, outCount: 0, groups: [{ group: "Brakes" }], low: [{ id: "p1", name: "Brake pad", onHand: 2, min: 6, group: "Brakes", supplier: "Bharat" }], fast: [], slow: [] });
@@ -68,5 +59,26 @@ describe("work reports", () => {
     expect(await screen.findByText("Brake pad")).toBeInTheDocument();
     expect(screen.queryByText("Stock value")).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/₹/);
+  });
+});
+
+describe("reports audit fixes (2026-12-19)", () => {
+  it("home: only the six reports, no favourites and no Coming soon", () => {
+    perms.list = ["reports.view", "money.view", "jobs.view_all", "stock.edit", "udhaar.view"];
+    wrap(<Home />);
+    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(names).toEqual(["Profit per job", "Jobs & mechanics", "Sales & GST", "Udhaar report", "Export for CA / Tally", "Stock report", "Customers report"]);
+    expect(document.body.textContent).not.toMatch(/Coming soon|favourite|Staff report|Mechanic report|Business summary/i);
+  });
+  it("jobs & mechanics: shows days present, hours for a short full job, and a Not assigned row", async () => {
+    perms.list = ["jobs.view_all"];
+    const row = { full: 1, quick: 0, avgFullDays: 0, avgFullMins: 45, avgQuickMins: 0, longestFullDays: 0, longestFullMins: 45, longestQuickMins: 0 };
+    mocks.jobsReport.mockResolvedValue({ from: "a", to: "b", done: 2, prevDone: 1, open: 0, openByStatus: [], ...row, full: 2, weeks: [{ label: "01-07", jobs: 2 }], bestWeek: { label: "01-07", jobs: 2 },
+      mechanics: [{ membershipId: "m1", name: "Imran", total: 1, daysPresent: 9, daysMarked: 10, ...row }, { membershipId: "none", name: "Not assigned", total: 1, daysPresent: 0, daysMarked: 0, ...row }] });
+    wrap(<Jobs />);
+    expect(await screen.findByText("Not assigned")).toBeInTheDocument();
+    expect(screen.getByText("9 of 10")).toBeInTheDocument();
+    expect(screen.queryByText("0 min")).not.toBeInTheDocument();
+    expect(screen.getAllByText("45 min").length).toBeGreaterThan(0);
   });
 });

@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { RSection, RTile, RTiles, ReportHead, ShareBar, change, downloadCsv, pct } from "@/components/reports";
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
+import { team2, monthName } from "@/lib/team2";
 
 const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
 const day = (d: string) => new Date(`${d}T00:00:00Z`).getTime();
@@ -21,6 +22,10 @@ export default function SalesReport() {
   const can = useCan(); const me = useMe();
   const { from, to, picker } = useRange();
   const q = useQuery({ queryKey: ["report", "sales", from, to], queryFn: () => api.salesReport({ from, to }) as Promise<Awaited<ReturnType<typeof api.salesReport>> & SalesExtra>, enabled: can("reports.view") });
+  // udhaar movement and expenses are money-wide: owner, or a role with both money.view and reports.view
+  const moneyOk = me.data?.role.key === "owner" || (can("money.view") && can("reports.view"));
+  const mo = to.slice(0, 7);
+  const mq = useQuery({ queryKey: ["monthly", mo], queryFn: () => team2.monthly(mo), enabled: moneyOk });
   if (!can("reports.view")) return <NoAccess need="Sales & GST" person={me.data?.user.name} role={me.data?.role.name} />;
   const r = q.data; const p = r?.prev;
   const len = Math.round((day(to) - day(from)) / 86_400_000) + 1;
@@ -28,11 +33,12 @@ export default function SalesReport() {
   const thisName = isFullMonth(from, to) ? monthOf(from) : "These dates";
   const maxDay = r ? Math.max(1, ...r.perDay.map((d) => d.billedPaise)) : 1;
   const peak = r?.perDay.reduce((a, d) => (d.billedPaise > (a?.billedPaise ?? -1) ? d : a), undefined as undefined | (typeof r.perDay)[number]);
-  const modes = r ? r.byMode.map((m) => ({ label: MODE[m.method] ?? m.method, paise: m.amountPaise })) : [];
+  // How the bills shown here were settled, so the slices add up to Billed (money received in the period is the Collected tile)
+  const modes = r ? r.paidByMode.map((m) => ({ label: MODE[m.method] ?? m.method, paise: m.amountPaise })) : [];
   const COL = ["#c2410c", "#17140f", "#1d3f99", "#b3ab9e"];
-  const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.unpaidPaise > 0 ? [{ label: "Udhaar, not paid yet", paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
+  const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.paidUnrecordedPaise > 0 ? [{ label: "Paid, way of paying not recorded", paise: r.paidUnrecordedPaise, color: "#7c7466" }] : []), ...(r.unpaidPaise > 0 ? [{ label: "Udhaar, not paid yet", paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
   const topMax = r?.topServices[0]?.amountPaise ?? 1;
-  const labourPartsTotal = r ? r.labourPaise + r.partsPaise : 0;
+  const labourPartsTotal = r ? r.labourPaise + r.partsPaise + r.otherPaise : 0;
   const csv = r ? () => downloadCsv(`sales-${from}-${to}`, [["Date", "Bills", "Billed", "Collected"], ...r.perDay.map((d) => [d.date, d.bills, d.billedPaise / 100, d.collectedPaise / 100])]) : undefined;
   return (
     <div className="flex flex-col gap-6">
@@ -64,16 +70,16 @@ export default function SalesReport() {
               {peak && <span className="text-[13px] text-muted">Best day was {fmtDate(peak.date)} at {formatPaise(peak.billedPaise)}. Sundays are quieter. Totals include GST.</span>}
             </RSection>
             <RSection id="m-h" title="How it was paid">
-              {paid.length === 0 ? <p className="text-sm text-ink-2">No payments in these dates.</p> : <ShareBar parts={paid} />}
+              {paid.length === 0 ? <p className="text-sm text-ink-2">No bills in these dates.</p> : <ShareBar parts={paid} />}
               <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Billed</span><span className="tabular-nums">{formatPaise(r.billedPaise)}</span></div>
               <span className="text-[13px] text-muted">UPI went straight to {me.data?.garage.upiId ?? "your UPI ID"}. KEPLIX took ₹0. See who owes you in <Link href="/app/reports/udhaar" className="underline">Udhaar ageing</Link>.</span>
             </RSection>
           </div>
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="c-h" title="Labour and parts">
-              <ShareBar parts={[{ label: "Labour", paise: r.labourPaise, color: "#c2410c" }, { label: "Parts", paise: r.partsPaise, color: "#17140f" }, { label: "GST", paise: r.taxPaise, color: "#b3ab9e" }]} />
+              <ShareBar parts={[{ label: "Labour", paise: r.labourPaise, color: "#c2410c" }, { label: "Parts", paise: r.partsPaise, color: "#17140f" }, ...(r.otherPaise > 0 ? [{ label: "Other, no breakdown", paise: r.otherPaise, color: "#7c7466" }] : []), { label: "GST", paise: r.taxPaise, color: "#b3ab9e" }]} />
               <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Billed with GST</span><span className="tabular-nums">{formatPaise(labourPartsTotal + r.taxPaise)}</span></div>
-              <span className="text-[13px] text-muted">Labour is what your mechanics earn you. GST is the grey slice, and the part of the bill that goes to the government, not to you.</span>
+              <span className="text-[13px] text-muted">Labour is what your mechanics earn you.{r.otherPaise > 0 ? " Other is money on older bills that have no line items." : ""} GST is the grey slice, and the part of the bill that goes to the government, not to you.</span>
             </RSection>
             <RSection id="s-h" title="Top services">
               {r.topServices.length === 0 ? <p className="text-sm text-ink-2">No labour billed in these dates.</p> : (
@@ -85,6 +91,20 @@ export default function SalesReport() {
               )}
             </RSection>
           </div>
+          {moneyOk && mq.data && (
+            <div className="flex flex-wrap items-start gap-5">
+              <RSection id="ud-h" title={`Udhaar in ${monthName(mo)}`}>
+                {[["Owed on 1 " + monthName(mo), mq.data.udhaar.openingPaise, ""], ["New udhaar given", mq.data.udhaar.newPaise, "+ "], ["Recovered", mq.data.udhaar.recoveredPaise, "− "]].map(([k, v, pre]) => <div key={k as string} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{pre}{formatPaise(v as number)}</span></div>)}
+                {(mq.data.udhaar.waitingForCheckPaise ?? 0) > 0 && <div className="flex justify-between text-[15px] text-[#7a4b05]"><span>Waiting for check (UPI not confirmed yet)</span><span className="tabular-nums">{formatPaise(mq.data.udhaar.waitingForCheckPaise ?? 0)}</span></div>}
+                <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>Owed at month end</span><span className="tabular-nums">{formatPaise(mq.data.udhaar.closingPaise)}</span></div>
+                <span className="text-[13px] text-muted">This is the whole month of {monthName(mo)}, whatever dates you picked. <Link href="/app/reports/udhaar" className="font-semibold underline">See the ageing report</Link>.</span>
+              </RSection>
+              <RSection id="ex-h" title={`Expenses in ${monthName(mo)} · ${formatPaise(mq.data.expensesTotalPaise)}`}>
+                <DataTable<(typeof mq.data.expenses)[number]> label="Expenses" min={360} rows={mq.data.expenses} rowKey={(e) => e.categoryId} empty="No expenses this month."
+                  cols={[{ header: "Kind", w: "minmax(0,2fr)", cell: (e) => e.name }, { header: "Amount", right: true, w: "110px", cell: (e) => formatPaise(e.amountPaise) }]} />
+              </RSection>
+            </div>
+          )}
           <RSection id="x-h" title={`Compared with ${prevName}`}>
             <DataTable label="Comparison" min={520} rows={[
               { k: "Billed (with GST)", a: formatPaise(p.billedPaise), b: formatPaise(r.billedPaise), d: change(r.billedPaise, p.billedPaise), up: r.billedPaise >= p.billedPaise },

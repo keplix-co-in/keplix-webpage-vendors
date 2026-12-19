@@ -266,17 +266,12 @@ export interface AgeingReport {
   customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; oldestIssuedAt: string; ageDays: number; bucket: string; billCount: number; plate?: string | null }[];
   totalPaise: number; pendingPaise?: number; averageAgeDays?: number;
 }
-export interface JobKindSplit { full: number; quick: number; avgFullDays: number; avgQuickMins: number; longestFullDays: number; longestQuickMins: number }
+export interface JobKindSplit { full: number; quick: number; avgFullDays: number; avgFullMins: number; avgQuickMins: number; longestFullDays: number; longestFullMins: number; longestQuickMins: number }
 export interface JobsReport extends JobKindSplit {
   from: string; to: string; done: number; prevDone: number; open: number; openByStatus: { status: string; jobs: number }[];
   weeks: { label: string; jobs: number }[]; bestWeek: { label: string; jobs: number } | null;
-  mechanics: (JobKindSplit & { membershipId: string; name: string; total: number })[];
-}
-/** No money anywhere: hours billed, revenue and pay stay in the owner-only Mechanic report. */
-export interface StaffReport {
-  from: string; to: string;
-  rows: (JobKindSplit & { membershipId: string; name: string; total: number; daysPresent: number; daysMarked: number })[];
-  totals: JobKindSplit & { done: number; mechanics: number; perMechanic: number; daysPresent: number; daysMarked: number; attendancePct: number | null };
+  /** Everyone who closed a job or is an active mechanic, plus "Not assigned". No money. */
+  mechanics: (JobKindSplit & { membershipId: string; name: string; total: number; daysPresent: number; daysMarked: number })[];
 }
 /** valuePaise fields are absent without stock.costs. */
 export interface StockPart { id: string; name: string; onHand: number; min: number; group: string; supplier: string | null; valuePaise?: number; lastSold?: string | null }
@@ -462,7 +457,6 @@ export const api = {
   salesReport: (p: { from?: string; to?: string } = {}) => request<SalesReport>(`/reports/sales${qs(p)}`),
   ageingReport: () => request<AgeingReport>("/reports/udhaar-ageing"),
   jobsReport: (p: { from?: string; to?: string } = {}) => request<JobsReport>(`/reports/jobs${qs(p)}`),
-  staffReport: (p: { from?: string; to?: string } = {}) => request<StaffReport>(`/reports/staff${qs(p)}`),
   stockReport: (p: { from?: string; to?: string } = {}) => request<StockReport>(`/reports/stock${qs(p)}`),
   attendance: (month?: string) => request<AttendanceRegister>(`/attendance${qs({ month })}`),
   setAttendance: (b: { membershipId: string; date: string; status: AttStatus }) => request<{ attendance: { membershipId: string; date: string; status: AttStatus } }>("/attendance", { method: "PUT", body: body(b) }).then((r) => r.attendance),

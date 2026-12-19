@@ -46,7 +46,7 @@ export interface AttendanceRegisterX {
 }
 
 export interface SalesPrev { from: string; to: string; billedPaise: number; collectedPaise: number; jobs: number; avgBillPaise: number }
-export interface SalesExtra { taxPaise: number; unpaidPaise: number; topServices: { name: string; jobs: number; amountPaise: number }[]; prev: SalesPrev }
+export interface SalesExtra { taxPaise: number; unpaidPaise: number; paidByMode: { method: string; amountPaise: number }[]; paidUnrecordedPaise: number; otherPaise: number; topServices: { name: string; jobs: number; amountPaise: number }[]; prev: SalesPrev }
 export interface PartsExtra { brands: { brand: string; revenuePaise: number }[]; billCount: number; labourPaise: number; parts: { brand?: string | null }[] }
 export interface ExpenseMonth { month: string; categories: { categoryId: string; name: string; amountPaise: number }[]; totalPaise: number; salesBeforeGstPaise: number }
 

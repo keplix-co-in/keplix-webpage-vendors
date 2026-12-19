@@ -17,7 +17,7 @@ export interface Monthly {
   topServices: { name: string; jobs: number; amountPaise: number }[]; expenses: { categoryId: string; name: string; amountPaise: number }[]; expensesTotalPaise: number;
   compare: { prevMonth: string; rows: { key: string; label: string; prev: number; cur: number; changePct: number | null }[] };
 }
-export interface ProfitRow { jobId: string; number: number; plate: string; car: string; type: string; billedPaise: number; partsCostPaise: number; mechanicTimePaise: number; hours: number; discountPaise: number; profitPaise: number; marginPct: number; low: boolean }
+export interface ProfitRow { jobId: string; number: number; plate: string; car: string; type: string; billedPaise: number; partsCostPaise: number; mechanicTimePaise: number; hours: number; profitPaise: number; marginPct: number; costMissing: boolean; low: boolean }
 export interface CustRow { customer: { id: string; name: string; phone?: string | null }; visits?: number; spentPaise: number; last: string; plate: string; car?: string; monthsAway?: number }
 export interface SettingsRes<T> { section: string; values: T; canEdit: boolean }
 export interface PlanInfo { plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; usage: { logins: number; loginsIncluded: number; jobsThisMonth: number; jobsIncluded: number | null; messagesUsed: number; messagesIncluded: number }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
@@ -43,7 +43,7 @@ export const team2 = {
   mechanics: (month?: string) => request<{ month: string; rows: MechRow[]; totals: { jobs: number; quick: number; quickPct: number; avgEfficiencyPct: number | null; revenuePaise: number } }>(`/reports/mechanics${qs({ month })}`),
   team: (from?: string, to?: string) => request<{ from: string; to: string; days: string[]; rows: TeamRow[]; advances: Advance[] | null }>(`/team/overview${qs({ from, to })}`),
   monthly: (month?: string) => request<Monthly>(`/reports/monthly${qs({ month })}`),
-  profit: () => request<{ rows: ProfitRow[]; totals: { billedPaise: number; profitPaise: number; marginPct: number; lowCount: number }; insights: { title: string; detail: string }[]; lowMarginPct: number }>("/reports/profit-per-job"),
+  profit: () => request<{ rows: ProfitRow[]; totals: { billedPaise: number; profitPaise: number; marginPct: number; lowCount: number; missingCount: number; knownCount: number }; insights: { title: string; detail: string }[]; lowMarginPct: number }>("/reports/profit-per-job"),
   customers: (month?: string) => request<{ month: string; newReturning: { month: string; newCustomers: number; returning: number }[]; visits: Record<string, number>; tiles: { customers: number; newThisMonth: number; newChange: number; returningThisMonth: number; lapsed: number }; top: CustRow[]; lapsed: CustRow[]; lapsedTotal: number; canSend: boolean }>(`/reports/customers${qs({ month })}`),
   section: <T,>(s: string) => request<SettingsRes<T>>(`/settings/${s}`),
   saveSection: <T,>(s: string, v: Partial<T>) => request<SettingsRes<T>>(`/settings/${s}`, { method: "PUT", body: body(v) }),

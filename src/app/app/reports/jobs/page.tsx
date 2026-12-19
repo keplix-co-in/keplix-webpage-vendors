@@ -23,10 +23,10 @@ export default function JobsReport() {
   for (const o of r?.openByStatus ?? []) open.set(STATUS[o.status] ?? "Bill", (open.get(STATUS[o.status] ?? "Bill") ?? 0) + o.jobs);
   const statusRows = r ? [["Closed", r.done], ...open.entries()] as [string, number][] : [];
   const total = statusRows.reduce((s, [, n]) => s + n, 0);
-  const csv = r ? () => downloadCsv(`jobs-${from}-${to}`, [["Mechanic", "Full", "Quick", "Total"], ...r.mechanics.map((m) => [m.name, m.full, m.quick, m.total])]) : undefined;
+  const csv = r ? () => downloadCsv(`jobs-${from}-${to}`, [["Mechanic", "Full", "Quick", "Total", "Days present", "Days marked"], ...r.mechanics.map((m) => [m.name, m.full, m.quick, m.total, m.daysPresent, m.daysMarked])]) : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title="Jobs report" subtitle={`How many jobs came in, where they stand, which mechanic did them and how long they took. ${fmtDate(from)} to ${fmtDate(to)}.`} csv={csv} />
+      <ReportHead title="Jobs & mechanics" subtitle={`How many jobs came in, where they stand, which mechanic did them, how long they took and who was at work. ${fmtDate(from)} to ${fmtDate(to)}.`} csv={csv} />
       {picker}
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what="the jobs report" error={q.error} onRetry={() => q.refetch()} />}
@@ -37,7 +37,7 @@ export default function JobsReport() {
             <RTile k="Still open" v={r.open} note="Not closed yet" />
             <RTile k="Full jobs" v={r.full} note={`${pct(r.full, r.done)} of jobs done`} />
             <RTile k="Quick jobs" v={r.quick} note={`${pct(r.quick, r.done)} of jobs done`} />
-            <RTile k="Average time" v={r.full ? dur(r.avgFullDays, 0) : "—"} note={r.quick ? `Full job. Quick job: ${dur(0, r.avgQuickMins)}` : "Full job"} />
+            <RTile k="Average time" v={r.full ? dur(r.avgFullDays, r.avgFullMins) : "—"} note={r.quick ? `Full job. Quick job: ${dur(0, r.avgQuickMins)}` : "Full job"} />
           </RTiles>
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="w-h" title="Jobs done each week">
@@ -52,14 +52,14 @@ export default function JobsReport() {
             </RSection>
           </div>
           <RSection id="k-h" title="Quick job and full job">
-            <DataTable label="Quick and full" min={520} rows={[{ k: "Full job (4 steps)", n: r.full, avg: dur(r.avgFullDays, 0), top: dur(r.longestFullDays, 0) }, { k: "Quick job (1 screen)", n: r.quick, avg: dur(0, r.avgQuickMins), top: dur(0, r.longestQuickMins) }]} rowKey={(x) => x.k}
+            <DataTable label="Quick and full" min={520} rows={[{ k: "Full job (4 steps)", n: r.full, avg: dur(r.avgFullDays, r.avgFullMins), top: dur(r.longestFullDays, r.longestFullMins) }, { k: "Quick job (1 screen)", n: r.quick, avg: dur(0, r.avgQuickMins), top: dur(0, r.longestQuickMins) }]} rowKey={(x) => x.k}
               cols={[{ header: "Kind", cell: (x) => x.k }, { header: "Jobs", right: true, w: "80px", cell: (x) => x.n }, { header: "Average time", right: true, w: "130px", cell: (x) => (x.n ? x.avg : "—") }, { header: "Longest", right: true, w: "120px", cell: (x) => (x.n ? x.top : "—") }]} />
             <span className="text-[13px] text-muted">A quick job is one screen for small work such as a puncture or a bulb. Time runs from opening the job to its bill.</span>
           </RSection>
           <RSection id="m-h" title="By mechanic">
-            <DataTable label="By mechanic" min={560} rows={r.mechanics} rowKey={(m) => m.membershipId} empty="No jobs closed in these dates."
-              cols={[{ header: "Mechanic", w: "minmax(0,1.4fr)", cell: (m) => m.name }, { header: "Full", right: true, w: "70px", cell: (m) => m.full }, { header: "Quick", right: true, w: "70px", cell: (m) => m.quick }, { header: "Total", right: true, w: "70px", cell: (m) => <b>{m.total}</b> }, { header: "Avg full job", right: true, w: "120px", cell: (m) => (m.full ? dur(m.avgFullDays, 0) : "—") }]} />
-            <span className="text-[13px] text-muted">The mechanic is the one picked on New job. More in the <Link href="/app/reports/staff" className="underline">Staff report</Link>. Jobs are counted on the day they close.</span>
+            <DataTable label="By mechanic" min={680} rows={r.mechanics} rowKey={(m) => m.membershipId} empty="No jobs closed in these dates."
+              cols={[{ header: "Mechanic", w: "minmax(0,1.4fr)", cell: (m) => m.name }, { header: "Full", right: true, w: "70px", cell: (m) => m.full }, { header: "Quick", right: true, w: "70px", cell: (m) => m.quick }, { header: "Total", right: true, w: "70px", cell: (m) => <b>{m.total}</b> }, { header: "Avg full job", right: true, w: "120px", cell: (m) => (m.full ? dur(m.avgFullDays, m.avgFullMins) : "—") }, { header: "Days present", right: true, w: "120px", cell: (m) => (m.daysMarked ? `${m.daysPresent} of ${m.daysMarked}` : "—") }]} />
+            <span className="text-[13px] text-muted">The mechanic is the one picked on New job. Days present come from the <Link href="/app/attendance" className="underline">Attendance</Link> register. Jobs are counted on the day they close.</span>
           </RSection>
         </>
       )}

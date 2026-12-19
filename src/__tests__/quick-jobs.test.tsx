@@ -10,7 +10,6 @@ const t = vi.hoisted(() => ({ team: vi.fn(), mechanics: vi.fn() }));
 vi.mock("@/lib/team2", async (orig) => { const o = await orig<typeof import("@/lib/team2")>(); return { ...o, team2: { ...o.team2, team: t.team, mechanics: t.mechanics } }; });
 
 import Team from "@/app/app/team/page";
-import MechanicReport from "@/app/app/reports/mechanics/page";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
@@ -20,13 +19,6 @@ describe("Quick jobs", () => {
     wrap(<Team />);
     expect((await screen.findAllByText("Quick jobs")).length).toBe(2);
     expect(screen.getByText("2 quick")).toBeInTheDocument();
-    expect(screen.queryByText(/Comebacks/)).not.toBeInTheDocument();
-  });
-  it("Mechanic report shows quick jobs per mechanic and the share", async () => {
-    t.mechanics.mockResolvedValue({ month: "2026-12", rows: [{ membershipId: "m1", name: "Imran", jobs: 4, presentHours: 90, billedHours: 40, efficiencyPct: 44, quick: 1, revenuePaise: 100000, avgRating: null }], totals: { jobs: 4, quick: 1, quickPct: 25, avgEfficiencyPct: 44, revenuePaise: 100000 } });
-    wrap(<MechanicReport />);
-    expect(await screen.findByText("1 quick")).toBeInTheDocument();
-    expect(screen.getByText(/Of 4 jobs, 25%/)).toBeInTheDocument();
     expect(screen.queryByText(/Comebacks/)).not.toBeInTheDocument();
   });
 });
