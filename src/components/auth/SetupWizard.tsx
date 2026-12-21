@@ -54,8 +54,6 @@ export function SetupWizard() {
         } catch (e) { setErr(msgOf(e)); return; }
       } else {
         let d: Draft = {}; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Draft; } catch { /* ignore */ }
-        const meta = data.session.user.user_metadata as { name?: string; full_name?: string } | undefined;
-        setOwnerName(meta?.full_name ?? meta?.name ?? "");
         setG({ name: d.garageName ?? "", phone: d.phone ?? "" });
       }
       setReady(true);

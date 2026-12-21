@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { body as json, request } from "@/lib/api";
 import { teamApi, type Branch, type GarageProfile } from "@/lib/team";
 import { team2 } from "@/lib/team2";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -54,6 +55,7 @@ export default function GarageSettings() {
   const [discEdit, setDiscEdit] = useState<string | null>(null);
   const [modeEdits, setModeEdits] = useState<Modes | null>(null);
   const [branchEdits, setBranchEdits] = useState<Branch[] | null>(null);
+  const [ownerEdit, setOwnerEdit] = useState<string | null>(null);
   const [upiOpened, setUpiOpened] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const g = q.data;
@@ -64,6 +66,7 @@ export default function GarageSettings() {
   const after = () => { for (const k of [["garage-profile"], ["garage"], ["me"], ["settings", "payment"], ["settings", "branches"], ["settings", "invoice"], ["settings", "integrations"], ["settings", "security"]]) void qc.invalidateQueries({ queryKey: k }); };
   const save = useMutation({
     mutationFn: async () => {
+      if (ownerEdit !== null) await request("/me", { method: "PATCH", body: json({ name: ownerEdit.trim() }) });
       const body: Record<string, unknown> = {};
       for (const k of GARAGE_KEYS) if (k in edits) body[k] = typeof edits[k] === "string" && (edits[k] as string).trim() === "" && !KEEP_BLANK.includes(k) ? null : edits[k];
       if (edits.nextBill !== undefined && Number(edits.nextBill) !== g!.nextBillNumber) body.nextBillNumber = Number(edits.nextBill);
@@ -74,13 +77,13 @@ export default function GarageSettings() {
       if (discEdit !== null) await team2.saveSection("security", { discountLimitPct: Number(discEdit) });
       if (branchEdits) await team2.saveSection("branches", { list: branchEdits });
     },
-    onSuccess: () => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); after(); },
+    onSuccess: () => { setOwnerEdit(null); setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); after(); },
   });
   const verify = useMutation({ mutationFn: () => teamApi.patchGarage({ upiVerified: true }), onSuccess: () => { setUpiOpened(false); after(); } });
   if (!can("garage.view")) return <NoAccess need={tr("See the garage profile")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
   if (!g) return <ErrorState what={tr("the garage profile")} error={q.error} onRetry={() => q.refetch()} />;
-  const dirty = Object.keys(edits).length > 0 || !!modeEdits || !!branchEdits || Object.keys(invEdits).length > 0 || reviewEdit !== null || discEdit !== null;
+  const dirty = Object.keys(edits).length > 0 || !!modeEdits || !!branchEdits || Object.keys(invEdits).length > 0 || reviewEdit !== null || discEdit !== null || ownerEdit !== null;
   const reviewLink = reviewEdit ?? rev.data?.values.reviewLink ?? "";
   const reviewBad = reviewLink.trim() !== "" && !/^https:\/\/\S+$/.test(reviewLink.trim());
   const discount = discEdit ?? String(sec.data?.values.discountLimitPct ?? 10);
@@ -101,6 +104,7 @@ export default function GarageSettings() {
     if (reviewBad) return setErr(tr("The review link must start with https://"));
     if (discBad) return setErr(tr("The discount limit is a whole number from 0 to 100."));
     if (Object.keys(modes).length && !MODES.some(([k]) => modes[k] !== false)) return setErr(tr("Keep at least one way of paying switched on."));
+    if (ownerEdit !== null && ownerEdit.trim().length < 2) return setErr(tr("Enter the owner's name."));
     setErr(null); save.mutate();
   };
   const upiUri = f.upiId ? `upi://pay?pa=${encodeURIComponent(f.upiId)}&pn=${encodeURIComponent(f.upiName || f.name || "Garage")}&am=1&cu=INR&tn=${encodeURIComponent("KEPLIX check")}` : "#";
@@ -117,7 +121,7 @@ export default function GarageSettings() {
     <div className="flex flex-col gap-6">
       <PageHeader title={tr("Garage profile")} subtitle={tr("Who you are, how you charge tax, and where your money goes.")}>
         {!edit && !money && <ViewOnly />}
-        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); }}>{tr("Cancel")}</Button>
+        {(edit || money) && <><Button variant="ghost" disabled={!dirty} onClick={() => { setOwnerEdit(null); setEdits({}); setModeEdits(null); setBranchEdits(null); setInvEdits({}); setReviewEdit(null); setDiscEdit(null); setErr(null); }}>{tr("Cancel")}</Button>
           <Button disabled={!dirty || save.isPending} onClick={submit}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>{save.isPending ? tr("Saving…") : tr("Save changes")}</Button></>}
       </PageHeader>
       <ErrorNote error={save.error ?? verify.error} />
@@ -136,6 +140,7 @@ export default function GarageSettings() {
                 {edit && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? tr("Change") : tr("Upload")}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr(tr("Logo must be 2 MB or smaller.")); return; } set("logoDataUrl", await shrink(file, 240)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>{tr("Remove")}</button>}</div>}
               </div>
             </div>
+            {me.data?.role.key === "owner" && <Field label={tr("Owner name")} hint={tr("Your own name, shown on jobs and in the audit log.")}><Input value={ownerEdit ?? me.data.user.name} onChange={(e) => setOwnerEdit(e.target.value)} maxLength={100} /></Field>}
             <Field label={tr("Garage name")}><Input value={f.name ?? ""} disabled={!edit} onChange={(e) => set("name", e.target.value)} /></Field>
             <div className="grid gap-3.5 md:grid-cols-2">
               <Field label={tr("Garage phone")} hint={tr("Shown on bills. Customers can call this number.")}><Input inputMode="tel" value={f.phone ?? ""} disabled={!edit} onChange={(e) => set("phone", e.target.value)} /></Field>

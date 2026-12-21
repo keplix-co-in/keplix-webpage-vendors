@@ -64,8 +64,10 @@ describe("new garage", () => {
     render(<SetupWizard />);
     expect(await screen.findByText("0 of 4 steps done")).toBeInTheDocument();
     click("Proceed with Garage and owner");
-    expect(screen.getByLabelText("Owner name")).toHaveProperty("value", "Ravi Kumar");
+    expect(screen.getByLabelText("Owner name")).toHaveProperty("value", "");
     click("Save and continue");
+    expect(screen.getByRole("alert").textContent).toBe("Enter the owner's name.");
+    type("Owner name", "Ravi"); click("Save and continue");
     expect(screen.getByRole("alert").textContent).toBe("Enter a 10-digit mobile number.");
     type("Owner name", "Ravi Sharma"); type("Owner date of birth", "1990-05-14"); type("Owner mobile number", "98765 43210"); type("Garage name", "Sharma Auto"); type("City", "Gurugram");
     click("Save and continue");

@@ -67,4 +67,5 @@ export const HI_FIXES: Record<string, string> = {
   "Consumables": "खपत का सामान",
   "Fluids": "तरल पदार्थ",
   "Lubricants": "लुब्रिकेंट",
+  "Your own name, shown on jobs and in the audit log.": "आपका अपना नाम, जो जॉब और ऑडिट लॉग में दिखता है।",
 };
