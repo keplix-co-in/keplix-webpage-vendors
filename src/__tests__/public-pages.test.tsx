@@ -6,11 +6,14 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNod
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 import { StaffLoginForm } from "@/components/auth/StaffLoginForm";
 
-it("staff login tells staff to ask the owner for a forgotten PIN and fills dots from the keypad", () => {
+it("staff login has a Log in button, checks the PIN length and accepts typing", () => {
   render(<StaffLoginForm />);
   expect(screen.getByText("Forgot PIN? Ask the owner or a manager.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "1" }));
-  expect(screen.getByRole("img", { name: /1 of 6/ })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9876543210" } });
+  fireEvent.change(screen.getByLabelText("6-digit PIN"), { target: { value: "12a3" } });
+  expect(screen.getByLabelText("6-digit PIN")).toHaveProperty("value", "123");
+  fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+  expect(screen.getByRole("alert").textContent).toBe("Enter your 6-digit PIN.");
 });
 
 import { Landing } from "@/components/Landing";
