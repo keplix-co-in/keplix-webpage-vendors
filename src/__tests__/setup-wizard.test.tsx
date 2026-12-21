@@ -80,7 +80,7 @@ describe("new garage", () => {
     expect(await screen.findByText("1 of 4 steps done")).toBeInTheDocument();
     expect(m.createGarage).toHaveBeenCalledWith(expect.objectContaining({ ownerName: "Ravi Sharma", phone: "9876543210", garageName: "Sharma Auto" }));
     expect(m.request).toHaveBeenCalledWith("/me", { method: "PATCH", body: JSON.stringify({ name: "Ravi Sharma" }) });
-    expect(m.saveSection).toHaveBeenCalledWith("onboarding", { done: false, step: 1 });
+    expect(m.saveSection).toHaveBeenCalledWith("onboarding", { done: false, step: 1, ownerDob: "1990-05-14" });
     expect(screen.getByRole("button", { name: "Edit Garage and owner" })).toBeInTheDocument();
   });
 
