@@ -37,7 +37,7 @@ function UdhaarDesk() {
   const d = q.data;
   const rows = d?.customers ?? [];
   const canManage = can("udhaar.manage");
-  const msg = (c: UdhaarCustomer) => `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? tr("the garage")}: ${formatPaise(c.balancePaise)} is pending. Thank you.`;
+  const msg = (c: UdhaarCustomer) => `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(c.balancePaise)} is pending. Thank you.`;
   const ico = (p: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   return (
     <Page>

@@ -105,7 +105,7 @@ function Inner() {
           )}
           <div className={FIELD_GRID}>
             <LField id="c-name" label={f.type === "company" ? tr("Owner or main contact name") : tr("Name")}><input id="c-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={tr("Full name")} className={FIELD_INPUT} /></LField>
-            <LField id="c-lang" label={tr("Language for messages")} hint={tr("Hindi or English. Messages go in this language.")}><select id="c-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} className={FIELD_INPUT}><option>{tr("Hindi")}</option><option>{tr("English")}</option></select></LField>
+            <LField id="c-lang" label={tr("Language for messages")} hint={tr("Hindi or English. Messages go in this language.")}><select id="c-lang" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })} className={FIELD_INPUT}><option value="Hindi">{tr("Hindi")}</option><option value="English">{tr("English")}</option></select></LField>
           </div>
         </FormSection>
         <FormSection title={tr("Address")} hint={tr("Optional for walk-ins.")}>

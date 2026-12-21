@@ -1,5 +1,5 @@
 "use client";
-import { useT, tk } from "@/lib/i18n";
+import { useT, tk, usePrintInEnglish } from "@/lib/i18n";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +16,7 @@ const MODES = [["upi", tk("Refund by UPI to the customer")], ["cash", tk("Give c
 const G = "grid-cols-[minmax(0,2fr)_minmax(0,.8fr)_minmax(0,.9fr)_minmax(0,1fr)]";
 
 function CreditNote() {
-  const tr = useT();
+  const tr = useT(); usePrintInEnglish();
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const start = useSearchParams().get("bill") ?? "";
   const allowed = can("bills.create"); const owner = can("bills.cancel");

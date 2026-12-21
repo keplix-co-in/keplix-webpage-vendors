@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, usePrintInEnglish } from "@/lib/i18n";
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -28,7 +28,7 @@ function UpiQr({ uri }: { uri: string }) {
 }
 
 export default function BillPage({ params }: { params: Promise<{ id: string }> }) {
-  const tr = useT();
+  const tr = useT(); usePrintInEnglish();
   const { id } = use(params);
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can("bills.view");

@@ -81,7 +81,7 @@ function NewJob() {
   const custPhone = preset ? known.data?.phone : lk.customer?.phone ?? phone;
   const carLabel = preset ? carName(presetVehicle) : lk.vehicle ? carName(lk.vehicle) : makeModel || "car";
   const plateShown = formatPlate(preset ? presetVehicle?.plate : lk.vehicle?.plate ?? plateTyped);
-  const waText = `Namaste ${firstOf(custName)} ji, your ${carLabel}${plateShown !== "—" ? ` (${plateShown})` : ""} is received at ${me?.garage.name ?? tr("our garage")}. We will send the estimate shortly.`;
+  const waText = `Namaste ${firstOf(custName)} ji, your ${carLabel}${plateShown !== "—" ? ` (${plateShown})` : ""} is received at ${me?.garage.name ?? "our garage"}. We will send the estimate shortly.`;
   const carOk = !!vehicleId || (needsCar && plateTyped.length >= 6 && (preset || makeModel.trim() !== ""));
   const custOk = preset || !!customerId || (lk.isNew && name.trim() !== "" && phone.replace(/\D/g, "").length >= 10 && (type === "person" || company.trim() !== ""));
   const mechs = (staffQ.data ?? []).filter((s) => s.active && jobsQ.data);

@@ -9,6 +9,7 @@ import { normalizePlate, formatPlate } from "@/lib/plate";
 import { ErrorNote } from "@/components/ui";
 import { FIELD_INPUT, FIELD_TEXTAREA, carName } from "@/components/work";
 import { steps } from "@/lib/steps";
+import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { FoundActions, type LookupContext, type LookupExtras } from "@/components/jobflow/FoundActions";
 import { PhDenied, PhTitle } from "./index";
 
@@ -51,6 +52,7 @@ export function PhNewJob() {
   return (
     <div className="flex flex-col gap-4">
       <PhTitle title={tr("New job card")} sub={tr("Type the plate. We find the customer.")} />
+      {can("bills.create") && <JobTypeTabs quick={false} />}
       <form onSubmit={submit} className="flex flex-col gap-[18px]">
         <div className="flex flex-col gap-1.5"><label htmlFor="ph-plate" className="text-[13px] font-semibold text-ink-2">{tr("Number plate")}</label>
           <div className="flex items-stretch overflow-hidden rounded-lg border-2 border-ink bg-white"><span aria-hidden className="flex items-end bg-[#1d3f99] px-2 pb-1 text-[11px] font-semibold text-white">{tr("IND")}</span>

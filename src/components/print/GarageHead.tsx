@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { english } from "@/lib/i18n";
 /* eslint-disable @next/next/no-img-element */
 import type { Garage } from "@/lib/api";
 
@@ -7,7 +7,7 @@ import type { Garage } from "@/lib/api";
  * Everything comes from Settings > Garage profile, so a printout never needs its own copy of these details.
  */
 export function GarageHead({ g, title, className = "" }: { g?: Garage | null; title?: string; className?: string }) {
-  const tr = useT();
+  const tr = english; // shown on customer paper: always English
   if (!g) return null;
   const place = [g.address, g.city].filter(Boolean).join(", ");
   return (

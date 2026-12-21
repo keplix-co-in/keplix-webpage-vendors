@@ -58,15 +58,15 @@ export function BodyMarks({ marks, onChange }: { marks: Mark[]; onChange: (m: Ma
           <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-[#c2410c] p-3.5">
             <span className="text-[17px] font-bold">{tr("{a}: what is wrong?", { a: tr(part[0]) })}</span>
             <input aria-label={tr("Short note")} className={FIELD_INPUT} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("Optional note, e.g. 8 cm long")} maxLength={200} />
-            <div className="flex flex-wrap gap-2">{[...KINDS.filter((k) => k !== "Other"), tr("Broken"), tr("Other")].map((k) => <button key={k} type="button" onClick={() => add(k)} className="min-h-11 cursor-pointer rounded-xl border-0 bg-ink px-4 text-sm font-bold text-white">{tr(k)}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{[...KINDS.filter((k) => k !== "Other"), tk("Broken"), tk("Other")].map((k) => <button key={k} type="button" onClick={() => add(k)} className="min-h-11 cursor-pointer rounded-xl border-0 bg-ink px-4 text-sm font-bold text-white">{tr(k)}</button>)}</div>
           </div>
         ) : <span className="rounded-2xl bg-[#f2efe8] p-3.5 text-sm font-semibold">{tr("Tap the car where it is damaged.")}</span>}
         <ol aria-label={tr("Marks list")} className="m-0 flex list-none flex-col gap-2 p-0">
           {marks.map((m, i) => (
             <li key={i} className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3 py-1.5">
               <span className="grid size-6 flex-none place-items-center rounded-full bg-[#b42318] text-xs font-bold text-white">{m.n}</span>
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm font-[650]">{tr(m.place)}</span><span className="text-[13px] text-ink-2">{m.note}</span></span>
-              <Chip tone="received">{m.kind}</Chip>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm font-[650]">{tr(m.place)}</span><span className="text-[13px] text-ink-2">{tr(m.note)}</span></span>
+              <Chip tone="received">{tr(m.kind)}</Chip>
               <button type="button" aria-label={tr("Remove mark {a}", { a: m.n })} className="min-h-8 min-w-8 text-bad" onClick={() => onChange(renumber(marks.filter((_, x) => x !== i)))}>×</button>
             </li>
           ))}
@@ -89,7 +89,7 @@ export function PhotoSlots({ photos, onChange }: { photos: Record<string, string
     <div className="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))]">
       {PHOTO_SLOTS.map((s, i) => photos[s] ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#d4cec2] bg-[#e9e5dc]"><img src={photos[s]} alt={tr(s)} className="size-full object-cover" /><span className="absolute bottom-2 left-2 rounded-md bg-white px-2 py-0.5 text-xs font-[650]">{i + 1} {tr(s)}</span><button type="button" aria-label={tr("Remove photo {a}", { a: tr(s) })} className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white text-bad" onClick={() => { const { [s]: _gone, ...rest } = photos; void _gone; onChange(rest); }}>×</button></div>
+        <div key={s} className="relative aspect-[4/3] overflow-hidden rounded-xl border border-[#d4cec2] bg-[#e9e5dc]"><img src={photos[s]} alt={tr(s)} className="size-full object-cover" /><span className="absolute bottom-2 left-2 rounded-md bg-white px-2 py-0.5 text-xs font-[650]">{i + 1} {tr(s)}</span><button type="button" aria-label={tr("Remove photo {a}", { a: tr(s) })} className="kx-x absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white text-bad" onClick={() => { const { [s]: _gone, ...rest } = photos; void _gone; onChange(rest); }}>×</button></div>
       ) : (
         <PhotoPick key={s} label={tr("Take photo: {a} {b}", { a: i + 1, b: tr(s) })} onData={(d) => onChange({ ...photos, [s]: d })} className="flex aspect-[4/3] min-h-16 flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-[#b8b1a3] bg-[#faf8f4] text-[13px] font-semibold text-ink-2"><Ico d={ICON.camera} />{i + 1} {s.startsWith("Extra") ? tr("Add photo") : tr(s)}</PhotoPick>
       ))}

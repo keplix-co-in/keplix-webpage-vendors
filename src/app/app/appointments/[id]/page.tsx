@@ -44,7 +44,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const code = a.number ? `A-${String(a.number).padStart(4, "0")}` : `A-${id.slice(-4).toUpperCase()}`;
   const first = a.customer?.name.split(/\s+/)[0] ?? "";
   const whenTxt = dt(a.startsAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", ",");
-  const confirmText = `Namaste ${first} ji, ${me?.garage.name ?? "garage"} mein aapki ${carName(a.vehicle)} ki booking confirm hai: ${whenTxt}. ${a.pickupNeeded ? tr("Hamara driver aapki gaadi lene aayega. ") : ""}Koi badlav ho to is number par reply karein.`;
+  const confirmText = `Namaste ${first} ji, your booking for your ${carName(a.vehicle)} at ${me?.garage.name ?? "the garage"} is confirmed: ${whenTxt}. ${a.pickupNeeded ? "Our driver will come to pick up your car. " : ""}Reply to this number if anything changes.`;
   const steps = [tr("Booked"), tr("Confirmed"), tr("Arrived"), tr("Job started")].map((n, i) => ({ n, when: [dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }), a.status === "confirmed" || a.status === "arrived" ? tr("Confirmed") : "", dt(a.startsAt, { weekday: "short", day: "numeric", month: "short" }), a.jobId ? tr("Job opened") : tr("After check-in")][i]!, on: i <= RANK[a.status]! && !(closed && i > 0) }));
   if (closed) steps[1] = { n: tr(st[0]), when: a.status === "cancelled" ? (a.cancelReason ?? tr("Reason saved")) : tr("Customer did not come"), on: true };
   const sendWa = waLink(a.customer?.phone, msg || confirmText);

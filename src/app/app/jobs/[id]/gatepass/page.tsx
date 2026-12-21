@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, english } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -42,18 +42,18 @@ function Slip({ id, d, garage }: { id: string; d: J; garage?: Garage }) {
       </div>
       {!valid ? <p role="alert" className="rounded-xl bg-[#fdf0c8] p-4 text-[15px] font-semibold text-[#7a4b05]">{tr("No gate pass yet. Make the bill, take the payment or put it on Udhaar, then press Create gate pass on the handover page.")}</p> : (
         <article className="mx-auto flex w-full max-w-[520px] flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-6">
-          <div className="flex items-start justify-between gap-3"><div className="flex flex-col gap-2"><GarageHead g={garage} /><h2 className="m-0 font-heading text-xl font-bold">{tr("Gate pass")}</h2></div><b className="font-mono text-2xl">{h.gatePassNo}</b></div>
+          <div className="flex items-start justify-between gap-3"><div className="flex flex-col gap-2"><GarageHead g={garage} /><h2 className="m-0 font-heading text-xl font-bold">{english("Gate pass")}</h2></div><b className="font-mono text-2xl">{h.gatePassNo}</b></div>
           <div className="rounded-xl border-2 border-ink p-3 text-center font-mono text-3xl font-bold">{formatPlate(d.job.vehicle?.plate)}</div>
           <div>
             <Row k="Car" v={carName(d.job.vehicle)} />
-            <Row k={tr("Customer")} v={d.job.customer?.name ?? "—"} />
+            <Row k={english("Customer")} v={d.job.customer?.name ?? "—"} />
             <Row k="Job" v={jobNo(d.job.number)} />
-            <Row k={tr("Bill")} v={`#${b.number}`} />
-            <Row k={tr("Payment")} v={d.money?.udhaarPaise > 0 ? tr("Cleared, part on Udhaar") : tr("Cleared")} />
-            <Row k={tr("Delivered by")} v={h.deliveredBy || "—"} />
-            <Row k={tr("Date")} v={new Date(h.closedAt ?? now).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} />
+            <Row k={english("Bill")} v={`#${b.number}`} />
+            <Row k={english("Payment")} v={d.money?.udhaarPaise > 0 ? english("Cleared, part on Udhaar") : english("Cleared")} />
+            <Row k={english("Delivered by")} v={h.deliveredBy || "—"} />
+            <Row k={english("Date")} v={new Date(h.closedAt ?? now).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} />
           </div>
-          <div className="mt-10 flex justify-between gap-6 text-[13px] text-ink-2"><span className="flex-1 border-t border-ink pt-1">{tr("Customer signature")}</span><span className="flex-1 border-t border-ink pt-1">{tr("Guard signature")}</span></div>
+          <div className="mt-10 flex justify-between gap-6 text-[13px] text-ink-2"><span className="flex-1 border-t border-ink pt-1">{english("Customer signature")}</span><span className="flex-1 border-t border-ink pt-1">{english("Guard signature")}</span></div>
         </article>
       )}
     </>

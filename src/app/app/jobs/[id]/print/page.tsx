@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, english } from "@/lib/i18n";
 /* eslint-disable @next/next/no-img-element */
 import { use, useState } from "react";
 import { callablePhone } from "@/lib/phone";
@@ -47,7 +47,7 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
 
 /** The money at the end of the job card: the same sum the job card screen shows. */
 function EstimateSummary({ id }: { id: string }) {
-  const tr = useT();
+  const tr = english; // the paper is for the customer: always English
   const me = useMe().data;
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const est = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false });
@@ -69,7 +69,7 @@ function EstimateSummary({ id }: { id: string }) {
 
 /** What else was taken down at check-in: address, second contact, the voice note and the photos. */
 function More({ id }: { id: string }) {
-  const tr = useT();
+  const tr = english; // the paper is for the customer: always English
   const can = useCan();
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const cid = job.data?.customer?.id;
@@ -90,7 +90,7 @@ function More({ id }: { id: string }) {
 }
 
 function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
-  const tr = useT();
+  const tr = english; // the paper is for the customer: always English
   const j = d.job; const ci = d.checkIn ?? {}; const v = j.vehicle ?? {}; const prices = d.estimatePaise !== undefined;
   const marks: J[] = ci.marks ?? []; const belong: string[] = ci.belongings ?? [];
   const phone = callablePhone(j.customer?.phone) ? j.customer?.phone ?? null : null;

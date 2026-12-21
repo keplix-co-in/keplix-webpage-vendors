@@ -104,7 +104,7 @@ export default function NewAppointmentPage() {
     if (!missing) save.mutate();
   };
   const done = save.data;
-  const message = done ? `Namaste ${done.who.name.split(/\s+/)[0]} ji, ${me?.garage.name ?? "garage"} mein aapki ${[done.car?.make, done.car?.model].filter(Boolean).join(" ") || "gaadi"} ki booking confirm hai: ${when}. ${pickup ? tr("Hamara driver aapki gaadi lene aayega. ") : ""}Koi badlav ho to is number par reply karein.` : "";
+  const message = done ? `Namaste ${done.who.name.split(/\s+/)[0]} ji, your booking for your ${[done.car?.make, done.car?.model].filter(Boolean).join(" ") || "car"} at ${me?.garage.name ?? "the garage"} is confirmed: ${when}. ${pickup ? "Our driver will come to pick up your car. " : ""}Reply to this number if anything changes.` : "";
   const link = done && wa ? waLink(done.who.phone, message) : null;
 
   if (done) {

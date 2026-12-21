@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,7 +73,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
       <ErrorNote error={err} />
       <JobColumns rail={<>
           <RailCard next={bill ? tr("Hand the car over.") : tr("Take the payment, then generate the bill.")}>
-            {([[tr("Labour"), t.labour], [tr("Parts"), t.parts], [tr("Discount"), t.discount], [tr("Taxable value"), t.taxable], ...(regular ? [["CGST", t.cgst], ["SGST", t.sgst]] : []), ["Round-off", t.roundOff]] as [string, number][]).filter(([k, v]) => !(bill && (k === "Labour" || k === "Parts" || k === "Discount") && !v)).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{money(v)}</span></div>)}
+            {([[tk("Labour"), t.labour], [tk("Parts"), t.parts], [tk("Discount"), t.discount], [tk("Taxable value"), t.taxable], ...(regular ? [["CGST", t.cgst], ["SGST", t.sgst]] : []), ["Round-off", t.roundOff]] as [string, number][]).filter(([k, v]) => !(bill && (k === "Labour" || k === "Parts" || k === "Discount") && !v)).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-[15px]"><span>{tr(k)}</span><span className="tabular-nums">{money(v)}</span></div>)}
             <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>{tr("Total to pay")}</span><span className="tabular-nums">{money(t.total)}</span></div>
             {advance > 0 && <>
               <div className="flex justify-between gap-3 text-[15px]"><span>{tr("Advance already paid")}</span><span className="tabular-nums">−{money(advance)}</span></div>

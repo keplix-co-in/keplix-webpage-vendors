@@ -310,7 +310,9 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
   try {
     res = await fetch(`${API_URL}/v1${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
   } catch {
-    throw new ApiError("NETWORK", "No internet connection. Nothing was saved yet. Check your connection and press Save again.", 0);
+    // the request may have reached the server before the line dropped, so never claim nothing was saved
+    const read = (init.method ?? "GET").toUpperCase() === "GET";
+    throw new ApiError("NETWORK", read ? "No internet connection. Check your connection and try again." : "No internet connection. We could not confirm that this was saved. Check before you try again.", 0);
   }
   const text = await res.text();
   // a gateway error page (502 HTML) is not JSON: do not let JSON.parse turn it into a confusing SyntaxError

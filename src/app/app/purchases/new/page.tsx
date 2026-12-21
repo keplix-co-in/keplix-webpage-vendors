@@ -42,7 +42,13 @@ function BuyParts() {
   const reset = async () => { setLines([]); setBillNo(""); setWhy(""); setSup({ name: "", phone: "" }); setNewSup(false); for (const k of ["purchases", "parts", "part", "suppliers", "supplier"]) await qc.invalidateQueries({ queryKey: [k] }); };
   const save = useMutation({
     mutationFn: async () => {
-      const supplierId = newSup && sup.name.trim() ? (await api.addSupplier({ name: sup.name.trim(), ...(sup.phone.trim() ? { phone: sup.phone.trim() } : {}) })).id : supId;
+      let supplierId = supId;
+      if (newSup && sup.name.trim()) {
+        supplierId = (await api.addSupplier({ name: sup.name.trim(), ...(sup.phone.trim() ? { phone: sup.phone.trim() } : {}) })).id;
+        // remember it now: if the bill below fails, saving again must use this supplier, not add a second one
+        setSupId(supplierId); setNewSup(false); setSup({ name: "", phone: "" });
+        void qc.invalidateQueries({ queryKey: ["suppliers"] });
+      }
       if (!supplierId) throw new Error(tr("Choose a supplier first."));
       if (!isBuy) return api.createReturn({ supplierId, noteNo: billNo, reason: why, lines: lines.map((l) => ({ partId: l.partId, qty: l.qty })) });
       return api.createPurchase({

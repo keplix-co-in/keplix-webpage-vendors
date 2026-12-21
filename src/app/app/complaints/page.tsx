@@ -35,7 +35,7 @@ export default function ComplaintsPage() {
   const all = d.rows as Row[]; const staff = d.staff as { id: string; name: string }[]; const types = ["All", ...(d.workTypes as string[])];
   const inCat = all.filter((r) => cat === "All" || (r.workType ?? "Other") === cat); const rows = inCat.filter((r) => r.status === tab);
   const cur = all.find((r) => r.id === sel); const first = cur?.customer.split(" ")[0] ?? "";
-  const msg = cur ? edits[cur.id] ?? `Namaste ${first} ji, we are sorry about the trouble with ${cur.text.charAt(0).toLowerCase() + cur.text.slice(1).replace(/\.$/, "")}. ${cur.owner ? tr("{a} is looking at it", { a: cur.owner }) : tr("We are looking at it")} and will call you today. ${me?.garage.name ?? ""}` : "";
+  const msg = cur ? edits[cur.id] ?? `Namaste ${first} ji, we are sorry about the trouble with ${cur.text.charAt(0).toLowerCase() + cur.text.slice(1).replace(/\.$/, "")}. ${cur.owner ? `${cur.owner} is looking at it` : "We are looking at it"} and will call you today. ${me?.garage.name ?? ""}` : "";
   const ph = cur?.phone.replace(/\D/g, "").slice(-10) ?? ""; const jobs = (d.jobs as { id: string; label: string; customerId: string }[]).filter((j) => !f.customerId || j.customerId === f.customerId);
   return (
     <Page>

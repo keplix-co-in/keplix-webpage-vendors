@@ -5,7 +5,7 @@ import Link from "next/link";
 /** Full-job / Quick-job switch, shared with the quick job page. */
 export function JobTypeTabs({ quick }: { quick: boolean }) {
   const tr = useT();
-  const cls = (on: boolean) => `inline-flex min-h-9 items-center rounded-full px-[18px] text-sm font-[650] no-underline ${on ? "bg-accent text-white" : "bg-transparent text-ink"}`;
+  const cls = (on: boolean) => `inline-flex min-h-9 max-md:min-h-11 items-center rounded-full px-[18px] text-sm font-[650] no-underline ${on ? "bg-accent text-white" : "bg-transparent text-ink"}`;
   return (
     <div role="tablist" aria-label={tr("Job type")} className="inline-flex gap-0.5 self-start rounded-full border border-line bg-[#f2efe8] p-[3px]">
       {quick ? <Link role="tab" aria-selected={false} href="/app/jobs/new" className={cls(false)}>{tr("Full job")}</Link> : <span role="tab" aria-selected className={cls(true)}>{tr("Full job")}</span>}

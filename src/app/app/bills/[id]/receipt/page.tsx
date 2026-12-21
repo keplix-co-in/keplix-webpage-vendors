@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, english } from "@/lib/i18n";
 import { use } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -28,18 +28,18 @@ export default function Receipt({ params }: { params: Promise<{ id: string }> })
     <Page>
       <style>{tr("@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}@page{size:80mm auto;margin:0}}")}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-3"><Link href={`/app/bills/${id}`} className="text-sm font-semibold">{tr("Back to bill")}</Link><button type="button" className="min-h-10 rounded-full bg-ink px-5 text-sm font-semibold text-paper" onClick={() => window.print()}>{tr("Print receipt")}</button></div>
-      <article aria-label={tr("Receipt")} className="mx-auto flex w-[302px] flex-col gap-1 bg-white p-3 font-mono text-[12px] leading-snug text-black shadow-sm">
+      <article aria-label={english("Receipt")} className="mx-auto flex w-[302px] flex-col gap-1 bg-white p-3 font-mono text-[12px] leading-snug text-black shadow-sm">
         <div className="text-center"><b className="text-[14px]">{(g?.name ?? "").toUpperCase()}</b><br />{g?.address ?? g?.city}<br />{g?.gstin ? `GSTIN ${g.gstin}` : ""}<br />{g?.phone}</div>
-        <div className="border-y border-dashed border-black py-1 text-center font-bold">{tr("{a} / RECEIPT", { a: docTitle(gstType).toUpperCase() })}</div>
-        {b.status === "cancelled" && <div className="text-center text-[16px] font-bold">{tr("CANCELLED")}</div>}
-        <Row a={tr("Bill no")} b={billNo(b.number, b.issuedAt, b.invoiceNo)} /><Row a={tr("Date")} b={stamp} />{b.job && <Row a="Job" b={`J-${b.job.number}`} />}<Row a={tr("Customer")} b={b.customer?.name ?? ""} />{v?.plate && <Row a={tr("Vehicle")} b={`${formatPlate(v.plate)} ${[v.make, v.model].filter(Boolean).join(" ")}`} />}
-        <div className="flex flex-col gap-1 border-y border-dashed border-black py-1">{(b.lines ?? []).map((l, i) => <div key={l.id ?? i}><Row a={l.name} b={n2(l.totalPaise ?? 0)} /><span className="text-[11px]">{l.hsn ? `${l.hsn.startsWith("99") ? "SAC" : "HSN"} ${l.hsn}` : ""}{regular && l.gstRate ? tr(" · GST {a}%", { a: l.gstRate }) : ""}</span></div>)}</div>
-        {regular && <><Row a={tr("Taxable value")} b={n2(b.subtotalPaise)} />{b.interstate ? <Row a="IGST" b={n2(b.taxPaise)} /> : <><Row a="CGST" b={n2(b.cgstPaise ?? 0)} /><Row a="SGST" b={n2(b.sgstPaise ?? 0)} /></>}</>}<Row a="Round-off" b="0.00" />
-        <Row bold a={regular ? tr("TOTAL (incl. GST)") : "TOTAL"} b={`₹${n2(b.totalPaise)}`} />
-        {paid.map((p) => <div key={p.id}><Row a={tr("PAID BY {a}", { a: p.method.toUpperCase() })} b={`₹${n2(p.amountPaise)}`} />{p.utr && <span className="text-[11px]">{tr("UTR {a}", { a: p.utr })}</span>}</div>)}
-        <Row a={tr("Balance due")} b={`₹${n2(Math.max(0, b.balancePaise))}`} />
+        <div className="border-y border-dashed border-black py-1 text-center font-bold">{english("{a} / RECEIPT", { a: docTitle(gstType).toUpperCase() })}</div>
+        {b.status === "cancelled" && <div className="text-center text-[16px] font-bold">{english("CANCELLED")}</div>}
+        <Row a={english("Bill no")} b={billNo(b.number, b.issuedAt, b.invoiceNo)} /><Row a={english("Date")} b={stamp} />{b.job && <Row a="Job" b={`J-${b.job.number}`} />}<Row a={english("Customer")} b={b.customer?.name ?? ""} />{v?.plate && <Row a={english("Vehicle")} b={`${formatPlate(v.plate)} ${[v.make, v.model].filter(Boolean).join(" ")}`} />}
+        <div className="flex flex-col gap-1 border-y border-dashed border-black py-1">{(b.lines ?? []).map((l, i) => <div key={l.id ?? i}><Row a={l.name} b={n2(l.totalPaise ?? 0)} /><span className="text-[11px]">{l.hsn ? `${l.hsn.startsWith("99") ? "SAC" : "HSN"} ${l.hsn}` : ""}{regular && l.gstRate ? english(" · GST {a}%", { a: l.gstRate }) : ""}</span></div>)}</div>
+        {regular && <><Row a={english("Taxable value")} b={n2(b.subtotalPaise)} />{b.interstate ? <Row a="IGST" b={n2(b.taxPaise)} /> : <><Row a="CGST" b={n2(b.cgstPaise ?? 0)} /><Row a="SGST" b={n2(b.sgstPaise ?? 0)} /></>}</>}<Row a="Round-off" b="0.00" />
+        <Row bold a={regular ? english("TOTAL (incl. GST)") : "TOTAL"} b={`₹${n2(b.totalPaise)}`} />
+        {paid.map((p) => <div key={p.id}><Row a={english("PAID BY {a}", { a: p.method.toUpperCase() })} b={`₹${n2(p.amountPaise)}`} />{p.utr && <span className="text-[11px]">{english("UTR {a}", { a: p.utr })}</span>}</div>)}
+        <Row a={english("Balance due")} b={`₹${n2(Math.max(0, b.balancePaise))}`} />
         {GST_DECLARATION[gstType] && <div className="text-center text-[11px]">{GST_DECLARATION[gstType]}</div>}
-        <div className="border-t border-dashed border-black pt-2 text-center">{tr("Scan to see this bill online")}<br />{first ? tr("Thank you, {a} ji!", { a: first }) : tr("Thank you!")}<br />{tr("30-day workmanship warranty")}<br /><span className="text-[11px]">{tr("80 mm thermal paper · made with Keplix")}</span></div>
+        <div className="border-t border-dashed border-black pt-2 text-center">{english("Scan to see this bill online")}<br />{first ? english("Thank you, {a} ji!", { a: first }) : english("Thank you!")}<br />{english("30-day workmanship warranty")}<br /><span className="text-[11px]">{english("80 mm thermal paper · made with Keplix")}</span></div>
       </article>
     </Page>
   );

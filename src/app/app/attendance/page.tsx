@@ -37,7 +37,7 @@ export default function Attendance() {
   const dow = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }).slice(0, 2);
   const isThisMonth = month === monthIST();
   function csv() {
-    const rows = [[tr("Staff"), tr("Role"), ...days.map((d) => d.slice(8)), "P", "A", "H", "L", "OT h"], ...staff.map((s) => { const sm = q.data!.summary[s.membershipId] ?? {}; return [s.name, s.role, ...days.map((d) => { const v = map.get(`${s.membershipId}|${d}`); return v ? CODE[v] : ""; }), sm.present ?? 0, sm.absent ?? 0, sm.half ?? 0, sm.leave ?? 0, ((q.data!.overtime[s.membershipId] ?? 0) / 60)]; })];
+    const rows = [["Staff", "Role", ...days.map((d) => d.slice(8)), "P", "A", "H", "L", "OT h"], ...staff.map((s) => { const sm = q.data!.summary[s.membershipId] ?? {}; return [s.name, s.role, ...days.map((d) => { const v = map.get(`${s.membershipId}|${d}`); return v ? CODE[v] : ""; }), sm.present ?? 0, sm.absent ?? 0, sm.half ?? 0, sm.leave ?? 0, ((q.data!.overtime[s.membershipId] ?? 0) / 60)]; })];
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")], { type: "text/csv" })); a.download = `attendance-${month}.csv`; a.click(); URL.revokeObjectURL(a.href);
   }
   const mon = MONTH(month).split(" ")[0];

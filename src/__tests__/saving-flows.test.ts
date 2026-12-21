@@ -13,7 +13,8 @@ describe("request(): saving flows", () => {
     expect(e).toBeInstanceOf(ApiError);
     expect(e.status).toBe(0);
     expect(e.message).toMatch(/No internet/);
-    expect(e.message).toMatch(/Nothing was saved/);
+    expect(e.message).toMatch(/could not confirm/);
+    expect(e.message).not.toMatch(/Nothing was saved/);
   });
   it("a 502 HTML page becomes an ApiError, not a SyntaxError", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>Bad Gateway</html>", { status: 502, statusText: "Bad Gateway" })));

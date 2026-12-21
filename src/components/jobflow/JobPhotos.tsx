@@ -90,7 +90,7 @@ export function JobPhotos({ saved, onSave }: { saved: number; onSave: (dataUrl: 
               <span key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shot} alt={tr("New photo {a}", { a: i + 1 })} className="h-20 w-24 rounded-lg border border-line object-cover" />
-                <button type="button" aria-label={tr("Remove new photo {a}", { a: i + 1 })} disabled={busy} onClick={() => setTray((t) => t.filter((_, k) => k !== i))} className="absolute -right-1.5 -top-1.5 size-7 cursor-pointer rounded-full bg-[#1f1b16] text-white">×</button>
+                <button type="button" aria-label={tr("Remove new photo {a}", { a: i + 1 })} disabled={busy} onClick={() => setTray((t) => t.filter((_, k) => k !== i))} className="kx-x absolute -right-1.5 -top-1.5 size-7 cursor-pointer rounded-full bg-[#1f1b16] text-white">×</button>
               </span>
             ))}
           </div>

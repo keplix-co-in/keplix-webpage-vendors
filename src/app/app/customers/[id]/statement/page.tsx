@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, english } from "@/lib/i18n";
 import Link from "next/link";
 import { use, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -36,15 +36,15 @@ export default function CustomerStatement({ params }: { params: Promise<{ id: st
       </div>
       <article className="mx-auto flex w-full max-w-[794px] flex-col gap-6 rounded-2xl border border-line bg-white p-10 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
-          <GarageHead g={me?.garage} title={tr("Statement of account")} />
-          <div className="text-right text-sm"><div className="font-semibold">{s.customer.companyName ?? s.customer.name}</div>{s.customer.gstin && <div className="text-ink-2">{tr("GSTIN {a}", { a: s.customer.gstin })}</div>}<div className="text-ink-2">{s.from ? d8(s.from) : tr("Start")} {tr("to")} {s.to ? d8(s.to) : "today"}</div></div>
+          <GarageHead g={me?.garage} title={english("Statement of account")} />
+          <div className="text-right text-sm"><div className="font-semibold">{s.customer.companyName ?? s.customer.name}</div>{s.customer.gstin && <div className="text-ink-2">{english("GSTIN {a}", { a: s.customer.gstin })}</div>}<div className="text-ink-2">{s.from ? d8(s.from) : english("Start")} {english("to")} {s.to ? d8(s.to) : "today"}</div></div>
         </header>
         <table className="w-full border-collapse text-sm">
-          <thead><tr className="border-b border-ink text-left text-xs uppercase tracking-wide"><th className="py-2">{tr("Date")}</th><th>{tr("Details")}</th><th className="text-right">{tr("Billed")}</th><th className="text-right">{tr("Paid")}</th><th className="text-right">{tr("Balance")}</th></tr></thead>
+          <thead><tr className="border-b border-ink text-left text-xs uppercase tracking-wide"><th className="py-2">{english("Date")}</th><th>{english("Details")}</th><th className="text-right">{english("Billed")}</th><th className="text-right">{english("Paid")}</th><th className="text-right">{english("Balance")}</th></tr></thead>
           <tbody>{s.lines.map((l, i) => <tr key={i} className="border-b border-[#f0ece4]"><td className="py-2">{d8(l.date)}</td><td>{l.ref}{l.method ? ` (${l.method})` : ""}</td><td className="text-right tabular-nums">{l.debitPaise ? formatPaise(l.debitPaise) : ""}</td><td className="text-right tabular-nums">{l.creditPaise ? formatPaise(l.creditPaise) : ""}</td><td className="text-right tabular-nums">{formatPaise(l.balancePaise)}</td></tr>)}</tbody>
         </table>
-        {s.lines.length === 0 && <p className="m-0 text-sm text-ink-2">{tr("No bills in this period.")}</p>}
-        <div className="flex justify-between border-t-2 border-ink pt-3 text-lg font-bold"><span>{tr("Total due")}</span><span className="tabular-nums">{formatPaise(s.duePaise)}</span></div>
+        {s.lines.length === 0 && <p className="m-0 text-sm text-ink-2">{english("No bills in this period.")}</p>}
+        <div className="flex justify-between border-t-2 border-ink pt-3 text-lg font-bold"><span>{english("Total due")}</span><span className="tabular-nums">{formatPaise(s.duePaise)}</span></div>
       </article>
     </Page>
   );

@@ -28,7 +28,7 @@ export default function AgeingReport() {
   const oldest = rows.reduce<(typeof rows)[number] | null>((m, c) => (!m || c.ageDays > m.ageDays ? c : m), null);
   const over30 = rows.filter((c) => c.ageDays > 30).reduce((s, c) => s + c.balancePaise, 0);
   const max = Math.max(1, ...(d?.buckets ?? []).map((b) => b.totalPaise));
-  const msg = (n: string, p: number) => `Namaste ${n}, a gentle reminder from ${me?.garage.name ?? tr("the garage")}: ${formatPaise(p)} is pending. Thank you.`;
+  const msg = (n: string, p: number) => `Namaste ${n}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(p)} is pending. Thank you.`;
   const empty = d && rows.length === 0;
   return (
     <Page>

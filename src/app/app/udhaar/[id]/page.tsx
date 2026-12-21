@@ -42,7 +42,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
   const d = q.data;
   if (!d) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
   const car = [d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ");
-  const stmt = `Namaste ${d.customer.name}, your statement from ${me?.garage.name ?? tr("the garage")}: ${formatPaise(d.balancePaise)} is pending. ${me?.garage.upiId ? tr("Pay by UPI to {a}. ", { a: me.garage.upiId }) : ""}Thank you.`;
+  const stmt = `Namaste ${d.customer.name}, your statement from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. ${me?.garage.upiId ? `Pay by UPI to ${me.garage.upiId}. ` : ""}Thank you.`;
   const daysTo = d.promise ? Math.round((Date.parse(`${d.promise.date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 86400000) : 0;
   const ico = (p: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   const chan = (c?: string) => (c === "call" ? tr("Phone call") : tr("Sent"));
