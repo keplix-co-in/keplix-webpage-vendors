@@ -20,6 +20,9 @@ export function setLang(l: Lang) {
 }
 export const useLang = (): Lang => useSyncExternalStore(subscribe, read, () => "en");
 
+/** Marks text kept in a list as English (values never change). Translate it with tr() where it is drawn; the Hindi test checks every marked text. */
+export const tk = <T extends string>(en: T): T => en;
+
 export function translate(lang: Lang, en: string, vars?: Record<string, string | number | null | undefined>) {
   const s = (lang === "hi" && HI[en]) || en;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(vars[k] ?? "")) : s;

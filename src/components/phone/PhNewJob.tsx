@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { FoundActions, type LookupContext, type LookupExtras } from "@/component
 import { PhDenied, PhTitle } from "./index";
 
 /** Ph-NewJob: one column. Plate first, we find the customer, problem chips, mechanic, Save and go to estimate. */
-const COMPLAINTS = ["Brake noise", "Service due", "AC not cooling", "Engine light", "Tyre wear", "Dent or paint"];
+const COMPLAINTS = [tk("Brake noise"), tk("Service due"), tk("AC not cooling"), tk("Engine light"), tk("Tyre wear"), tk("Dent or paint")];
 const pill = (on: boolean) => `min-h-11 flex-none cursor-pointer rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-paper" : "border-[#d4cec2] bg-white text-ink"}`;
 export function PhNewJob() {
   const tr = useT();
@@ -24,7 +24,8 @@ export function PhNewJob() {
   const [phoneTyped, setPhoneTyped] = useState(""); const [separate, setSeparate] = useState(false); const [ownerSame, setOwnerSame] = useState(false);
   const [mech, setMech] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null);
   const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: can("jobs.create") });
-  const options = names.data?.fromCatalogue ? names.data.services.map((s) => s.name) : COMPLAINTS;
+  const own = !!names.data?.fromCatalogue; // the garage's own service names are shown as typed
+  const options = own ? names.data!.services.map((s) => s.name) : COMPLAINTS;
   const norm = normalizePlate(plate);
   const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: norm.length >= 6 });
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
@@ -72,7 +73,7 @@ export function PhNewJob() {
           <input aria-label={tr("Customer name")} required value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Customer name")} className={FIELD_INPUT} />
           <input aria-label={tr("Phone (WhatsApp)")} required type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={tr("Phone (WhatsApp)")} className={FIELD_INPUT} /></div>)}
         <div className="flex flex-col gap-2"><span id="ph-cmp" className="text-[13px] font-semibold text-ink-2">{tr("What is the problem?")}</span>
-          <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{options.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{c}</button>)}</div>
+          <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{options.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{own ? c : tr(c)}</button>)}</div>
           <label htmlFor="ph-more" className="text-[13px] font-semibold text-ink-2">{tr("More about the problem")}</label>
           <textarea id="ph-more" rows={3} value={more} onChange={(e) => setMore(e.target.value)} placeholder={tr("Anything else the customer said")} className={FIELD_TEXTAREA} /></div>
         {(staff.data ?? []).length > 0 && <div className="flex flex-col gap-2"><span id="ph-mech" className="text-[13px] font-semibold text-ink-2">{tr("Give to mechanic")}</span>

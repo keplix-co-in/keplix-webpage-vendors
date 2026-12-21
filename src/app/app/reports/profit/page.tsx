@@ -31,7 +31,7 @@ export default function ProfitPerJob() {
       </RTiles>
       {d.insights.length > 0 && <RSection id="in-h" title={tr("What your jobs are telling you")}>{d.insights.map((i) => <div key={i.title} className="flex flex-col"><span className="font-semibold">{i.title}</span><span className="text-sm text-ink-2">{i.detail}</span></div>)}</RSection>}
       <RSection id="pj-h" title={tr("Latest 10 closed jobs")}>
-        <div className="flex gap-2">{[["All", false], [tr("Below {a}%", { a: d.lowMarginPct }), true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={low === v} onClick={() => setLow(v as boolean)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${low === v ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{l as string}</button>)}</div>
+        <div className="flex gap-2">{[[tr("All"), false], [tr("Below {a}%", { a: d.lowMarginPct }), true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={low === v} onClick={() => setLow(v as boolean)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${low === v ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{l as string}</button>)}</div>
         <DataTable<ProfitRow> label={tr("Profit per job")} min={800} rows={rows} rowKey={(r) => r.jobId} empty={tr("No closed jobs yet.")}
           cols={[
             { header: "Job", w: "90px", cell: (r) => <Link href={`/app/jobs/${r.jobId}`} className="font-semibold underline">J-{r.number}</Link> },

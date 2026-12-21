@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { FOOT_NOTE, NoAccess, Page, TILE_GRID, Tile, TitleBlock, btnClass } from "@/components/work";
 import { CARD, Pill, ViewOnlyPill, dShort } from "@/components/stock/kit";
 
-const METHODS: [string, PayMode][] = [["UPI", "upi"], ["Cash", "cash"], ["Bank transfer", "bank"]];
+const METHODS: [string, PayMode][] = [[tk("UPI"), "upi"], [tk("Cash"), "cash"], [tk("Bank transfer"), "bank"]];
 const wa = (phone?: string | null) => { const d = (phone ?? "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `91${d}` : ""; };
 
 /** Suppliers board (canvas page 8): list on the left, one supplier's bills, dues and Pay on the right. Without stock.costs (Manager) every amount is left out by the server. */
@@ -75,7 +75,7 @@ export default function Suppliers() {
               <div role="group" aria-label={tr("Pay supplier")} className="flex flex-col gap-3 rounded-xl border border-line bg-paper p-4">
                 <span className="text-[15px] font-[650]">{tr("Pay {a}", { a: sel.name })}</span>
                 <div className="flex flex-wrap gap-2"><Pill on={full} onClick={() => setFull(true)}>{tr("Pay all {a}", { a: formatPaise(owed) })}</Pill><Pill on={!full} onClick={() => setFull(false)}>{tr("Pay part {a}", { a: formatPaise(part) })}</Pill></div>
-                <div className="flex flex-wrap gap-2">{METHODS.map(([l, m]) => <Pill key={m} on={method === m} onClick={() => setMethod(m)}>{l}</Pill>)}</div>
+                <div className="flex flex-wrap gap-2">{METHODS.map(([l, m]) => <Pill key={m} on={method === m} onClick={() => setMethod(m)}>{tr(l)}</Pill>)}</div>
                 <div className="flex flex-wrap items-center gap-2.5"><button type="button" disabled={pay.isPending || payAmt <= 0} onClick={() => pay.mutate()} className={btnClass("primary")}>{tr("Save payment of {a}", { a: formatPaise(payAmt) })}</button><button type="button" onClick={() => setPayOpen(false)} className={btnClass("secondary")}>{tr("Cancel")}</button></div>
                 <ErrorNote error={pay.error} />
               </div>)}

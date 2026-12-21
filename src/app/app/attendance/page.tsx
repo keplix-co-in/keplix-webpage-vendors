@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { daysInMonth, monthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { Button, Crumb, EmptyState, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, StatTile, TileGrid, ViewOnly } from "@/components/ui";
 
 const CODE: Record<AttStatus, string> = { present: "P", absent: "A", half: "H", leave: "L", weekoff: "WO" };
-const LABEL: Record<AttStatus, string> = { present: "Present", absent: "Absent", half: "Half day", leave: "Leave", weekoff: "Weekly off" };
+const LABEL: Record<AttStatus, string> = { present: tk("Present"), absent: tk("Absent"), half: tk("Half day"), leave: tk("Leave"), weekoff: tk("Weekly off") };
 const CHIP: Record<AttStatus, string> = { present: "bg-[#d8f3e1] text-[#135c32]", absent: "bg-bad-soft text-bad-ink", half: "bg-[#fdf0c8] text-[#7a4b05]", leave: "bg-[#dde8fd] text-[#1d3f99]", weekoff: "bg-chip text-[#4a443b]" };
 const STATUSES = Object.keys(CODE) as AttStatus[];
 const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -81,7 +81,7 @@ export default function Attendance() {
           </TileGrid>
           <section aria-labelledby="rg-h" className="flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="rg-h" className="font-sans text-[17px] font-[650]">{tr("Monthly register")}</h2>
-              <span className="flex flex-wrap gap-2 text-xs font-semibold">{STATUSES.map((s) => <span key={s} className={`rounded-full px-2.5 py-[3px] ${CHIP[s]}`}>{CODE[s]} {LABEL[s].toLowerCase()}</span>)}</span></div>
+              <span className="flex flex-wrap gap-2 text-xs font-semibold">{STATUSES.map((s) => <span key={s} className={`rounded-full px-2.5 py-[3px] ${CHIP[s]}`}>{CODE[s]} {tr(LABEL[s]).toLowerCase()}</span>)}</span></div>
             <div className="overflow-x-auto">
               <table className="min-w-full border-separate border-spacing-0.5 text-xs">
                 <caption className="sr-only">{tr("Attendance register for {a}", { a: MONTH(month) })}</caption>
@@ -99,8 +99,8 @@ export default function Attendance() {
                         const cls = `h-8 w-8 rounded-lg text-center text-xs font-semibold ${v ? CHIP[v] : "bg-paper text-muted"} ${d === today ? tr("outline outline-2 outline-accent") : ""}`;
                         return <td key={d} className="p-0">{manage && d <= today ? (
                           <select aria-label={`${s.name} ${d}`} value={v ?? ""} onChange={(e) => e.target.value && set.mutate({ membershipId: s.membershipId, date: d, status: e.target.value as AttStatus })} className={`${cls} appearance-none`}>
-                            <option value="">-</option>{STATUSES.map((x) => <option key={x} value={x}>{CODE[x]} {LABEL[x]}</option>)}</select>
-                        ) : <span title={v ? LABEL[v] : undefined} className={`grid place-items-center ${cls}`}>{v ? CODE[v] : ""}</span>}</td>;
+                            <option value="">-</option>{STATUSES.map((x) => <option key={x} value={x}>{CODE[x]} {tr(LABEL[x])}</option>)}</select>
+                        ) : <span title={v ? tr(LABEL[v]) : undefined} className={`grid place-items-center ${cls}`}>{v ? CODE[v] : ""}</span>}</td>;
                       })}
                       {[pres, sm.absent, sm.half, sm.leave, Math.round(((q.data.overtime[s.membershipId] ?? 0) / 60) * 10) / 10].map((n, i) => <td key={i} className="text-center font-semibold tabular-nums">{n ?? 0}</td>)}
                     </tr>
@@ -114,7 +114,7 @@ export default function Attendance() {
             <section aria-labelledby="ot-h" className="flex flex-wrap items-end gap-3.5 rounded-2xl border border-line bg-card p-[22px]">
               <h2 id="ot-h" className="w-full font-sans text-[17px] font-[650]">{tr("Add overtime")}</h2>
               <Field label={tr("Person")}><Select value={otWho} onChange={(e) => setOt({ ...ot, who: e.target.value })}>{staff.map((m) => <option key={m.membershipId} value={m.membershipId}>{m.name}</option>)}</Select></Field>
-              <Field label="Day"><Input type="date" value={otDate} max={today} onChange={(e) => setOt({ ...ot, date: e.target.value })} /></Field>
+              <Field label={tr("Day")}><Input type="date" value={otDate} max={today} onChange={(e) => setOt({ ...ot, date: e.target.value })} /></Field>
               <Field label={tr("Hours after closing")}><Input inputMode="decimal" value={ot.hours} onChange={(e) => setOt({ ...ot, hours: e.target.value })} placeholder="1.5" /></Field>
               <Button disabled={set.isPending || !map.get(`${otWho}|${otDate}`) || !(Number(ot.hours) >= 0) || ot.hours === ""} onClick={() => { const st = map.get(`${otWho}|${otDate}`); if (st) set.mutate({ membershipId: otWho, date: otDate, status: st, overtimeMins: Math.round(Number(ot.hours) * 60) }, { onSuccess: () => setOt({ who: "", date: "", hours: "" }) }); }}>{tr("Save overtime")}</Button>
               <span className="w-full text-[13px] text-muted">{tr("Mark the day first, then add the hours. Overtime is counted after 7 pm.")}</span>

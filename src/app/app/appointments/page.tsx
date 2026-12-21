@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,10 +16,10 @@ const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).ge
 const weekStart = (d: string) => { const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); return addDays(d, -((dow + 6) % 7)); };
 const fmtDay = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const KIND: Record<string, [string, string, string]> = { pickup_drop: ["Pick-up & drop", "#dde8fd", "#1d3f99"], periodic: ["Periodic service", "#d8f3e1", "#135c32"], drop_in: ["Drop-in", "#efece5", "#4a443b"] };
-const ST: Record<string, [string, string, string]> = { booked: ["Scheduled", "#dde8fd", "#1d3f99"], confirmed: ["Confirmed", "#dde8fd", "#1d3f99"], arrived: ["In work", "#d8f3e1", "#135c32"], no_show: ["No-show", "#fde0dc", "#9b1c1c"], cancelled: ["Cancelled", "#efece5", "#4a443b"] };
+const KIND: Record<string, [string, string, string]> = { pickup_drop: [tk("Pick-up & drop"), "#dde8fd", "#1d3f99"], periodic: [tk("Periodic service"), "#d8f3e1", "#135c32"], drop_in: [tk("Drop-in"), "#efece5", "#4a443b"] };
+const ST: Record<string, [string, string, string]> = { booked: [tk("Scheduled"), "#dde8fd", "#1d3f99"], confirmed: [tk("Confirmed"), "#dde8fd", "#1d3f99"], arrived: [tk("In work"), "#d8f3e1", "#135c32"], no_show: [tk("No-show"), "#fde0dc", "#9b1c1c"], cancelled: [tk("Cancelled"), "#efece5", "#4a443b"] };
 
-function Pill({ s }: { s: [string, string, string] }) { return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: s[1], color: s[2] }}>{s[0]}</span>; }
+function Pill({ s }: { s: [string, string, string] }) { const tr = useT(); return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: s[1], color: s[2] }}>{tr(s[0])}</span>; }
 
 function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
   const tr = useT();
@@ -75,7 +75,7 @@ export default function Appointments() {
         <ALink kind="primary" href="/app/appointments/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>{tr("New appointment")}</ALink>
       </TitleBlock>
       <div className="flex flex-wrap items-center gap-3.5">
-        <Segmented label={tr("Calendar view")} value={view} onChange={setView} options={[{ value: "day", label: "Day" }, { value: "week", label: tr("Week") }]} />
+        <Segmented label={tr("Calendar view")} value={view} onChange={setView} options={[{ value: "day", label: tr("Day") }, { value: "week", label: tr("Week") }]} />
         <div className="flex items-center gap-2">
           <button type="button" className={btnClass("small")} aria-label={tr("Previous")} onClick={() => setAnchor(addDays(anchor, view === "week" ? -7 : -1))}>‹</button>
           <input type="date" aria-label={tr("Pick a day")} value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} className="h-10 rounded-[10px] border border-line-strong bg-white px-2 text-sm" />
@@ -93,7 +93,7 @@ export default function Appointments() {
               <li key={d} className="flex flex-col gap-1">
                 <h2 className={`m-0 flex items-center justify-between gap-3 rounded-lg px-3 py-2 font-sans text-sm font-[650] tracking-normal ${d === today ? "bg-[#fff0e6]" : "bg-paper"}`}>
                   <span>{fmtDay(d, { weekday: "long", day: "numeric", month: "short" })}{d === today ? tr(" · Today") : ""}</span>
-                  <span className="font-normal text-ink-2">{items.length ? `${items.length} booked` : tr("Nothing booked")}</span>
+                  <span className="font-normal text-ink-2">{items.length ? tr("{a} booked", { a: items.length }) : tr("Nothing booked")}</span>
                 </h2>
                 {items.map((a) => (
                   <Link key={a.id} href={`/app/appointments/${a.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[#f0ece4] px-3 py-3 text-ink no-underline hover:bg-paper">

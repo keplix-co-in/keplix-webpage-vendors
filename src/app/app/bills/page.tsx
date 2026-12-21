@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ import { billNo, downloadCsv } from "@/lib/moneyUi";
 type Tab = "all" | "paid" | "part" | "udhaar" | "cancelled";
 type View = "bill" | "customer";
 const GRID = "grid-cols-[minmax(0,1.5fr)_70px_minmax(0,1.3fr)_minmax(0,.9fr)_minmax(0,1.9fr)_minmax(0,.9fr)_110px_120px]";
-const CHIP: Record<Exclude<Tab, "all">, [string, Tone]> = { cancelled: ["Cancelled", "received"], paid: ["Paid", "done"], part: ["Part paid", "estimate"], udhaar: ["Udhaar", "bad"] };
+const CHIP: Record<Exclude<Tab, "all">, [string, Tone]> = { cancelled: [tk("Cancelled"), "received"], paid: [tk("Paid"), "done"], part: [tk("Part paid"), "estimate"], udhaar: [tk("Udhaar"), "bad"] };
 const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
 const DATES = ["This month", "Today", "Last month", "All time"] as const;
 const kindOf = (b: BillRow): Exclude<Tab, "all"> => b.status === "cancelled" ? "cancelled" : b.balancePaise <= 0 ? "paid" : b.paidPaise > 0 ? "part" : "udhaar";
@@ -52,8 +52,9 @@ function Bills() {
   const t = totals.data;
   const money = (p?: number) => (p === undefined ? "—" : formatPaise(p));
   const groups = [...new Set(rows.map((b) => b.customer?.name ?? "—"))].map((name) => ({ name, list: rows.filter((b) => (b.customer?.name ?? "—") === name) }));
-  const cta = (b: BillRow) => (kindOf(b) === "paid" || kindOf(b) === "cancelled" || !can("payments.record") ? tr("Open") : tr("Record payment"));
-  const href = (b: BillRow) => (cta(b) === "Open" ? `/app/bills/${b.id}` : `/app/bills/${b.id}?pay=1`);
+  const justOpen = (b: BillRow) => kindOf(b) === "paid" || kindOf(b) === "cancelled" || !can("payments.record");
+  const cta = (b: BillRow) => (justOpen(b) ? tr("Open") : tr("Record payment"));
+  const href = (b: BillRow) => (justOpen(b) ? `/app/bills/${b.id}` : `/app/bills/${b.id}?pay=1`);
   const row = (b: BillRow) => { const k = kindOf(b); return (
     <div role="row" key={b.id} className={`${TABLE_ROW} ${GRID} text-[15px]`}>
       <span role="cell"><Link href={`/app/bills/${b.id}`} className="font-mono text-sm font-semibold no-underline">{billNo(b.number, b.issuedAt, b.invoiceNo)}</Link><span className="block text-xs text-muted">{b.vehicle?.plate ? <Plate plate={b.vehicle.plate} size="sm" /> : "B2C"}</span></span>
@@ -62,7 +63,7 @@ function Bills() {
       <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(b.totalPaise)}</span>
       <span role="cell" className="flex flex-wrap gap-1.5 text-sm text-ink-2">{b.paidBy?.length ? b.paidBy.map((x) => <span key={x} className="rounded-full border border-line bg-[#efece5] px-2 py-[3px] text-xs font-[650] text-ink">{tr(MODE[x] ?? x)}</span>) : <span className="text-muted">{k === "cancelled" ? tr("Credit note") : tr("Nothing yet")}</span>}{(b.pendingCount ?? 0) > 0 && <span className="rounded-full border border-dashed border-[#b7791f] bg-[#fdf0c8] px-2 py-[3px] text-xs font-[650] text-[#7a4b05]">{tr("UTR to check {a}", { a: formatPaise(b.pendingUtrPaise ?? 0) })}</span>}</span>
       <span role="cell" className={`text-right font-[650] tabular-nums ${b.balancePaise > 0 && k !== "cancelled" ? "text-bad" : ""}`}>{k === "cancelled" ? "—" : formatPaise(b.balancePaise)}</span>
-      <span role="cell"><Chip tone={CHIP[k][1]}>{CHIP[k][0]}</Chip></span>
+      <span role="cell"><Chip tone={CHIP[k][1]}>{tr(CHIP[k][0])}</Chip></span>
       <span role="cell" className="text-right"><Link href={href(b)} className={btnClass("small")}>{cta(b)}</Link></span>
     </div>); };
   const head = <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Bill no.")}</span><span role="columnheader">{tr("Date")}</span><span role="columnheader">{tr("Customer")}</span><span role="columnheader" className="text-right">{tr("Total")}</span><span role="columnheader">{tr("Paid")}</span><span role="columnheader" className="text-right">{tr("Balance")}</span><span role="columnheader">{tr("Status")}</span><span role="columnheader"><span className="sr-only">{tr("Action")}</span></span></div>;

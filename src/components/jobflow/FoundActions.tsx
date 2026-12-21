@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -16,7 +16,7 @@ export interface ApptToday { id: string; serviceNote: string; startsAt: string; 
 export interface OwnerMismatch { vehicleId: string; owner: { id: string; name: string }; typedCustomer: { id: string; name: string } | null; canMove: boolean }
 export interface LookupContext { appointmentToday?: ApptToday | null; udhaar?: { amountPaise: number; bills: number } | null; ownerMismatch?: OwnerMismatch | null }
 
-const STATUS: Record<string, string> = { received: "Received", inspecting: "Being checked", estimate_sent: "Waiting for customer to approve", approved: "Approved", in_progress: "Work in progress", qc: "Final check", ready: "Ready for pick-up" };
+const STATUS: Record<string, string> = { received: tk("Received"), inspecting: tk("Being checked"), estimate_sent: tk("Waiting for customer to approve"), approved: tk("Approved"), in_progress: tk("Work in progress"), qc: tk("Final check"), ready: tk("Ready for pick-up") };
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
 const box = "flex flex-col gap-2.5 rounded-xl border px-4 py-3.5";
 

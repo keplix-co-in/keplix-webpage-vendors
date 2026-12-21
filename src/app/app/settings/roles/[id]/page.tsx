@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -37,7 +37,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
   if (!q.data || !role) return <ErrorState what={tr("this role")} error={q.error ?? new Error(tr("Role not found"))} onRetry={() => q.refetch()} />;
   const locked = role.key === "owner";
   const perms = (edit ?? role.permissions).filter((p) => mvOn || !MONEY.includes(p));
-  const groups = [...PERM_GROUPS, ...(unlisted(q.data.allPermissions).length ? [{ name: "Other", items: unlisted(q.data.allPermissions).map((key) => ({ key, label: key, note: undefined as string | undefined })) }] : [])];
+  const groups = [...PERM_GROUPS, ...(unlisted(q.data.allPermissions).length ? [{ name: tk("Other"), items: unlisted(q.data.allPermissions).map((key) => ({ key, label: key, note: undefined as string | undefined })) }] : [])];
   const changed = (name !== null && name.trim() !== role.name) || (mv !== null && mv !== role.permissions.some((p) => MONEY.includes(p))) || (edit != null && (edit.length !== role.permissions.length || edit.some((p) => !role.permissions.includes(p))));
   const members = staff.data?.filter((s) => s.role.id === id && s.active) ?? [];
   const on = perms.filter((p) => !OWNER_ONLY.includes(p)).length;
@@ -63,7 +63,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
           {!locked && (
             <section aria-labelledby="mv-h" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-[22px]">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-col gap-1"><h2 id="mv-h" className="font-sans text-[17px] font-[650]">{tr("Money visibility")}</h2><span className="text-sm text-ink-2">Master switch. When off, prices, bill amounts, dues and profit are never sent to this role&apos;s phone.</span></div>
+                <div className="flex flex-col gap-1"><h2 id="mv-h" className="font-sans text-[17px] font-[650]">{tr("Money visibility")}</h2><span className="text-sm text-ink-2">{tr("Master switch. When off, prices, bill amounts, dues and profit are never sent to this role's phone.")}</span></div>
                 <Switch on={mvOn} label={tr("Money visibility")} onChange={() => { setMv(!mvOn); if (mvOn) setEdit((edit ?? role.permissions).filter((p) => !MONEY.includes(p))); }} />
               </div>
               {mvOn ? <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>{tr("Anyone with this role will see what you charge customers.")}</b> {tr("They can read prices and amounts on jobs and in estimates. Do this only for someone you trust with margins.")}</div>
@@ -73,15 +73,15 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
           {groups.map((g) => {
             const n = g.items.filter((i) => perms.includes(i.key) && !OWNER_ONLY.includes(i.key)).length;
             return (
-              <section key={g.name} aria-label={g.name} className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-[22px]">
-                <div className="mb-1 flex items-baseline justify-between"><h2 className="font-sans text-[17px] font-[650]">{g.name}</h2><span className="text-[13px] text-ink-2">{tr("{a} of {b} on", { a: n, b: g.items.length })}</span></div>
+              <section key={g.name} aria-label={tr(g.name)} className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-[22px]">
+                <div className="mb-1 flex items-baseline justify-between"><h2 className="font-sans text-[17px] font-[650]">{tr(g.name)}</h2><span className="text-[13px] text-ink-2">{tr("{a} of {b} on", { a: n, b: g.items.length })}</span></div>
                 {g.items.map((it) => {
                   const moneyLocked = MONEY.includes(it.key) && !mvOn;
                   const lock = locked || OWNER_ONLY.includes(it.key) || moneyLocked;
                   return (
                     <div key={it.key} className="flex items-center justify-between gap-3 border-t border-line-soft py-2.5 first-of-type:border-0">
-                      <span className="flex min-w-0 flex-col"><span className="text-[15px] font-medium">{it.label}</span>{(moneyLocked || it.note) && <span className="text-[13px] text-muted">{moneyLocked ? tr("Locked: money visibility is off.") : it.note}</span>}</span>
-                      <Switch on={locked || (perms.includes(it.key) && !OWNER_ONLY.includes(it.key))} disabled={lock} label={it.label} onChange={() => setEdit(perms.includes(it.key) ? perms.filter((p) => p !== it.key) : [...perms, it.key])} />
+                      <span className="flex min-w-0 flex-col"><span className="text-[15px] font-medium">{tr(it.label)}</span>{(moneyLocked || it.note) && <span className="text-[13px] text-muted">{moneyLocked ? tr("Locked: money visibility is off.") : tr(it.note!)}</span>}</span>
+                      <Switch on={locked || (perms.includes(it.key) && !OWNER_ONLY.includes(it.key))} disabled={lock} label={tr(it.label)} onChange={() => setEdit(perms.includes(it.key) ? perms.filter((p) => p !== it.key) : [...perms, it.key])} />
                     </div>
                   );
                 })}
@@ -93,7 +93,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
           <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-card p-[22px]">
             <h2 className="font-sans text-[17px] font-[650]">{tr("People in this role")}</h2>
             {members.length === 0 ? <span className="text-sm text-ink-2">{tr("Nobody is on this role yet.")}</span> : members.map((s) => <Link key={s.id} href={`/app/staff/${s.id}`} className="text-sm font-semibold underline">{s.name}</Link>)}
-            <span className="text-[13px] text-muted">Change someone&apos;s role on their staff page.</span>
+            <span className="text-[13px] text-muted">{tr("Change someone's role on their staff page.")}</span>
           </section>
           <section className="flex flex-col gap-1.5 rounded-2xl border border-line bg-card p-[22px]">
             <h2 className="font-sans text-[17px] font-[650]">{tr("What this role will see")}</h2>
@@ -103,7 +103,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
           {custom && (
             <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-card p-[22px]">
               <h2 className="font-sans text-[17px] font-[650]">{tr("Delete this role")}</h2>
-              <span className="text-sm text-ink-2">Move everyone to another role first. Past activity keeps this role&apos;s name.</span>
+              <span className="text-sm text-ink-2">{tr("Move everyone to another role first. Past activity keeps this role's name.")}</span>
               {confirmDel ? <div className="flex gap-2"><Button variant="danger" disabled={del.isPending || members.length > 0} onClick={() => del.mutate()}>{tr("Yes, delete")}</Button><Button variant="ghost" onClick={() => setConfirmDel(false)}>{tr("Keep it")}</Button></div>
                 : <Button variant="danger" className="w-fit" onClick={() => setConfirmDel(true)}>{tr("Delete role")}</Button>}
               {members.length > 0 && <span className="text-[13px] text-bad-ink">{members.length} {members.length === 1 ? tr("person is") : tr("people are")} {tr("on this role. Move them first.")}</span>}

@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { showPhone } from "@/lib/phone";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import { Card, SendList } from "@/components/work/crm";
 import { ReminderRules } from "@/components/work/ReminderRules";
 
 type Row = { vehicleId: string; customerId: string; name: string; phone: string; plate: string; car: string; svc: string; rule: string; over: boolean; week: boolean; dueText: string; optedOut: boolean; sentToday: boolean };
-const TABS = ["Due this week", "Overdue", "Sent"] as const;
+const TABS = [tk("Due this week"), tk("Overdue"), tk("Sent")] as const;
 const GRID = "grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.6fr)_130px_150px]";
 
 /** Service reminders: who is due, send each one from your own WhatsApp after checking the message. Owner and Manager. */
@@ -37,7 +37,7 @@ export default function RemindersPage() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
           <Card>
-            <div role="tablist" aria-label={tr("Reminder lists")} className="flex flex-wrap gap-1 border-b border-line">{TABS.map((x) => <button key={x} type="button" role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={`min-h-10 border-b-2 px-3.5 text-sm font-semibold ${tab === x ? "border-accent text-ink" : "border-transparent text-ink-2"}`}>{x} <span className="text-muted">{all.filter(pick[x]).length}</span></button>)}</div>
+            <div role="tablist" aria-label={tr("Reminder lists")} className="flex flex-wrap gap-1 border-b border-line">{TABS.map((x) => <button key={x} type="button" role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={`min-h-10 border-b-2 px-3.5 text-sm font-semibold ${tab === x ? "border-accent text-ink" : "border-transparent text-ink-2"}`}>{tr(x)} <span className="text-muted">{all.filter(pick[x]).length}</span></button>)}</div>
             <div role="table" aria-label={tab} className="overflow-x-auto"><div className="min-w-[760px]">
               <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Vehicle")}</span><span role="columnheader">{tr("Service")}</span><span role="columnheader">{tab === "Sent" ? tr("Sent") : "Due"}</span><span role="columnheader" className="text-right">{tr("Action")}</span></div>
               {rows.map((r) => (

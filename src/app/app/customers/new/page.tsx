@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,8 +14,8 @@ import { ALink, Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Pag
 import { Back } from "@/components/work/crm";
 import { normalizePlate } from "@/lib/plate";
 
-const FUELS = [["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["ev", "Electric"]] as const;
-const GEARS = [["manual", "Manual"], ["automatic", "Automatic"]] as const;
+const FUELS = [["petrol", tk("Petrol")], ["diesel", tk("Diesel")], ["cng", tk("CNG")], ["ev", tk("Electric")]] as const;
+const GEARS = [["manual", tk("Manual")], ["automatic", tk("Automatic")]] as const;
 const toggle = (on: boolean) => `min-h-10 rounded-xl border-[1.5px] px-4 text-sm font-semibold ${on ? "border-accent bg-[#fff0e6] text-[#9a3412]" : "border-line-strong bg-white text-ink"}`;
 const NO_CAR = { plate: "", make: "", model: "", fuel: "", gear: "", variant: "", year: "", vin: "", eng: "", km: "", ins: "", insOn: "", pucOn: "" };
 
@@ -131,7 +131,7 @@ function Inner() {
             <LField id="c-make" label={tr("Make")}><input id="c-make" value={car.make} onChange={(e) => setCar({ ...car, make: e.target.value })} placeholder={tr("Maruti")} className={FIELD_INPUT} /></LField>
             <LField id="c-model" label={tr("Model")}><input id="c-model" value={car.model} onChange={(e) => setCar({ ...car, model: e.target.value })} placeholder={tr("Swift")} className={FIELD_INPUT} /></LField>
           </div>
-          <div role="group" aria-label={tr("Fuel")} className="flex flex-wrap gap-2">{FUELS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.fuel === k} onClick={() => setCar({ ...car, fuel: car.fuel === k ? "" : k })} className={toggle(car.fuel === k)}>{l}</button>)}</div>
+          <div role="group" aria-label={tr("Fuel")} className="flex flex-wrap gap-2">{FUELS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.fuel === k} onClick={() => setCar({ ...car, fuel: car.fuel === k ? "" : k })} className={toggle(car.fuel === k)}>{tr(l)}</button>)}</div>
           <details>
             <summary className="cursor-pointer text-sm font-semibold">{tr("More car details (VIN, year, insurance, PUC)")}</summary>
             <div className="flex flex-col gap-3 pt-3">
@@ -140,7 +140,7 @@ function Inner() {
                 <LField id="v-year" label={tr("Year")}><input id="v-year" inputMode="numeric" maxLength={4} value={car.year} onChange={(e) => setCar({ ...car, year: e.target.value.replace(/\D/g, "") })} className={FIELD_INPUT} />{yearErr && <span className="text-[13px] text-bad">{yearErr}</span>}</LField>
                 <LField id="v-odo" label={tr("Odometer now (km)")}><input id="v-odo" inputMode="numeric" value={car.km} onChange={(e) => setCar({ ...car, km: e.target.value })} className={FIELD_INPUT} /></LField>
               </div>
-              <div role="group" aria-label={tr("Gearbox")} className="flex flex-wrap gap-2">{GEARS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.gear === k} onClick={() => setCar({ ...car, gear: car.gear === k ? "" : k })} className={toggle(car.gear === k)}>{l}</button>)}</div>
+              <div role="group" aria-label={tr("Gearbox")} className="flex flex-wrap gap-2">{GEARS.map(([k, l]) => <button key={k} type="button" aria-pressed={car.gear === k} onClick={() => setCar({ ...car, gear: car.gear === k ? "" : k })} className={toggle(car.gear === k)}>{tr(l)}</button>)}</div>
               <div className={FIELD_GRID}>
                 <LField id="v-vin" label={tr("VIN or chassis number")}><input id="v-vin" maxLength={17} value={car.vin} onChange={(e) => setCar({ ...car, vin: e.target.value })} aria-invalid={!!vinErr} className={`${FIELD_INPUT} uppercase`} />{vinErr && <span className="text-[13px] text-bad">{vinErr}</span>}</LField>
                 <LField id="v-eng" label={tr("Engine number")}><input id="v-eng" maxLength={30} value={car.eng} onChange={(e) => setCar({ ...car, eng: e.target.value })} className={`${FIELD_INPUT} uppercase`} /></LField>

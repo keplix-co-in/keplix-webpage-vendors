@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,12 +17,12 @@ const CAL: Record<string, string> = { present: "bg-[#d8f3e1] text-[#135c32]", ab
 const WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 /** The comparison rows from the board, mapped to the real permission keys. */
 const ROWS: { key: string; label: string; yes: string; no: string }[] = [
-  { key: "jobs.view_all", label: "See all jobs on the board", yes: "All jobs", no: "Own jobs only" },
-  { key: "jobs.edit", label: "Update work status and photos", yes: "Yes", no: "No" },
-  { key: "stock.view", label: "View parts and ask for a part", yes: "Yes", no: "No" },
-  { key: "jobs.prices", label: "See prices and amounts on jobs", yes: "Yes", no: "No" },
-  { key: "customers.phone", label: "See customer phone", yes: "Yes", no: "No" },
-  { key: "bills.create", label: "Create a bill or give a discount", yes: "Yes", no: "No" },
+  { key: "jobs.view_all", label: tk("See all jobs on the board"), yes: tk("All jobs"), no: tk("Own jobs only") },
+  { key: "jobs.edit", label: tk("Update work status and photos"), yes: tk("Yes"), no: tk("No") },
+  { key: "stock.view", label: tk("View parts and ask for a part"), yes: tk("Yes"), no: tk("No") },
+  { key: "jobs.prices", label: tk("See prices and amounts on jobs"), yes: tk("Yes"), no: tk("No") },
+  { key: "customers.phone", label: tk("See customer phone"), yes: tk("Yes"), no: tk("No") },
+  { key: "bills.create", label: tk("Create a bill or give a discount"), yes: tk("Yes"), no: tk("No") },
 ];
 
 /** One person: profile, permissions against their role, jobs this month, pay (owner), attendance, sign-in and stop access. */
@@ -93,7 +93,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
               <div role="table" aria-label={tr("Permissions")} className="overflow-hidden rounded-xl border border-line text-sm">
                 <div role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] gap-2 bg-sunken px-3 py-2 text-xs font-[650] uppercase tracking-[0.06em] text-ink-2"><span role="columnheader">{tr("Permission")}</span><span role="columnheader">{tr("Role gives")}</span><span role="columnheader">{tr("{a} has", { a: first })}</span></div>
                 {ROWS.map((r) => { const on = roleRec.permissions.includes(r.key); const v = on ? r.yes : r.no; const c = on ? "bg-[#d8f3e1] text-[#135c32]" : "bg-chip text-[#4a443b]";
-                  return <div key={r.key} role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] items-center gap-2 border-t border-line-soft px-3 py-2.5"><span role="cell" className="font-medium">{r.label}</span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{v}</span></span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{v}</span></span></div>; })}
+                  return <div key={r.key} role="row" className="grid grid-cols-[minmax(0,1.6fr)_1fr_1fr] items-center gap-2 border-t border-line-soft px-3 py-2.5"><span role="cell" className="font-medium">{tr(r.label)}</span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{tr(v)}</span></span><span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${c}`}>{tr(v)}</span></span></div>; })}
               </div>
             ) : <span className="text-sm text-ink-2">{owner ? tr("Loading the role…") : tr("{a} is on the {b} role.", { a: first, b: s.role.name })}</span>}
             <span className="text-[13px] text-muted">{tr("Money fields (prices, bills, phones) stay off for roles without them. The server never sends them.")}{owner && roleRec && <> <Link href={`/app/settings/roles/${roleRec.id}`} className="font-semibold underline">{tr("Edit the role")}</Link> {tr("to change it for everyone.")}</>}</span>
@@ -146,7 +146,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
             <h2 id="login-h" className={H2}>{tr("Login")}</h2>
             <div className="flex flex-col gap-1 text-sm"><div className="flex justify-between gap-3"><span className="text-ink-2">{tr("Sign-in")}</span><span className="font-semibold">{isOwnerRow ? tr("Email or Google") : tr("PIN on phone")}</span></div>
               {!isOwnerRow && <div className="flex justify-between gap-3"><span className="text-ink-2">{tr("PIN")}</span><span className={`font-semibold ${s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{s.hasPin ? "Set" : tr("Not set yet")}</span></div>}
-              <div className="flex justify-between gap-3"><span className="text-ink-2">{tr("Last seen")}</span><span className="font-semibold">{ago(s.lastActiveAt)}</span></div></div>
+              <div className="flex justify-between gap-3"><span className="text-ink-2">{tr("Last seen")}</span><span className="font-semibold">{ago(s.lastActiveAt, undefined, tr)}</span></div></div>
             {(owner || canReset) && !isOwnerRow && s.active && s.userId !== me.data?.user.id && (wa ? <InviteSend name={s.name} phone={s.phone} invite={wa} onClose={() => setWa(null)} /> : <Button variant="ghost" disabled={pin.isPending} onClick={() => pin.mutate()}>{s.hasPin ? tr("Reset PIN") : tr("Send invite")}</Button>)}
             {!owner && <span className="text-[13px] text-muted">{canReset ? tr("You can reset a forgotten PIN. Other changes are for the owner.") : tr("View only. Manager can see staff but not change them.")}</span>}
           </section>

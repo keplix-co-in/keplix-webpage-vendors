@@ -1,12 +1,12 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { team2, type PayRow } from "@/lib/team2";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { Button, ErrorNote } from "@/components/ui";
 
-const MODES = [["cash", "Cash"], ["upi", "UPI"], ["bank", "Bank transfer"]] as const;
+const MODES = [["cash", tk("Cash")], ["upi", tk("UPI")], ["bank", tk("Bank transfer")]] as const;
 
 /** Give a staff member an advance (owner only; the server refuses anyone else). It comes off their salary this month. */
 export function StaffAdvance({ rows, month }: { rows: PayRow[]; month: string }) {

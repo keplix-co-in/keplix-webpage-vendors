@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,10 +11,10 @@ import { formatPaise } from "@/lib/money";
 
 /** All jobs (JobsList board): every job card, any date, saved views, filters, bulk assign / export, paging. Data: GET /jobs-list. */
 type View = "all" | "open" | "ready" | "unpaid";
-const PAY_LABEL = { paid: "Paid", unpaid: "Unpaid", part: "Part paid", udhaar: "Udhaar" } as const;
+const PAY_LABEL = { paid: tk("Paid"), unpaid: tk("Unpaid"), part: tk("Part paid"), udhaar: tk("Udhaar") } as const;
 const PAY_TONE = { paid: "done", unpaid: "estimate", part: "estimate", udhaar: "bad" } as const;
 const dateIn = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-const STATUSES: [string, string][] = [["received", "Received"], ["estimate_sent", "Estimate sent"], ["approved", "Approved"], ["in_progress", "In work"], ["ready", "Ready"], ["delivered", "Delivered"]];
+const STATUSES: [string, string][] = [["received", tk("Received")], ["estimate_sent", tk("Estimate sent")], ["approved", tk("Approved")], ["in_progress", tk("In work")], ["ready", tk("Ready")], ["delivered", tk("Delivered")]];
 
 function pageList(page: number, last: number): (number | "…")[] {
   const set = new Set([1, 2, 3, last, page - 1, page, page + 1].filter((n) => n >= 1 && n <= last));
@@ -58,7 +58,7 @@ export default function AllJobs() {
   const reset = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1); setSel(new Set()); };
   const lastPage = Math.max(1, Math.ceil((d?.total ?? 0) / (d?.pageSize ?? 25)));
   const tabs: { value: View; label: string; n: number | null | undefined }[] = [
-    { value: "all", label: "All", n: d?.counts.all }, { value: "open", label: tr("Open"), n: d?.counts.open }, { value: "ready", label: tr("Ready not delivered"), n: d?.counts.ready },
+    { value: "all", label: tr("All"), n: d?.counts.all }, { value: "open", label: tr("Open"), n: d?.counts.open }, { value: "ready", label: tr("Ready not delivered"), n: d?.counts.ready },
     ...(canMoney ? [{ value: "unpaid" as View, label: tr("Unpaid"), n: d?.counts.unpaid }] : []),
   ];
   const cols = `${canManage ? "28px " : ""}minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.35fr) minmax(0,1.5fr) minmax(0,1.7fr) minmax(0,.8fr) minmax(0,1fr)${canMoney ? " minmax(0,.8fr) minmax(0,.8fr)" : ""}`;

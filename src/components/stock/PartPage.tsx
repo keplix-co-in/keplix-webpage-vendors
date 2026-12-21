@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, NoAccess, Page, TitleBlock, btnCla
 import { CARD, Pill, SMALL_BTN, ViewOnlyPill, dShort } from "./kit";
 
 const HISTORY_COLS = "70px minmax(0,1.1fr) minmax(0,1.8fr) minmax(0,1fr) 70px 60px";
-const REASONS = ["Damaged or lost", "Counted again", "Used, not on a bill", "Other"];
+const REASONS = [tk("Damaged or lost"), tk("Counted again"), tk("Used, not on a bill"), tk("Other")];
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
 /** What happened, in plain words, from one stock movement. */
@@ -99,7 +99,7 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
               <button type="button" aria-label={tr("Add one")} disabled={viewOnly} onClick={() => { setDelta(delta + 1); setFixMsg(""); }} className={SMALL_BTN}>+</button>
               <span className="text-[13px] text-muted">{tr("New count:")} <strong className="text-ink">{fmtQty(Math.max(0, onHand + delta))}</strong></span>
             </div>
-            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Reason (required)")}</span><div className="flex flex-wrap gap-2">{REASONS.map((r) => <Pill key={r} on={reason === r} disabled={viewOnly} onClick={() => { setReason(r); setFixMsg(""); }}>{r}</Pill>)}</div></div>
+            <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Reason (required)")}</span><div className="flex flex-wrap gap-2">{REASONS.map((r) => <Pill key={r} on={reason === r} disabled={viewOnly} onClick={() => { setReason(r); setFixMsg(""); }}>{tr(r)}</Pill>)}</div></div>
             <button type="button" disabled={viewOnly || fix.isPending} onClick={() => { if (delta !== 0 && reason) fix.mutate(); else setFixMsg(tr("Choose a change and a reason first.")); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save correction")}</button>
             {fixMsg && <span role="status" className="text-sm font-semibold text-[#135c32]">{fixMsg}</span>}
             <ErrorNote error={fix.error} />

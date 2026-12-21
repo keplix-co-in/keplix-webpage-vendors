@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { ErrorNote } from "@/components/ui";
 import { Btn, NoAccess, Page, TABLE_HEAD, TABLE_ROW, Tile, TILE_GRID, TitleBlock } from "@/components/work";
 import { Back, Card, Note, Pill } from "@/components/work/crm";
 
-const FIELDS = [["name", "Name"], ["phone", "Phone"], ["plate", "Number plate"], ["car", "Make and model"], ["", "Do not import"]] as const;
+const FIELDS = [["name", tk("Name")], ["phone", tk("Phone")], ["plate", tk("Number plate")], ["car", tk("Make and model")], ["", tk("Do not import")]] as const;
 const GUESS: Record<string, string> = { name: "name", party: "name", phone: "phone", mobile: "phone", plate: "plate", vehicle: "plate", reg: "plate", car: "car", model: "car" };
 
 function csv(text: string) {
@@ -46,7 +46,7 @@ export default function ImportPage() {
       {step === 2 && (
         <Card title={tr("Match your columns")}>
           <span className="text-sm text-ink-2">{tr("Step 2 of 4. File: {a} · {b} rows.", { a: file, b: Math.max(0, table.length - 1) })}</span>
-          {(table[0] ?? []).map((h, i) => <div key={i} className="flex flex-wrap items-center gap-3 border-t border-[#f0ece4] pt-2 text-sm"><span className="w-40 font-semibold">{h}</span><span className="text-ink-2">{tr("goes into")}</span><select aria-label={tr("{a} goes into", { a: h })} value={map[i] ?? ""} onChange={(e) => setMap(map.map((m, j) => (j === i ? e.target.value : m)))} className="h-10 rounded-lg border border-line-strong bg-white px-2">{FIELDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><span className="text-[13px] text-muted">{table.slice(1, 4).map((r) => r[i]).filter(Boolean).join(", ")}</span></div>)}
+          {(table[0] ?? []).map((h, i) => <div key={i} className="flex flex-wrap items-center gap-3 border-t border-[#f0ece4] pt-2 text-sm"><span className="w-40 font-semibold">{h}</span><span className="text-ink-2">{tr("goes into")}</span><select aria-label={tr("{a} goes into", { a: h })} value={map[i] ?? ""} onChange={(e) => setMap(map.map((m, j) => (j === i ? e.target.value : m)))} className="h-10 rounded-lg border border-line-strong bg-white px-2">{FIELDS.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select><span className="text-[13px] text-muted">{table.slice(1, 4).map((r) => r[i]).filter(Boolean).join(", ")}</span></div>)}
           {!(map.includes("name") && map.includes("phone")) && <Note tone="warn">{tr("Pick a column for Name and one for Phone to go on.")}</Note>}
           <div className="flex gap-3"><Btn kind="secondary" onClick={() => setStep(1)}>{tr("Back")}</Btn><Btn disabled={run.isPending || !(map.includes("name") && map.includes("phone"))} onClick={() => run.mutate(true)}>{tr("Check the data")}</Btn></div>
         </Card>
@@ -55,9 +55,9 @@ export default function ImportPage() {
         <Card title={tr("Check before adding")}>
           <span className="text-sm text-ink-2">{tr("Step 3 of 4. Nothing is saved yet.")}</span>
           <div className={TILE_GRID}><Tile label={tr("Rows in file")} value={res.summary.total} /><Tile label={tr("Ready to add")} value={res.summary.ok} color="#135c32" /><Tile label={tr("Already here (duplicates)")} value={res.summary.duplicate} color="#7a4b05" /><Tile label={tr("Need a fix")} value={res.summary.invalid} color="#b42318" /></div>
-          <div role="table" aria-label={tr("Preview")} className="max-h-80 overflow-auto"><div className="min-w-[640px]"><div role="row" className={`${TABLE_HEAD} grid-cols-[1.2fr_130px_130px_1fr_110px]`}>{[tr("Name"), tr("Phone"), tr("Plate"), "Car", tr("Status")].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
-            {res.preview.slice(0, 100).map((p) => <div role="row" key={p.row} className={`${TABLE_ROW} grid-cols-[1.2fr_130px_130px_1fr_110px]`}><span role="cell">{p.name || "-"}</span><span role="cell">{p.phone}</span><span role="cell">{p.plate}</span><span role="cell">{p.car}</span><span role="cell" className="flex flex-col gap-0.5"><span><Pill tone={p.status === "ok" ? "green" : p.status === "duplicate" ? "amber" : "red"}>{p.status === "ok" ? tr("Ready") : p.status === "duplicate" ? tr("Duplicate") : "Fix"}</Pill></span>{p.reason && <span className="text-xs text-muted">{p.reason}</span>}</span></div>)}</div></div>
-          <label className="flex flex-col gap-1 text-sm font-semibold">Why may you keep these customers&apos; details?
+          <div role="table" aria-label={tr("Preview")} className="max-h-80 overflow-auto"><div className="min-w-[640px]"><div role="row" className={`${TABLE_HEAD} grid-cols-[1.2fr_130px_130px_1fr_110px]`}>{[tr("Name"), tr("Phone"), tr("Plate"), tr("Car"), tr("Status")].map((h) => <span role="columnheader" key={h}>{h}</span>)}</div>
+            {res.preview.slice(0, 100).map((p) => <div role="row" key={p.row} className={`${TABLE_ROW} grid-cols-[1.2fr_130px_130px_1fr_110px]`}><span role="cell">{p.name || "-"}</span><span role="cell">{p.phone}</span><span role="cell">{p.plate}</span><span role="cell">{p.car}</span><span role="cell" className="flex flex-col gap-0.5"><span><Pill tone={p.status === "ok" ? "green" : p.status === "duplicate" ? "amber" : "red"}>{p.status === "ok" ? tr("Ready") : p.status === "duplicate" ? tr("Duplicate") : tr("Fix")}</Pill></span>{p.reason && <span className="text-xs text-muted">{p.reason}</span>}</span></div>)}</div></div>
+          <label className="flex flex-col gap-1 text-sm font-semibold">{tr("Why may you keep these customers' details?")}
             <select value={basis} onChange={(e) => setBasis(e.target.value as ConsentBasis | "")} className="min-h-11 rounded-xl border border-line-strong bg-white px-3 font-normal">
               <option value="">{tr("Choose one")}</option><option value="own_customers">{tr("They are my own customers (they brought a vehicle to my garage)")}</option><option value="customer_agreed">{tr("They agreed to give me their details")}</option><option value="legal_duty">{tr("I must keep them by law (tax or warranty records)")}</option>
             </select>

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { LangSwitch } from "@/components/LangSwitch";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,11 +11,11 @@ import { NAV_ICONS } from "@/components/AppShell";
 
 /** One-line helper under each destination (static copy from the Ph-More board; no numbers). */
 const SUB: Record<string, string> = {
-  "/app/appointments": "Calendar and bookings", "/app/customers": "People and their cars", "/app/bills": "GST invoices and the money on them",
-  "/app/udhaar": "Who owes you", "/app/cash": "Count cash, close the day", "/app/export": "Files for your CA and Tally",
-  "/app/parts": "Parts, counts, what the shelf is worth", "/app/purchases/new": "Type a supplier bill, or send parts back",
-  "/app/purchases": "Parts that came in, and what you owe", "/app/reports": "Profit per job, sales, parts, udhaar ageing",
-  "/app/staff": "Who can see what", "/app/attendance": "Present, absent, leave", "/app/settings": "Garage, payments, roles and more",
+  "/app/appointments": tk("Calendar and bookings"), "/app/customers": tk("People and their cars"), "/app/bills": tk("GST invoices and the money on them"),
+  "/app/udhaar": tk("Who owes you"), "/app/cash": tk("Count cash, close the day"), "/app/export": tk("Files for your CA and Tally"),
+  "/app/parts": tk("Parts, counts, what the shelf is worth"), "/app/purchases/new": tk("Type a supplier bill, or send parts back"),
+  "/app/purchases": tk("Parts that came in, and what you owe"), "/app/reports": tk("Profit per job, sales, parts, udhaar ageing"),
+  "/app/staff": tk("Who can see what"), "/app/attendance": tk("Present, absent, leave"), "/app/settings": tk("Garage, payments, roles and more"),
 };
 
 export default function More() {
@@ -41,7 +41,7 @@ export default function More() {
         {items.map((n, i) => (
           <Link key={n.href} href={n.href} className={`flex min-h-[52px] items-center gap-3 px-3.5 py-1 ${i ? "border-t border-line-soft" : ""}`}>
             <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-sunken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[n.href]} /></svg></span>
-            <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{tr(n.label)}</span><span className="text-[13px] text-muted">{SUB[n.href] ?? n.group}</span></span>
+            <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{tr(n.label)}</span><span className="text-[13px] text-muted">{tr(SUB[n.href] ?? n.group)}</span></span>
           </Link>
         ))}
       </div>

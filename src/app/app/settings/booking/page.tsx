@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import qrcode from "qrcode-generator";
@@ -11,7 +11,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, NoAccess, Page, TitleBlock } from "@/components/work";
 import { Toggle } from "@/components/work/Toggle";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = [tk("Mon"), tk("Tue"), tk("Wed"), tk("Thu"), tk("Fri"), tk("Sat"), tk("Sun")];
 const Card = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section aria-labelledby={id} className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-5"><h2 id={id} className="m-0 font-sans text-[17px] font-[650] tracking-normal">{title}</h2>{children}</section>
 );
@@ -104,9 +104,9 @@ export default function BookingSettingsPage() {
               <div className="flex max-w-[520px] flex-col gap-2.5">
                 {DAYS.map((d, i) => { const h = s.hours[i]; const upd = (v: { open: string; close: string } | null) => set({ hours: s.hours.map((x, j) => (j === i ? v : x)) }); return (
                   <div key={d} className="grid grid-cols-[56px_1fr_1fr_70px] items-center gap-2.5">
-                    <span className="text-sm font-[650]">{d}</span>
-                    <Time key={`o${h?.open}-${h?.close}`} label={`${d} opens`} disabled={dis || !h} value={h?.open ?? ""} onSave={(t) => upd({ open: t, close: h!.close })} />
-                    <Time key={`c${h?.open}-${h?.close}`} label={`${d} closes`} disabled={dis || !h} value={h?.close ?? ""} onSave={(t) => upd({ open: h!.open, close: t })} />
+                    <span className="text-sm font-[650]">{tr(d)}</span>
+                    <Time key={`o${h?.open}-${h?.close}`} label={tr("{a} opens", { a: tr(d) })} disabled={dis || !h} value={h?.open ?? ""} onSave={(t) => upd({ open: t, close: h!.close })} />
+                    <Time key={`c${h?.open}-${h?.close}`} label={tr("{a} closes", { a: tr(d) })} disabled={dis || !h} value={h?.close ?? ""} onSave={(t) => upd({ open: h!.open, close: t })} />
                     <span><button type="button" disabled={dis} onClick={() => upd(h ? null : { open: "09:00", close: "19:00" })} className={`rounded-full px-2.5 py-[3px] text-xs font-[650] disabled:opacity-60 ${h ? "bg-[#d8f3e1] text-[#135c32]" : "bg-[#efece5] text-[#4a443b]"}`}>{h ? tr("Open") : tr("Closed")}</button></span>
                   </div>
                 ); })}

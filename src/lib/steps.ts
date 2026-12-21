@@ -1,3 +1,4 @@
+import { tk } from "@/lib/i18n";
 import { body, request } from "./api";
 import { callablePhone } from "./phone";
 
@@ -36,7 +37,7 @@ export const steps = {
 export const STEP_ROUTES: Record<string, (id: string) => string> = {
   new: (id) => `/app/jobs/${id}/checkin`, work: (id) => `/app/jobs/${id}`, bill: (id) => `/app/jobs/${id}/bill`, handover: (id) => `/app/jobs/${id}/handover`,
 };
-export const STEP_LABELS: Record<string, string> = { new: "New job & check-in", work: "Estimate & work", bill: "Bill", handover: "Handover" };
+export const STEP_LABELS: Record<string, string> = { new: tk("New job & check-in"), work: tk("Estimate & work"), bill: tk("Bill"), handover: tk("Handover") };
 export const inr = (paise: number | null | undefined) => (paise == null ? "" : "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }));
 export const toPaise = (s: string) => { const n = Number(s.replace(/[₹,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null; };
 export const waLink = (phone: string | undefined | null, text: string) => {

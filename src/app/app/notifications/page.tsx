@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { Page, TitleBlock } from "@/components/work";
 
 /** Notifications (Notifications board). Rows come from GET /notifications/feed (live data, role-scoped). "Read" is remembered in this browser. */
-const TABS = ["All", "Approvals", "Payments", "Staff", "System"] as const;
+const TABS = [tk("All"), tk("Approvals"), tk("Payments"), tk("Staff"), tk("System")] as const;
 const COLORS: Record<FeedItem["tone"], [string, string]> = { approve: ["#fdf0c8", "#7a4b05"], pay: ["#d8f3e1", "#135c32"], staff: ["#dde8fd", "#1d3f99"], sys: ["#efece5", "#4a443b"], warn: ["#fde0dc", "#9b1c1c"] };
 const ICONS: Record<string, string> = {
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
@@ -32,7 +32,7 @@ function when(iso: string) {
   const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const diff = Math.round((new Date(day(new Date())).getTime() - new Date(day(d)).getTime()) / 86_400_000);
   if (diff <= 0) return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).replace(/ ([ap]m)/i, " $1").toLowerCase();
-  if (diff === 1) return "Yesterday";
+  if (diff === 1) return tk("Yesterday");
   if (diff < 7) return d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
@@ -65,7 +65,7 @@ function NotificationsDesk() {
           const on = tab === t;
           return (
             <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setTab(t)} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-[650] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-white text-ink"}`}>
-              {t}<span className={`rounded-full px-2 py-px text-xs tabular-nums text-ink ${on ? "bg-white" : "bg-[#f2efe8]"}`}>{unread(t)}</span>
+              {tr(t)}<span className={`rounded-full px-2 py-px text-xs tabular-nums text-ink ${on ? "bg-white" : "bg-[#f2efe8]"}`}>{unread(t)}</span>
             </button>
           );
         })}
@@ -81,7 +81,7 @@ function NotificationsDesk() {
               <div key={n.id} className={`flex flex-wrap items-center gap-3.5 px-[18px] py-3.5 ${i ? "border-t border-[#f0ece4]" : ""} ${i === 0 ? "rounded-t-2xl" : ""} ${i === shown.length - 1 ? "rounded-b-2xl" : ""}`} style={{ background: isNew ? "#faf8f4" : "#ffffff" }}>
                 <span aria-hidden className="grid size-10 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[n.icon] ?? ICONS.clock} /></svg></span>
                 <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5"><span className="text-[15px]" style={{ fontWeight: isNew ? 650 : 500 }}>{isNew && <span className="sr-only">{tr("New:")} </span>}{n.title}</span><span className="text-[13px] text-muted">{n.note}</span></div>
-                <span className="text-[13px] tabular-nums text-muted">{when(n.at)}</span>
+                <span className="text-[13px] tabular-nums text-muted">{tr(when(n.at))}</span>
                 <Link href={n.href} onClick={() => save(new Set([...read, n.id]))} className="inline-flex min-h-10 items-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper">{n.cta}</Link>
               </div>
             );

@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,7 +10,7 @@ import { Button, ErrorNote, Field, Input, NoAccess } from "@/components/ui";
 import { Crumb, PageHeader } from "@/components/ui";
 import { FOOT, H2, SEC, SUB } from "@/components/settingsKit";
 
-const BASIS: [string, string][] = [["ownCustomers", "Own customers (service and billing)"], ["customerAgreed", "Customer agreed"], ["legalDuty", "Legal duty"], ["noBasisRecorded", "Not recorded"]];
+const BASIS: [string, string][] = [["ownCustomers", tk("Own customers (service and billing)")], ["customerAgreed", tk("Customer agreed")], ["legalDuty", tk("Legal duty")], ["noBasisRecorded", tk("Not recorded")]];
 
 /** DPDP Act 2023: a customer's data copy, erasure, the reason you hold their details, and how long each record is kept. */
 function PrivacySection() {
@@ -28,7 +28,7 @@ function PrivacySection() {
   return (
     <section className={SEC}><h2 className={H2}>{tr("Customer privacy")}</h2>
       <p className={SUB}>{tr("Customers can ask for a copy of what you hold, or ask you to erase it. Both are done here and saved in the audit log.")}</p>
-      {c && <div className="flex flex-col gap-1 text-sm"><b>{tr("Why you hold")} {c.total} customers&apos; details</b>{BASIS.map(([k, l]) => <span key={k} className="text-ink-2">{l}: {c[k as keyof typeof c]}</span>)}{c.noBasisRecorded > 0 && <span className={FOOT}>{tr("Customers added by hand have no reason recorded. Importing a list asks for the reason.")}</span>}</div>}
+      {c && <div className="flex flex-col gap-1 text-sm"><b>{tr("Why you hold")} {c.total} customers&apos; details</b>{BASIS.map(([k, l]) => <span key={k} className="text-ink-2">{tr(l)}: {c[k as keyof typeof c]}</span>)}{c.noBasisRecorded > 0 && <span className={FOOT}>{tr("Customers added by hand have no reason recorded. Importing a list asks for the reason.")}</span>}</div>}
       <Field label={tr("Find a customer")} hint={tr("Type a name or phone number.")}><Input value={q} onChange={(e) => { setQ(e.target.value); setDone(""); }} /></Field>
       {(found.data ?? []).slice(0, 6).map((x) => (
         <div key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-sm"><span><b>{x.name}</b> <span className="text-ink-2">{x.phone ?? ""}</span></span>

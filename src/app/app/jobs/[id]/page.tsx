@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -299,7 +299,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
 }
 
 /** Plain words for a job event, using its payload when there is one. */
-const STATUS_WORDS: Record<string, string> = { received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved", in_progress: "In work", qc: "Quality check", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled" };
+const STATUS_WORDS: Record<string, string> = { received: tk("Received"), inspecting: tk("Inspecting"), estimate_sent: tk("Estimate sent"), approved: tk("Approved"), in_progress: tk("In work"), qc: tk("Quality check"), ready: tk("Ready"), delivered: tk("Delivered"), cancelled: tk("Cancelled") };
 function logText(e: { type: string; payload?: unknown }, tr: (s: string, v?: Record<string, string | number | null | undefined>) => string): string {
   const p = (e.payload ?? {}) as Record<string, unknown>;
   switch (e.type) {

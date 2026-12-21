@@ -35,7 +35,7 @@ export default function AgeingReport() {
       <div className="flex flex-col gap-3">
         <ALink href="/app/reports" className="self-start">{tr("All reports")}</ALink>
         <TitleBlock title={tr("Udhaar ageing")} subtitle={tr("Who owes you money, grouped by how old the udhaar is. The older it gets, the harder it is to get back.")}>
-          <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar-ageing.csv", rows.map((c) => ({ Customer: c.customer.name, Vehicle: c.plate ?? "", "Age (days)": c.ageDays, "Owed (₹)": c.balancePaise / 100, Bucket: c.bucket })))}>{"Download Excel"}</button>
+          <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar-ageing.csv", rows.map((c) => ({ Customer: c.customer.name, Vehicle: c.plate ?? "", "Age (days)": c.ageDays, "Owed (₹)": c.balancePaise / 100, Bucket: c.bucket })))}>{tr("Download Excel")}</button>
           {canRemind && <button type="button" className={btnClass("secondary")} disabled={over.isPending} onClick={() => over.mutate()}>{tr("Remind everyone over 30 days")}</button>}
         </TitleBlock>
       </div>
@@ -43,10 +43,10 @@ export default function AgeingReport() {
       {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c.customer.name, c.balancePaise))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
       {d && (
         <div className={TILE_GRID}>
-          <Tile label={tr("Total udhaar")} value={formatPaise(total)} note={rows.length ? `${rows.length} customer${rows.length === 1 ? "" : "s"}` : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />
-          <Tile label={tr("Oldest")} value={oldest ? `${oldest.ageDays} days` : "None"} note={oldest ? oldest.customer.name : tr("All clear")} />
+          <Tile label={tr("Total udhaar")} value={formatPaise(total)} note={rows.length ? (rows.length === 1 ? tr("1 customer") : tr("{a} customers", { a: rows.length })) : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />
+          <Tile label={tr("Oldest")} value={oldest ? tr("{a} days", { a: oldest.ageDays }) : tr("None")} note={oldest ? oldest.customer.name : tr("All clear")} />
           <Tile label={tr("Over 30 days")} value={formatPaise(over30)} note={rows.length ? tr("{a}% of the total", { a: total ? Math.round((over30 / total) * 100) : 0 }) : tr("Nothing late")} color={over30 ? "#b42318" : "#15803d"} />
-          <Tile label={tr("Average age")} value={rows.length ? `${d.averageAgeDays ?? 0} days` : "None"} note={rows.length ? tr("weighted by amount") : ""} />
+          <Tile label={tr("Average age")} value={rows.length ? tr("{a} days", { a: d.averageAgeDays ?? 0 }) : tr("None")} note={rows.length ? tr("weighted by amount") : ""} />
         </div>
       )}
       {d && !empty && (
@@ -58,7 +58,7 @@ export default function AgeingReport() {
               {d.buckets.map((b) => (
                 <div key={b.key} aria-hidden="true" className="flex flex-col gap-2">
                   <div className="flex h-[120px] items-end rounded-lg bg-[#faf8f4]"><div className="w-full rounded-lg" style={{ height: `${Math.round((b.totalPaise / max) * 120)}px`, background: B[b.key]?.bar ?? "#d4cec2" }} /></div>
-                  <div className="flex flex-col"><span className="text-[13px] font-semibold text-ink-2">{b.label}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.customers === 0 ? tr("No one here") : `${b.customers} customer${b.customers === 1 ? "" : "s"}`}</span></div>
+                  <div className="flex flex-col"><span className="text-[13px] font-semibold text-ink-2">{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.customers === 0 ? tr("No one here") : (b.customers === 1 ? tr("1 customer") : tr("{a} customers", { a: b.customers }))}</span></div>
                 </div>
               ))}
             </div>
@@ -74,7 +74,7 @@ export default function AgeingReport() {
                   <span role="cell">{c.plate ? <Plate plate={c.plate} size="sm" /> : "—"}</span>
                   <span role="cell">{tr("{a} days", { a: c.ageDays })}</span>
                   <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(c.balancePaise)}</span>
-                  <span role="cell"><Chip tone={B[c.bucket]?.tone ?? "received"}>{d.buckets.find((b) => b.key === c.bucket)?.label ?? c.bucket}</Chip></span>
+                  <span role="cell"><Chip tone={B[c.bucket]?.tone ?? "received"}>{tr(d.buckets.find((b) => b.key === c.bucket)?.label ?? c.bucket)}</Chip></span>
                   <span role="cell" className="text-right">{canRemind && <a target="_blank" rel="noreferrer" href={waLink(c.customer.phone, msg(c.customer.name, c.balancePaise))} onClick={() => remind.mutate(c.customer.id)} className={btnClass("small")}>{tr("Remind")}</a>}</span>
                 </div>
               ))}

@@ -78,7 +78,7 @@ export default function StaffPage() {
                   <span role="cell">{s.role.name}</span>
                   <span role="cell" className="tabular-nums">{owner ? s.phone ?? "" : ""}</span>
                   <span role="cell" className={`font-semibold ${isOwner ? "text-muted" : s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{isOwner ? tr("Email login") : s.hasPin ? "Set" : tr("Not set")}</span>
-                  <span role="cell">{ago(s.lastActiveAt)}</span>
+                  <span role="cell">{ago(s.lastActiveAt, undefined, tr)}</span>
                   <span role="cell"><span className={`inline-block rounded-full px-2.5 py-[3px] text-xs font-[650] ${st.c}`}>{st.l}</span></span>
                   {acts && (
                     <span role="cell" className="relative flex items-center justify-end gap-1.5">

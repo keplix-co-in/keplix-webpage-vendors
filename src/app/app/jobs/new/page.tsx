@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +19,7 @@ import { istLocalToIso } from "@/lib/dates";
 import { steps, waLink } from "@/lib/steps";
 
 const FUELS = ["petrol", "diesel", "cng", "ev", "lpg", "hybrid"] as const;
-const CHIPS = ["Periodic service", "Brake noise", "AC not cooling", "Engine light on", "Vibration", "Dent and paint", "Battery", "Tyres"];
+const CHIPS = [tk("Periodic service"), tk("Brake noise"), tk("AC not cooling"), tk("Engine light on"), tk("Vibration"), tk("Dent and paint"), tk("Battery"), tk("Tyres")];
 const firstOf = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] ?? "";
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 

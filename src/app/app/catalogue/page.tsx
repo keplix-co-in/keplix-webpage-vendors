@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type CatRow, type SizePrice } from "@/lib/api";
@@ -9,7 +9,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { FIELD_INPUT, FIELD_LABEL, FOOT_NOTE, NoAccess, Page, TitleBlock, btnClass } from "@/components/work";
 import { CARD, Pill, ViewOnlyPill } from "@/components/stock/kit";
 
-const TYPES = ["Service", "Brakes", "Tyres", "AC", "Electrical", "Clutch"];
+const TYPES = [tk("Service"), tk("Brakes"), tk("Tyres"), tk("AC"), tk("Electrical"), tk("Clutch")];
 const fmtTime = (h?: number) => (!h ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${h} ${h === 1 ? "hour" : "hours"}`);
 /** "3 hours", "45 min", "1.5" (hours) -> hours. Blank or unreadable -> 0. */
 function parseTime(t: string): number {
@@ -41,7 +41,7 @@ export default function Catalogue() {
       const prices: SizePrice[] = doc.prices.length ? doc.prices.map((p, i) => (i === 0 ? { ...p, pricePaise, hours } : p)) : [{ size: "All cars", cars: "", pricePaise, hours }];
       return api.saveService(sel, { name: f.name.trim(), groupName: f.type, prices });
     },
-    onSuccess: async (s) => { setSel(s.id); setMsg(sel === "new" ? "Saved. It shows in the list." : "Saved. New jobs use this price. Old bills stay as they were."); await qc.invalidateQueries({ queryKey: ["catalogue"] }); void qc.invalidateQueries({ queryKey: ["service-names"] }); },
+    onSuccess: async (s) => { setSel(s.id); setMsg(sel === "new" ? tk("Saved. It shows in the list.") : tk("Saved. New jobs use this price. Old bills stay as they were.")); await qc.invalidateQueries({ queryKey: ["catalogue"] }); void qc.invalidateQueries({ queryKey: ["service-names"] }); },
   });
   if (!allowed) return <Page><NoAccess need={tr("View services")} person={me?.user.name} role={me?.role.name} /></Page>;
   const shown = rows.filter((r) => cat === "All" || r.groupName === cat || (cat === "Service" && !r.groupName));
@@ -55,7 +55,7 @@ export default function Catalogue() {
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
         <section aria-labelledby="sv-h" className={`${CARD} flex-[999_1_560px]`}>
-          <div className="flex flex-wrap items-center gap-2"><h2 id="sv-h" className="m-0 mr-3 font-sans text-[17px] font-[650]">{tr("All services")}</h2>{["All", ...types].map((c) => <Pill key={c} on={c === cat} onClick={() => setCat(c)}>{c}</Pill>)}</div>
+          <div className="flex flex-wrap items-center gap-2"><h2 id="sv-h" className="m-0 mr-3 font-sans text-[17px] font-[650]">{tr("All services")}</h2>{["All", ...types].map((c) => <Pill key={c} on={c === cat} onClick={() => setCat(c)}>{tr(c)}</Pill>)}</div>
           {d.isLoading && <Loading />}<ErrorNote error={d.error} />
           <div className="overflow-x-auto"><div role="table" aria-label={tr("Services")} className="flex min-w-[520px] flex-col">
             <div role="row" className="grid gap-2.5 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2" style={{ gridTemplateColumns: "minmax(0,2fr) 110px 90px 90px" }}><span role="columnheader">{tr("Service")}</span><span role="columnheader" className="text-right">{tr("Price")}</span><span role="columnheader" className="text-right">{tr("Time")}</span><span role="columnheader"><span className="sr-only">{tr("Edit")}</span></span></div>
@@ -76,11 +76,11 @@ export default function Catalogue() {
             <div className="flex flex-col gap-1.5"><label htmlFor="ed-p" className={FIELD_LABEL}>{tr("Price (₹)")}</label><input id="ed-p" type="text" inputMode="decimal" value={f.price} disabled={lock || !editing} onChange={(e) => setF({ ...f, price: e.target.value })} className={FIELD_INPUT} /></div>
             <div className="flex flex-col gap-1.5"><label htmlFor="ed-t" className={FIELD_LABEL}>{tr("Time it takes")}</label><input id="ed-t" type="text" value={f.time} disabled={lock || !editing} onChange={(e) => setF({ ...f, time: e.target.value })} className={FIELD_INPUT} /></div>
           </div>
-          <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Type")}</span><div className="flex flex-wrap gap-2">{types.map((c) => <Pill key={c} on={c === f.type} disabled={lock || !editing} onClick={() => setF({ ...f, type: c })}>{c}</Pill>)}</div></div>
+          <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Type")}</span><div className="flex flex-wrap gap-2">{types.map((c) => <Pill key={c} on={c === f.type} disabled={lock || !editing} onClick={() => setF({ ...f, type: c })}>{tr(c)}</Pill>)}</div></div>
           <span className="text-[13px] text-muted">{tr("GST 18% is added on the bill. Parts are priced on the Stock page.")}</span>
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" disabled={lock || !editing || !f.name.trim() || !(rupeesToPaise(f.price) ?? 0) || save.isPending} onClick={() => { setMsg(""); save.mutate(); }} className={btnClass("primary")}>{tr("Save service")}</button>
-            {msg && <span role="status" className="text-sm font-semibold text-[#135c32]">{msg}</span>}
+            {msg && <span role="status" className="text-sm font-semibold text-[#135c32]">{tr(msg)}</span>}
           </div>
           <ErrorNote error={save.error} />
         </aside>

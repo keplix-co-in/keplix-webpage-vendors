@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,7 +25,7 @@ export default function BillNew() {
   const parts = useQuery({ queryKey: ["parts", find], queryFn: () => api.parts({ q: find }), enabled: allowed && find.length >= 2 });
   // Restoring the saved draft needs localStorage, which only exists after mount (SSR-safe), so setState in this one-shot effect is intended.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d) { setName(d.name ?? ""); setPhone(d.phone ?? ""); setLines(d.lines ?? [blank()]); setDisc(d.disc ?? ""); setNote(d.note ?? ""); setMsg(tr("Draft restored.")); } } catch { /* ignore */ } }, []);
+  useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d) { setName(d.name ?? ""); setPhone(d.phone ?? ""); setLines(d.lines ?? [blank()]); setDisc(d.disc ?? ""); setNote(d.note ?? ""); setMsg(tk("Draft restored.")); } } catch { /* ignore */ } }, []);
   const regular = me?.garage.gstType === "regular";
   const items = lines.reduce((s, l) => s + Math.round((Number(l.qty) || 0) * (rupeesToPaise(l.rate) ?? 0)), 0);
   const discP = rupeesToPaise(disc) ?? 0; const taxable = Math.max(0, items - discP);
@@ -89,8 +89,8 @@ export default function BillNew() {
             </div>
             <div className="flex flex-col gap-1.5"><label htmlFor="bn-n" className={FIELD_LABEL}>{tr("Note on the bill (optional)")}</label><input id="bn-n" value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_INPUT} /></div>
           </FormSection>
-          <ErrorNote error={create.error} />{msg && <p role="status" className="m-0 text-sm font-semibold text-ok">{msg}</p>}
-          <div className="flex flex-wrap gap-2.5"><button type="submit" className={btnClass("primary")} disabled={!ok || create.isPending}>{tr("Create bill")}</button><button type="button" className={btnClass("secondary")} onClick={() => { localStorage.setItem(DRAFT, JSON.stringify({ name, phone, lines, disc, note })); setMsg(tr("Draft saved on this device.")); }}>{tr("Save as draft")}</button></div>
+          <ErrorNote error={create.error} />{msg && <p role="status" className="m-0 text-sm font-semibold text-ok">{tr(msg)}</p>}
+          <div className="flex flex-wrap gap-2.5"><button type="submit" className={btnClass("primary")} disabled={!ok || create.isPending}>{tr("Create bill")}</button><button type="button" className={btnClass("secondary")} onClick={() => { localStorage.setItem(DRAFT, JSON.stringify({ name, phone, lines, disc, note })); setMsg(tk("Draft saved on this device.")); }}>{tr("Save as draft")}</button></div>
         </form>
         <aside className={FORM_ASIDE}>
           <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">{tr("Bill summary")}</h2>

@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { callablePhone } from "@/lib/phone";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { DataTable, ErrorState, Loading, NoAccess, PlateChip } from "@/component
 import { RSection, RTile, RTiles, ReportHead } from "@/components/reports";
 
 const fd = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const VISIT_LABEL: Record<string, string> = { "1": "1 visit", "2": "2 visits", "3-4": "3 or 4 visits", "5+": "5 or more" };
+const VISIT_LABEL: Record<string, string> = { "1": tk("1 visit"), "2": tk("2 visits"), "3-4": tk("3 or 4 visits"), "5+": tk("5 or more") };
 
 /** Customer report: new and returning, visit counts, top spenders, customers who went quiet. Owner and Accountant. */
 export default function CustomerReport() {
@@ -44,7 +44,7 @@ export default function CustomerReport() {
           <span className="text-[13px] text-muted">{tr("Counts are people, not jobs.")}</span>
         </RSection>
         <RSection id="vp-h" title={tr("Visits per customer, last 12 months")}>
-          {Object.entries(VISIT_LABEL).map(([k, l]) => <div key={k} className="flex items-center gap-3 text-sm"><span className="w-28">{l}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-sunken"><span className="block h-full bg-[#17140f]" style={{ width: `${Math.round(((d.visits[k] ?? 0) / maxV) * 100)}%` }} /></span><b className="w-10 text-right tabular-nums">{d.visits[k] ?? 0}</b></div>)}
+          {Object.entries(VISIT_LABEL).map(([k, l]) => <div key={k} className="flex items-center gap-3 text-sm"><span className="w-28">{tr(l)}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-sunken"><span className="block h-full bg-[#17140f]" style={{ width: `${Math.round(((d.visits[k] ?? 0) / maxV) * 100)}%` }} /></span><b className="w-10 text-right tabular-nums">{d.visits[k] ?? 0}</b></div>)}
           <span className="text-[13px] text-muted">{tr("Customers who come 3 or more times a year are the ones worth a thank-you call.")}</span>
         </RSection>
       </div>

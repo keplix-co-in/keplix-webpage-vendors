@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,14 +7,14 @@ import { api } from "@/lib/api";
 import { apiC, apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
-import { ALink, Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
+import { ALink, Btn, Chip, JOB_LABEL, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
 import { Back } from "@/components/work/crm";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { callablePhone, isPlaceholderPhone } from "@/lib/phone";
 
 const VG = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]";
-const TABS = ["Jobs", "Bills & Udhaar", "Complaints", "Reminders"] as const;
+const TABS = [tk("Jobs"), tk("Bills & Udhaar"), tk("Complaints"), tk("Reminders")] as const;
 const mon = (d: string) => new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 /** One customer: details (editable), vehicles with last service and next due, history tabs. Mechanics are refused by the server. */
@@ -43,11 +43,11 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const consent = c.whatsappOk !== false;
   const setF = (p: Partial<NonNullable<typeof d>>) => setD({ ...cur, ...p });
   const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (isPlaceholderPhone(c.phone) ? "" : (c.phone ?? "")) ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
-  const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, j.status.replace("_", " ")])
-    : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? `${formatPaise(b.totalPaise - b.paidPaise)} left` : tr("Not paid yet"), formatPaise(b.totalPaise)])
-    : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, x.status])
+  const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, tr(JOB_LABEL[j.status] ?? j.status)])
+    : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? tr("{a} left", { a: formatPaise(b.totalPaise - b.paidPaise) }) : tr("Not paid yet"), formatPaise(b.totalPaise)])
+    : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, tr(x.status === "Resolved" ? "Solved" : x.status)])
     : ((rem.data?.rows as { customerId: string; plate: string; svc: string; dueText: string; sentToday: boolean }[] | undefined) ?? []).filter((r) => r.customerId === id).map((r) => [r.dueText, r.plate, r.svc, r.sentToday ? tr("Sent today") : tr("Not yet")]);
-  const heads = { Jobs: [tr("Date"), tr("Vehicle"), tr("Work"), tr("Status")], "Bills & Udhaar": [tr("Date"), tr("Bill"), tr("Note"), tr("Amount")], Complaints: [tr("Date"), "Job", tr("What happened"), tr("Status")], Reminders: ["Due", tr("Vehicle"), tr("Service"), tr("Sent")] }[tab];
+  const heads = { Jobs: [tr("Date"), tr("Vehicle"), tr("Work"), tr("Status")], "Bills & Udhaar": [tr("Date"), tr("Bill"), tr("Note"), tr("Amount")], Complaints: [tr("Date"), tr("Job"), tr("What happened"), tr("Status")], Reminders: [tr("Due"), tr("Vehicle"), tr("Service"), tr("Sent")] }[tab];
   return (
     <Page>
       <Back href="/app/customers">{tr("Back to Customers")}</Back>
@@ -91,8 +91,8 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
             </TableShell>
           </Section>
           <Section id="hist-h" title={tr("History")}>
-            <div role="tablist" aria-label={tr("Customer history")} className="flex flex-wrap gap-1 border-b border-line">{TABS.filter((t) => t !== "Reminders" || can("appointments.manage")).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 border-b-2 px-3.5 text-sm font-semibold ${tab === t ? "border-accent text-ink" : "border-transparent text-ink-2"}`}>{t}</button>)}</div>
-            <TableShell label={tab} minW={520}>
+            <div role="tablist" aria-label={tr("Customer history")} className="flex flex-wrap gap-1 border-b border-line">{TABS.filter((t) => t !== "Reminders" || can("appointments.manage")).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 border-b-2 px-3.5 text-sm font-semibold ${tab === t ? "border-accent text-ink" : "border-transparent text-ink-2"}`}>{tr(t)}</button>)}</div>
+            <TableShell label={tr(tab)} minW={520}>
               <div role="row" className={`${TABLE_HEAD} ${VG}`}>{heads.map((h) => <span key={h} role="columnheader">{h}</span>)}</div>
               {tabRows.map((r, i) => <div key={i} role="row" className={`${TABLE_ROW} ${VG}`}>{r.map((x, k) => <span key={k} role="cell">{x}</span>)}</div>)}
               {tabRows.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">{tr("Nothing here yet.")}</div>}

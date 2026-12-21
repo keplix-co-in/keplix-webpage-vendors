@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,14 +9,14 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, FOOT_NOTE, NoAccess, Page, Plate, Segmented, TitleBlock, carName, jobNo } from "@/components/work";
 
 /** Mechanic workload: each mechanic, their cars and status, plus the jobs not given to anyone. Data: GET /workload. */
-const WHY: Record<string, string> = { estimate_sent: "waiting for approval", ready: "ready" };
+const WHY: Record<string, string> = { estimate_sent: tk("waiting for approval"), ready: tk("ready") };
 
 const plus = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>;
 
 const LOAD = {
-  full: { label: "Almost full", tone: "estimate" as const, bar: "#b45309" },
-  busy: { label: "Busy", tone: "work" as const, bar: "#1d4ed8" },
-  room: { label: "Has room", tone: "done" as const, bar: "#15803d" },
+  full: { label: tk("Almost full"), tone: "estimate" as const, bar: "#b45309" },
+  busy: { label: tk("Busy"), tone: "work" as const, bar: "#1d4ed8" },
+  room: { label: tk("Has room"), tone: "done" as const, bar: "#15803d" },
 };
 const loadOf = (h: number, day: number) => (h >= day * 0.85 ? LOAD.full : h >= day * 0.55 ? LOAD.busy : LOAD.room);
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
@@ -30,7 +30,7 @@ function JobTile({ k, children }: { k: WorkJob; children?: React.ReactNode }) {
         <span className="flex flex-wrap items-center justify-between gap-2"><Plate plate={k.plate} size="sm" /><Chip status={k.status} /></span>
         <span className="text-[15px] font-[650] leading-tight">{carName(k)}</span>
         <span className="text-[13px] text-ink-2">{k.complaint}</span>
-        <span className="text-xs text-muted">{jobNo(k.number)}{k.hours ? tr(" · about {a} h", { a: fmt(k.hours) }) : ""}{WHY[k.status] ? ` · ${WHY[k.status]}` : ""}</span>
+        <span className="text-xs text-muted">{jobNo(k.number)}{k.hours ? tr(" · about {a} h", { a: fmt(k.hours) }) : ""}{WHY[k.status] ? ` · ${tr(WHY[k.status]!)}` : ""}</span>
       </Link>
       {children}
     </li>
@@ -112,7 +112,7 @@ export default function Workload() {
             <section key={m.id} aria-label={m.name} className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-line bg-white p-4" style={{ borderTop: `5px solid ${l.bar}` }}>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2.5"><span aria-hidden className="grid size-11 flex-none place-items-center rounded-full bg-ink font-bold text-white">{initials(m.name)}</span><span className="flex min-w-0 flex-col"><h2 className="m-0 truncate font-sans text-[17px] font-bold tracking-normal">{m.name}</h2><span className="text-[13px] text-muted">{m.jobs.length} {m.jobs.length === 1 ? "car" : "cars"} {tr("today")}</span></span></span>
-                <Chip tone={l.tone}>{l.label}</Chip>
+                <Chip tone={l.tone}>{tr(l.label)}</Chip>
               </div>
               <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between text-[13px] text-ink-2"><span>{tr("Booked today")}</span><span className="font-[650] tabular-nums">{tr("{a} of {b} h", { a: fmt(m.bookedHours), b: day })}</span></div>

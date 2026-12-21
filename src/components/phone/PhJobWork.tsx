@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { PH_CHIP, PhChip, PhDenied } from "./index";
 import { ErrorNote } from "@/components/ui";
 
 /** Ph-JobWork: the mechanic's phone screen for one car. Tasks to tick, photos, ask for a part, work done · tell the counter. No prices. */
-const TONE: Record<string, [string, keyof typeof PH_CHIP]> = { received: ["Received", "grey"], inspecting: ["Received", "grey"], estimate_sent: ["Waiting", "amber"], approved: ["Approved", "blue"], in_progress: ["In work", "blue"], qc: ["Done", "green"], ready: ["Done", "green"], delivered: ["Done", "green"] };
+const TONE: Record<string, [string, keyof typeof PH_CHIP]> = { received: [tk("Received"), "grey"], inspecting: [tk("Received"), "grey"], estimate_sent: [tk("Waiting"), "amber"], approved: [tk("Approved"), "blue"], in_progress: [tk("In work"), "blue"], qc: [tk("Done"), "green"], ready: [tk("Done"), "green"], delivered: [tk("Done"), "green"] };
 export function PhJobWork({ id }: { id: string }) {
   const tr = useT();
   const qc = useQueryClient();
@@ -30,7 +30,7 @@ export function PhJobWork({ id }: { id: string }) {
   if (!j) return <p className="p-4 text-sm text-muted">{tr("Loading…")}</p>;
   // the server sends a full number only to people the owner allows; a masked one contains x
   const digits = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "").slice(-10);
-  const [label, tone] = TONE[j.status] ?? [tr("Received"), "grey"];
+  const [label, tone] = TONE[j.status] ?? [tk("Received"), "grey"];
   const tasks = (j.lines ?? []).filter((l) => isBillable(approvalOf(l)));
   const finished = ["qc", "ready", "delivered"].includes(j.status);
   // the server refuses changes to a billed or closed job

@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,9 +14,9 @@ import { waLink } from "@/lib/wa";
 import { istLocalToIso, todayIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 
-const ST: Record<string, [string, string, string]> = { booked: ["Booked", "#fdf0c8", "#7a4b05"], confirmed: ["Confirmed", "#dde8fd", "#1d3f99"], arrived: ["Arrived", "#d8f3e1", "#135c32"], no_show: ["No-show", "#fde0dc", "#9b1c1c"], cancelled: ["Cancelled", "#efece5", "#4a443b"] };
+const ST: Record<string, [string, string, string]> = { booked: [tk("Booked"), "#fdf0c8", "#7a4b05"], confirmed: [tk("Confirmed"), "#dde8fd", "#1d3f99"], arrived: [tk("Arrived"), "#d8f3e1", "#135c32"], no_show: [tk("No-show"), "#fde0dc", "#9b1c1c"], cancelled: [tk("Cancelled"), "#efece5", "#4a443b"] };
 const RANK: Record<string, number> = { booked: 0, confirmed: 1, arrived: 2, no_show: 1, cancelled: 0 };
-const REASONS = ["Customer asked to cancel", "Customer not reachable", "Garage cannot take it", "Duplicate booking", "Other"];
+const REASONS: string[] = [tk("Customer asked to cancel"), tk("Customer not reachable"), tk("Garage cannot take it"), tk("Duplicate booking"), tk("Other")];
 const IC = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const dt = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...o });
 const Card = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
@@ -46,13 +46,13 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const whenTxt = dt(a.startsAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", ",");
   const confirmText = `Namaste ${first} ji, ${me?.garage.name ?? "garage"} mein aapki ${carName(a.vehicle)} ki booking confirm hai: ${whenTxt}. ${a.pickupNeeded ? tr("Hamara driver aapki gaadi lene aayega. ") : ""}Koi badlav ho to is number par reply karein.`;
   const steps = [tr("Booked"), tr("Confirmed"), tr("Arrived"), tr("Job started")].map((n, i) => ({ n, when: [dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }), a.status === "confirmed" || a.status === "arrived" ? tr("Confirmed") : "", dt(a.startsAt, { weekday: "short", day: "numeric", month: "short" }), a.jobId ? tr("Job opened") : tr("After check-in")][i]!, on: i <= RANK[a.status]! && !(closed && i > 0) }));
-  if (closed) steps[1] = { n: st[0], when: a.status === "cancelled" ? (a.cancelReason ?? tr("Reason saved")) : tr("Customer did not come"), on: true };
+  if (closed) steps[1] = { n: tr(st[0]), when: a.status === "cancelled" ? (a.cancelReason ?? tr("Reason saved")) : tr("Customer did not come"), on: true };
   const sendWa = waLink(a.customer?.phone, msg || confirmText);
   return (
     <Page>
       <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline">{IC("M15 6l-6 6 6 6")}{tr("Appointments")}</Link>
       <TitleBlock title={tr("Appointment {a}", { a: code })} subtitle={`${a.customer?.name}, ${carName(a.vehicle)}, ${dt(a.startsAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} at ${dt(a.startsAt, { hour: "2-digit", minute: "2-digit", hour12: false })}.`}>
-        <span className="inline-block rounded-full px-3 py-1 text-xs font-[650]" style={{ background: st[1], color: st[2] }}>{st[0]}</span>
+        <span className="inline-block rounded-full px-3 py-1 text-xs font-[650]" style={{ background: st[1], color: st[2] }}>{tr(st[0])}</span>
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
@@ -97,7 +97,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
           )}
           {panel === "cancel" && (
             <Card id="d5" title={tr("Cancel this appointment")}>
-              <div className="flex max-w-md flex-col gap-1.5"><label htmlFor="ad-why" className="text-[13px] font-semibold text-ink-2">{tr("Reason")}</label><select id="ad-why" value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD_INPUT}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select><span className="text-[13px] text-muted">{tr("The reason is saved on the customer record and in the audit log.")}</span></div>
+              <div className="flex max-w-md flex-col gap-1.5"><label htmlFor="ad-why" className="text-[13px] font-semibold text-ink-2">{tr("Reason")}</label><select id="ad-why" value={why} onChange={(e) => setWhy(e.target.value)} className={FIELD_INPUT}>{REASONS.map((r) => <option key={r} value={r}>{tr(r)}</option>)}</select><span className="text-[13px] text-muted">{tr("The reason is saved on the customer record and in the audit log.")}</span></div>
               <div className="flex gap-2.5"><Btn kind="danger" disabled={patch.isPending} onClick={() => patch.mutate({ status: "cancelled", cancelReason: why })}>{IC("M6 6l12 12M18 6L6 18")}{tr("Cancel appointment")}</Btn><Btn kind="secondary" onClick={() => setPanel("")}>{tr("Keep it")}</Btn></div>
             </Card>
           )}

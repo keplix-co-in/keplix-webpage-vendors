@@ -105,8 +105,8 @@ function Jobs() {
             {STAGES.map((stage) => {
               const cards = shown.filter((j) => stageOf(j) === stage);
               return (
-                <section key={stage} aria-label={stage} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                  <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{stage}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
+                <section key={stage} aria-label={tr(stage)} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
+                  <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
                   {cards.map((j) => <BoardCard key={j.id} j={j} />)}
                   {cards.length === 0 && !q.isLoading && <span className="px-1 py-2 text-[13px] text-muted">{tr("Nothing here.")}</span>}
                 </section>

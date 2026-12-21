@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +19,7 @@ export function PhStock() {
   const money = can("jobs.prices"); const mech = !can("stock.edit") && !money;
   const parts = list.data ?? []; const n = all.data ?? [];
   const lowN = n.filter((p) => p.low || p.onHand <= 0).length;
-  const chip = (p: { low: boolean; onHand: number }): [string, keyof typeof PH_CHIP] => (p.onHand <= 0 ? ["Out", "red"] : p.low ? ["Low", "amber"] : [tr("In stock"), "green"]);
+  const chip = (p: { low: boolean; onHand: number }): [string, keyof typeof PH_CHIP] => (p.onHand <= 0 ? [tk("Out"), "red"] : p.low ? [tk("Low"), "amber"] : [tk("In stock"), "green"]);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">{tr("Parts stock")}</h1><p className="m-0 text-sm text-ink-2">{mech ? tr("What is on the shelf. Ask if something is missing.") : tr("{a} parts. {b} low or out.", { a: n.length, b: lowN })}</p></div>

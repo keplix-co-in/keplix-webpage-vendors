@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type CashStatus } from "@/lib/api";
@@ -11,7 +11,7 @@ import { monthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { downloadCsv, fmtDay } from "@/lib/moneyUi";
 
 const GRID = "grid-cols-[minmax(0,.8fr)_repeat(5,minmax(0,1fr))_minmax(0,1fr)_minmax(0,.9fr)]";
-const ST: Record<CashStatus, [string, string, string, string]> = { open: ["Open", "#dde8fd", "#1d3f99", "#faf8f4"], matched: ["Matched", "#d8f3e1", "#135c32", "#ffffff"], short: ["Short", "#fde0dc", "#9b1c1c", "#ffffff"], excess: ["Excess", "#fdf0c8", "#7a4b05", "#ffffff"], not_closed: ["Not closed", "#efece5", "#4a443b", "#ffffff"] };
+const ST: Record<CashStatus, [string, string, string, string]> = { open: [tk("Open"), "#dde8fd", "#1d3f99", "#faf8f4"], matched: [tk("Matched"), "#d8f3e1", "#135c32", "#ffffff"], short: [tk("Short"), "#fde0dc", "#9b1c1c", "#ffffff"], excess: [tk("Excess"), "#fdf0c8", "#7a4b05", "#ffffff"], not_closed: [tk("Not closed"), "#efece5", "#4a443b", "#ffffff"] };
 const monthName = (m: string) => new Date(`${m}-01T00:00:00+05:30`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const signed = (p: number) => (p === 0 ? "₹0" : `${p > 0 ? "+" : "-"}${formatPaise(Math.abs(p))}`);
 

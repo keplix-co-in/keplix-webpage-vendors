@@ -28,7 +28,7 @@ export function JobSteps({ jobId, active }: { jobId?: string; active: "new" | "w
           const cls = `inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-[13px] no-underline ${on ? "border-[#c2410c] bg-[#c2410c] font-[650] text-white" : "border-line-strong bg-white font-medium text-ink"}`;
           const inner = (<>
             <span className="grid size-5 place-items-center rounded-full text-[11px] font-bold" style={{ background: on ? "#fff" : done ? "#d8f3e1" : "#efece5", color: on ? "#c2410c" : done ? "#135c32" : "#4a443b" }}>{i + 1}</span>
-            {STEP_LABELS[key]}
+            {tr(STEP_LABELS[key]!)}
           </>);
           return (
             <li key={key} className="flex items-center gap-1.5">

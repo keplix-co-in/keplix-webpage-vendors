@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatPlate } from "@/lib/plate";
@@ -22,15 +22,16 @@ const JOB_TONE: Record<string, Tone> = {
   booked: "work", confirmed: "work", arrived: "done", no_show: "bad", pending: "estimate", rejected: "bad",
 };
 export const JOB_LABEL: Record<string, string> = {
-  received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved", in_progress: "In work", qc: "Quality check",
-  ready: "Ready", delivered: "Delivered", cancelled: "Cancelled", issued: "Issued", unpaid: "Unpaid", partial: "Part paid", paid: "Paid",
-  booked: "Booked", confirmed: "Confirmed", arrived: "Arrived", no_show: "No show", pending: "Pending", rejected: "Rejected",
+  received: tk("Received"), inspecting: tk("Inspecting"), estimate_sent: tk("Estimate sent"), approved: tk("Approved"), in_progress: tk("In work"), qc: tk("Quality check"),
+  ready: tk("Ready"), delivered: tk("Delivered"), cancelled: tk("Cancelled"), issued: tk("Issued"), unpaid: tk("Unpaid"), partial: tk("Part paid"), paid: tk("Paid"),
+  booked: tk("Booked"), confirmed: tk("Confirmed"), arrived: tk("Arrived"), no_show: tk("No show"), pending: tk("Pending"), rejected: tk("Rejected"),
 };
 
 export function Chip({ status, tone, children }: { status?: JobStatus | string; tone?: Tone; children?: ReactNode }) {
+  const tr = useT();
   const t = tone ?? (status ? JOB_TONE[status] ?? "received" : "received");
   const [bg, fg] = CHIP_TONES[t];
-  return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{children ?? (status ? JOB_LABEL[status] ?? status : "")}</span>;
+  return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{typeof children === "string" ? tr(children) : children ?? (status ? tr(JOB_LABEL[status] ?? status) : "")}</span>;
 }
 
 /** Number plate: 2px ink border, blue IND strip, mono 600. size "sm" is the board-card variant. */

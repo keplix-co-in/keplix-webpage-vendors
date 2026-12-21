@@ -1,3 +1,4 @@
+import { translate } from "@/lib/i18n";
 import { body, qs, request, type AttStatus, type Role, type Staff } from "@/lib/api";
 
 /**
@@ -69,15 +70,15 @@ export const teamApi = {
 };
 
 /** "Now", "8 min ago", "1 h ago", "2 days ago" for the Last active column. */
-export function ago(iso: string | null | undefined, now = Date.now()): string {
+export function ago(iso: string | null | undefined, now = Date.now(), tr: (en: string, vars?: Record<string, string | number>) => string = (en, vars) => translate("en", en, vars)): string {
   if (!iso) return "Never";
   const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
   if (m < 2) return "Now";
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return tr("{a} min ago", { a: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return tr("{a} h ago", { a: h });
   const d = Math.round(h / 24);
-  return d === 1 ? "Yesterday" : `${d} days ago`;
+  return d === 1 ? tr("Yesterday") : tr("{a} days ago", { a: d });
 }
 /** Staff logins included in every plan; the owner login is free. */
 export const INCLUDED_LOGINS = 5;

@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { PhoneSplit } from "@/components/phone";
 import { PhUdhaar } from "@/components/phone/PhUdhaar";
 import { useState } from "react";
@@ -14,12 +14,12 @@ import { downloadCsv, waLink } from "@/lib/moneyUi";
 
 const GRID = "grid-cols-[minmax(0,1.6fr)_60px_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)]";
 const BUCKET_COLOR = ["#d8b97a", "#e08a4a", "#b42318", "#7a1313"];
-const agoText = (iso: string | null) => { if (!iso) return "Not yet"; const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`; };
+const agoText = (iso: string | null, tr: (en: string, vars?: Record<string, string | number>) => string) => { if (!iso) return tr("Not yet"); const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? tr("Today") : d === 1 ? tr("Yesterday") : tr("{a} days ago", { a: d }); };
 const SCHED: { k: keyof UdhaarSettings["schedule"]; t: string; d: string }[] = [
-  { k: "first", t: "First reminder", d: "3 days after the bill" },
-  { k: "repeat", t: "Then every", d: "7 days, polite WhatsApp in Hindi or English as the customer prefers" },
-  { k: "stop", t: "Stop after", d: "4 reminders, then it shows red for you to call" },
-  { k: "window", t: "Send between", d: "10 am and 7 pm only, never on Sunday" },
+  { k: "first", t: tk("First reminder"), d: tk("3 days after the bill") },
+  { k: "repeat", t: tk("Then every"), d: tk("7 days, polite WhatsApp in Hindi or English as the customer prefers") },
+  { k: "stop", t: tk("Stop after"), d: tk("4 reminders, then it shows red for you to call") },
+  { k: "window", t: tk("Send between"), d: tk("10 am and 7 pm only, never on Sunday") },
 ];
 
 function UdhaarDesk() {
@@ -42,7 +42,7 @@ function UdhaarDesk() {
   return (
     <Page>
       <TitleBlock title={tr("Udhaar")} subtitle={tr("Who owes you money, how old it is, and a one-tap WhatsApp reminder.")}>
-        {can("money.view") && <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar.csv", rows.map((c) => ({ Customer: c.customer.name, Phone: c.customer.phone ?? "", Bills: c.billCount, "Owing since (days)": c.ageDays, "Amount (₹)": c.balancePaise / 100, "Credit limit (₹)": c.limitPaise / 100 })))}>{ico("M12 3v12M7 10l5 5 5-5M4 21h16")}{"Export list"}</button>}
+        {can("money.view") && <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar.csv", rows.map((c) => ({ Customer: c.customer.name, Phone: c.customer.phone ?? "", Bills: c.billCount, "Owing since (days)": c.ageDays, "Amount (₹)": c.balancePaise / 100, "Credit limit (₹)": c.limitPaise / 100 })))}>{ico("M12 3v12M7 10l5 5 5-5M4 21h16")}{tr("Export list")}</button>}
         {canManage && <button type="button" className={btnClass("secondary")} disabled={bulkRemind.isPending} onClick={() => bulkRemind.mutate()}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Remind everyone over 30 days")}</button>}
       </TitleBlock>
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? remind.error ?? save.error ?? bulkRemind.error} />
@@ -63,7 +63,7 @@ function UdhaarDesk() {
               {d.buckets.map((b, i) => b.totalPaise > 0 && <span key={b.key} style={{ width: `${(b.totalPaise / d.totalPaise) * 100}%`, background: BUCKET_COLOR[i] }} />)}
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-              {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{b.label}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? b.names.join(", ") : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
+              {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? b.names.join(", ") : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
             </div>
           </section>
           <TableShell label={tr("Udhaar by customer")} minW={980}>
@@ -72,12 +72,12 @@ function UdhaarDesk() {
               const done = sent[c.customer.id];
               return (
                 <div role="row" key={c.customer.id} className={`${TABLE_ROW} ${GRID} text-[15px]`}>
-                  <span role="cell" className="flex flex-col"><Link href={`/app/udhaar/${c.customer.id}`} className="font-semibold">{c.customer.name}</Link><span className="text-[13px] text-muted">{[c.vehicleNote, `${c.billCount} bill${c.billCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span></span>
+                  <span role="cell" className="flex flex-col"><Link href={`/app/udhaar/${c.customer.id}`} className="font-semibold">{c.customer.name}</Link><span className="text-[13px] text-muted">{[c.vehicleNote, c.billCount === 1 ? tr("1 bill") : tr("{a} bills", { a: c.billCount })].filter(Boolean).join(" · ")}</span></span>
                   <span role="cell">{c.billCount}</span>
                   <span role="cell" className="font-[650]" style={{ color: c.ageDays > 30 ? "#b42318" : "#3b362f" }}>{tr("{a} days", { a: c.ageDays })}</span>
                   <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(c.balancePaise)}</span>
                   <span role="cell" className="flex flex-col gap-1"><span className="text-[13px] text-ink-2">{tr("{a} limit · {b}%", { a: formatPaise(c.limitPaise), b: c.limitUsedPct })}</span><span className="h-1.5 overflow-hidden rounded-full bg-[#f2efe8]"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, c.limitUsedPct)}%`, background: c.limitUsedPct >= 80 ? "#b42318" : "#135c32" }} /></span></span>
-                  <span role="cell" className="text-sm text-ink-2">{done ? tr("Just now") : agoText(c.lastReminderAt)}</span>
+                  <span role="cell" className="text-sm text-ink-2">{done ? tr("Just now") : agoText(c.lastReminderAt, tr)}</span>
                   <span role="cell" className="flex flex-wrap justify-end gap-2">
                     {canManage && <a target="_blank" rel="noreferrer" href={waLink(c.customer.phone, msg(c))} onClick={() => remind.mutate(c.customer.id)} className={`${btnClass("small")} ${done ? "!border-[#d8f3e1] !bg-[#d8f3e1] !text-[#135c32]" : ""}`}>{done ? tr("Reminder sent") : tr("Remind")}</a>}
                     {can("payments.record") && c.bills[0] && <Link href={`/app/bills/${c.bills[0].id}?pay=1`} className={btnClass("small")}>{tr("Record payment")}</Link>}
@@ -91,8 +91,8 @@ function UdhaarDesk() {
             <section aria-labelledby="rs-h" className="flex min-w-[300px] flex-[1_1_420px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
               <div className="flex items-center justify-between"><h2 id="rs-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Reminder schedule")}</h2>{owner ? <button type="button" className={btnClass("small")} onClick={() => setEditSched((v) => !v)}>{editSched ? tr("Done") : tr("Edit")}</button> : <span className="text-[13px] font-semibold text-muted">{tr("View only")}</span>}</div>
               {SCHED.map((s) => { const on = d.settings.schedule[s.k]; return (
-                <div key={s.k} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-3 first-of-type:border-t-0"><div className="flex flex-col"><span className="text-[15px] font-semibold">{s.t}</span><span className="text-sm text-ink-2">{s.d}</span></div>
-                  <button type="button" role="switch" aria-checked={on} aria-label={s.t} disabled={!editSched || save.isPending} onClick={() => save.mutate({ schedule: { [s.k]: !on } as UdhaarSettings["schedule"] })} className={`relative h-6 w-11 flex-none rounded-full border-0 ${on ? "bg-ok-bright" : "bg-line-strong"} ${editSched ? "cursor-pointer" : "cursor-default opacity-90"}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></button></div>
+                <div key={s.k} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-3 first-of-type:border-t-0"><div className="flex flex-col"><span className="text-[15px] font-semibold">{tr(s.t)}</span><span className="text-sm text-ink-2">{tr(s.d)}</span></div>
+                  <button type="button" role="switch" aria-checked={on} aria-label={tr(s.t)} disabled={!editSched || save.isPending} onClick={() => save.mutate({ schedule: { [s.k]: !on } as UdhaarSettings["schedule"] })} className={`relative h-6 w-11 flex-none rounded-full border-0 ${on ? "bg-ok-bright" : "bg-line-strong"} ${editSched ? "cursor-pointer" : "cursor-default opacity-90"}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></button></div>
               ); })}
               <span className={FOOT_NOTE}>{tr("Reminders go from your own WhatsApp number when you tap Remind.")}</span>
             </section>

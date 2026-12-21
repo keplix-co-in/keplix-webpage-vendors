@@ -117,7 +117,7 @@ export default function AddStaff() {
           </section>
           <section className={card}>
             <h2 className={h2}>{tr("What")} {role?.name ?? tr("this role")} {tr("can do")}</h2>
-            {on.length === 0 ? <span className="text-sm text-ink-2">{tr("Nothing is switched on for this role yet.")}</span> : <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">{on.slice(0, 8).map((x) => <li key={x}>{x}</li>)}{on.length > 8 && <li>{tr("and {a} more", { a: on.length - 8 })}</li>}</ul>}
+            {on.length === 0 ? <span className="text-sm text-ink-2">{tr("Nothing is switched on for this role yet.")}</span> : <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">{on.slice(0, 8).map((x) => <li key={x}>{tr(x)}</li>)}{on.length > 8 && <li>{tr("and {a} more", { a: on.length - 8 })}</li>}</ul>}
           </section>
           {done && <><InviteSend name={done.name} phone={digits} invite={done.invite} onClose={() => router.push("/app/staff")} /><Link href={`/app/staff/${done.id}`} className="text-sm font-semibold underline">{tr("Open their staff page")}</Link></>}
           <Button onClick={submit} disabled={add.isPending || !!done}>{add.isPending ? tr("Sending…") : tr("Send invite")}</Button>

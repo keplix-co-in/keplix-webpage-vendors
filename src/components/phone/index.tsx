@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 import { NoAccess } from "@/components/work";
 
 /* Phone boards (Ph-*.dc.html, 390px). Each phone screen lives in its own component and a route shows it below md only;
@@ -21,12 +22,14 @@ export function PhTitle({ title, sub, kicker }: { title: string; sub?: string; k
   );
 }
 export function PhChip({ tone, children }: { tone: keyof typeof PH_CHIP; children: ReactNode }) {
-  return <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: PH_CHIP[tone][0], color: PH_CHIP[tone][1] }}>{children}</span>;
+  const tr = useT();
+  return <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: PH_CHIP[tone][0], color: PH_CHIP[tone][1] }}>{typeof children === "string" ? tr(children) : children}</span>;
 }
 export function PhFilters({ options, value, onChange, label }: { options: string[]; value: string; onChange: (v: string) => void; label: string }) {
+  const tr = useT();
   return (
     <div role="group" aria-label={label} className="flex gap-2 overflow-x-auto">
-      {options.map((o) => <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)} className={`min-h-11 flex-none cursor-pointer rounded-full border px-4 text-sm font-semibold ${value === o ? "border-ink bg-ink text-paper" : "border-[#d4cec2] bg-white text-ink"}`}>{o}</button>)}
+      {options.map((o) => <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)} className={`min-h-11 flex-none cursor-pointer rounded-full border px-4 text-sm font-semibold ${value === o ? "border-ink bg-ink text-paper" : "border-[#d4cec2] bg-white text-ink"}`}>{tr(o)}</button>)}
     </div>
   );
 }

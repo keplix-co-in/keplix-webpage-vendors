@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ export function PhCustomers() {
         <div className="flex flex-col"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">{tr("Customers")}</h1><p className="m-0 text-sm text-ink-2">{tr("People and their cars. Tap one to open.")}</p></div>
       </div>
       <PhSearch label={tr("Search customers")} placeholder={tr("Name, phone or plate")} value={q} onChange={setQ} />
-      <PhFilters label={tr("Filter customers")} options={Object.keys(FILTERS)} value={f} onChange={setF} />
+      <PhFilters label={tr("Filter customers")} options={[tk("All"), tk("Owes"), tk("Recent"), tk("Companies")]} value={f} onChange={setF} />
       <div className="flex flex-col gap-2.5">
         {rows.map((c) => { const v = c.vehicles?.[0]; return (
           <Link key={c.id} href={`/app/customers/${c.id}`} className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">

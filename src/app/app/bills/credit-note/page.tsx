@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,8 +11,8 @@ import { ALink, ASIDE_CARD, FIELD_INPUT, FIELD_LABEL, FORM_ASIDE, FORM_COLS, FOR
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { billNo, fmtDay, waLink } from "@/lib/moneyUi";
 
-const REASONS = [["wrong_amount", "Wrong amount charged"], ["returned", "Customer returned the part or work"], ["duplicate", "Duplicate bill"]] as const;
-const MODES = [["upi", "Refund by UPI to the customer"], ["cash", "Give cash back"], ["udhaar", "Adjust in udhaar (reduce what they owe)"]] as const;
+const REASONS = [["wrong_amount", tk("Wrong amount charged")], ["returned", tk("Customer returned the part or work")], ["duplicate", tk("Duplicate bill")]] as const;
+const MODES = [["upi", tk("Refund by UPI to the customer")], ["cash", tk("Give cash back")], ["udhaar", tk("Adjust in udhaar (reduce what they owe)")]] as const;
 const G = "grid-cols-[minmax(0,2fr)_minmax(0,.8fr)_minmax(0,.9fr)_minmax(0,1fr)]";
 
 function CreditNote() {

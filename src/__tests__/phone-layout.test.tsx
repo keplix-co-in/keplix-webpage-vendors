@@ -15,6 +15,14 @@ describe("phone layout rules", () => {
     expect(shell).toMatch(/fixed inset-x-0 bottom-0[^"]*md:hidden/);
     expect(shell).toContain("min-h-[52px]");
   });
+  it("gives 44px touch targets on phones only, and hides the tab bar while typing", () => {
+    const css = src("app/globals.css");
+    const phone = css.slice(css.indexOf("Phone tap targets"));
+    expect(phone).toMatch(/@media \(max-width: 767px\) \{[\s\S]*min-height: 44px/);
+    expect(phone).toMatch(/body:has\(textarea:focus[\s\S]*nav\[aria-label="Tabs"\] \{ display: none; \}/);
+    expect(src("components/AppShell.tsx")).toContain('aria-label="Tabs"');
+    expect(src("app/layout.tsx")).toContain('interactiveWidget: "resizes-content"');
+  });
   it("viewport covers the notch so safe-area insets are real", () => {
     expect(src("app/layout.tsx")).toContain('viewportFit: "cover"');
   });

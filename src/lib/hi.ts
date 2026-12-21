@@ -4,6 +4,7 @@ import { HI_APP1 } from "./hiApp1";
 import { HI_APP2 } from "./hiApp2";
 import { HI_APP3 } from "./hiApp3";
 import { HI_APP4 } from "./hiApp4";
+import { HI_LISTS } from "./hiLists";
 /** Hindi wording, keyed by the English text on screen. Everyday Hindi; job card, bill, UPI stay as garages say them. */
 const HI_BASE: Record<string, string> = {
   "Work": "काम",
@@ -221,4 +222,4 @@ const HI_BASE: Record<string, string> = {
   "UPI + cash": "UPI + कैश",
 };
 
-export const HI: Record<string, string> = { ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE };
+export const HI: Record<string, string> = { ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE };

@@ -1,14 +1,15 @@
+import { tk } from "@/lib/i18n";
 /** Files for the CA (Finance board "Export for CA / Tally"). Pure functions: rows in, text out. */
 export type Row = Record<string, string | number>;
 export type Dataset = { name: string; rows: Row[] };
 
 export const FORMATS = [
-  { key: "PDF", ext: "pdf", note: "To read or print. Not for software." },
-  { key: "Excel", ext: "xls", note: "One sheet per item. Easy for your CA to filter." },
-  { key: "CSV", ext: "csv", note: "Plain rows. Opens in any tool." },
-  { key: "JSON", ext: "json", note: "For other software and apps." },
-  { key: "Tally XML", ext: "xml", note: "TallyPrime import. Sales, receipts, credit notes." },
-  { key: "GSTR-1 JSON", ext: "json", note: "For the GST portal offline tool." },
+  { key: "PDF", ext: "pdf", note: tk("To read or print. Not for software.") },
+  { key: "Excel", ext: "xls", note: tk("One sheet per item. Easy for your CA to filter.") },
+  { key: "CSV", ext: "csv", note: tk("Plain rows. Opens in any tool.") },
+  { key: "JSON", ext: "json", note: tk("For other software and apps.") },
+  { key: "Tally XML", ext: "xml", note: tk("TallyPrime import. Sales, receipts, credit notes.") },
+  { key: "GSTR-1 JSON", ext: "json", note: tk("For the GST portal offline tool.") },
 ] as const;
 export type FormatKey = (typeof FORMATS)[number]["key"];
 

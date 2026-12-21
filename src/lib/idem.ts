@@ -1,4 +1,4 @@
-// Idempotency-Key for the posts that move money (bill, payment, expense, supplier payment, advance refund).
+// Idempotency-Key for the posts that move money (bill, payment, expense, supplier payment, advance refund) or stock.
 // One key per submit attempt: the same request (same path + same body) that is still in flight, or that failed,
 // reuses its key, so a double click or a retry on a flaky network cannot post twice. A success clears it, so the
 // next real entry gets a fresh key.
@@ -7,6 +7,7 @@ const MONEY_POSTS = [
   /^\/expenses$/, /^\/suppliers\/[^/?]+\/payments$/, /^\/jobs\/[^/?]+\/advance\/refund$/,
   /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/,
   /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
+  /^\/parts\/[^/?]+\/adjust$/, // a stock correction is a signed change: a double tap must not apply it twice
 ];
 const open = new Map<string, string>();
 const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);

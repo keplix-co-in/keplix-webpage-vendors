@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +12,7 @@ import { PH_CHIP, PhChip, PhSearch as PhSearchBox } from "./index";
 const KEY = "gos-recent-searches";
 const sub = (cb: () => void) => { window.addEventListener("gos-recent", cb); window.addEventListener("storage", cb); return () => { window.removeEventListener("gos-recent", cb); window.removeEventListener("storage", cb); }; };
 const raw = () => { try { return localStorage.getItem(KEY) ?? "[]"; } catch { return "[]"; } };
-const JOB: Record<string, [string, keyof typeof PH_CHIP]> = { received: ["Received", "grey"], inspecting: ["Received", "grey"], estimate_sent: ["Waiting", "amber"], approved: ["Approved", "blue"], in_progress: ["In work", "blue"], qc: ["In work", "blue"], ready: ["Ready", "green"], delivered: ["Delivered", "green"] };
+const JOB: Record<string, [string, keyof typeof PH_CHIP]> = { received: [tk("Received"), "grey"], inspecting: [tk("Received"), "grey"], estimate_sent: [tk("Waiting"), "amber"], approved: [tk("Approved"), "blue"], in_progress: [tk("In work"), "blue"], qc: [tk("In work"), "blue"], ready: [tk("Ready"), "green"], delivered: [tk("Delivered"), "green"] };
 
 type Row = { key: string; main: string; sub: string; href: string; chip?: [string, keyof typeof PH_CHIP] };
 export function PhSearchScreen() {

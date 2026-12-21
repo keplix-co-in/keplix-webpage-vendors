@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +16,7 @@ import { formatPaise } from "@/lib/money";
 /** Search page (Search board): the header box searches; results grouped into Vehicles, Customers, Jobs and Bills. Data: GET /search, already scoped to the role. */
 const ROW = "flex min-h-14 items-center gap-3 border-t border-[#f0ece4] px-3.5 py-2 text-ink no-underline hover:bg-paper";
 const chev = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none text-muted"><path d="M9 6l6 6-6 6" /></svg>;
-const STATUS_CHIP: Record<string, string> = { issued: "Owed", paid: "Paid", cancelled: "Cancelled" };
+const STATUS_CHIP: Record<string, string> = { issued: tk("Owed"), paid: tk("Paid"), cancelled: tk("Cancelled") };
 
 function Group({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
   const tr = useT();
@@ -103,7 +103,7 @@ function SearchInner() {
             <Group title={tr("Bills")} count={d.bills.length}>
               {d.bills.map((b) => {
                 const owed = b.totalPaise !== undefined && b.paidPaise !== undefined && b.status === "issued" ? b.totalPaise - b.paidPaise > 0 : null;
-                const label = b.status === "cancelled" ? tr("Cancelled") : owed === null ? STATUS_CHIP[b.status] ?? b.status : owed ? tr("Owed") : tr("Paid");
+                const label = b.status === "cancelled" ? tr("Cancelled") : owed === null ? tr(STATUS_CHIP[b.status] ?? b.status) : owed ? tr("Owed") : tr("Paid");
                 return (
                   <Link key={b.id} href={`/app/bills/${b.id}`} data-result className={ROW}>
                     <span className="w-28 flex-none font-mono text-[13px] font-semibold">{tr("Bill #{a}", { a: b.number })}</span>

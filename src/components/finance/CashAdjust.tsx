@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type CashDay } from "@/lib/api";
@@ -8,7 +8,7 @@ import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote } from "@/components/ui";
 import { Btn, FIELD_INPUT, Section } from "@/components/work";
 
-const KINDS = [["opening", "Opening cash in the drawer"], ["owner_in", "I put money in"], ["owner_out", "I took money out"]] as const;
+const KINDS = [["opening", tk("Opening cash in the drawer")], ["owner_in", tk("I put money in")], ["owner_out", tk("I took money out")]] as const;
 
 /** Owner's own cash entries for one day. Needs cash.close (the owner has it); the server refuses a closed day. */
 export function CashAdjust({ date, day }: { date: string; day: CashDay }) {

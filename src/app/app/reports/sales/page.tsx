@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -12,7 +12,7 @@ import { RSection, RTile, RTiles, ReportHead, ShareBar, change, downloadCsv, pct
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
 import { team2, monthName } from "@/lib/team2";
 
-const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
+const MODE: Record<string, string> = { upi: tk("UPI"), cash: tk("Cash"), card: tk("Card"), bank: tk("Bank") };
 const day = (d: string) => new Date(`${d}T00:00:00Z`).getTime();
 const monthOf = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
 const isFullMonth = (from: string, to: string) => from.slice(0, 7) === to.slice(0, 7) && from.endsWith("-01") && new Date(day(to) + 86400000).getUTCDate() === 1;
@@ -36,7 +36,7 @@ export default function SalesReport() {
   const maxDay = r ? Math.max(1, ...r.perDay.map((d) => d.billedPaise)) : 1;
   const peak = r?.perDay.reduce((a, d) => (d.billedPaise > (a?.billedPaise ?? -1) ? d : a), undefined as undefined | (typeof r.perDay)[number]);
   // How the bills shown here were settled, so the slices add up to Billed (money received in the period is the Collected tile)
-  const modes = r ? r.paidByMode.map((m) => ({ label: MODE[m.method] ?? m.method, paise: m.amountPaise })) : [];
+  const modes = r ? r.paidByMode.map((m) => ({ label: tr(MODE[m.method] ?? m.method), paise: m.amountPaise })) : [];
   const COL = ["#c2410c", "#17140f", "#1d3f99", "#b3ab9e"];
   const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.paidUnrecordedPaise > 0 ? [{ label: tr("Paid, way of paying not recorded"), paise: r.paidUnrecordedPaise, color: "#7c7466" }] : []), ...(r.unpaidPaise > 0 ? [{ label: tr("Udhaar, not paid yet"), paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
   const topMax = r?.topServices[0]?.amountPaise ?? 1;
@@ -109,12 +109,12 @@ export default function SalesReport() {
           )}
           <RSection id="x-h" title={tr("Compared with {a}", { a: prevName })}>
             <DataTable label={tr("Comparison")} min={520} rows={[
-              { k: "Billed (with GST)", a: formatPaise(p.billedPaise), b: formatPaise(r.billedPaise), d: change(r.billedPaise, p.billedPaise), up: r.billedPaise >= p.billedPaise },
-              { k: "Collected", a: formatPaise(p.collectedPaise), b: formatPaise(r.collectedPaise), d: change(r.collectedPaise, p.collectedPaise), up: r.collectedPaise >= p.collectedPaise },
-              { k: "Jobs", a: String(p.jobs), b: String(r.jobs), d: change(r.jobs, p.jobs), up: r.jobs >= p.jobs },
-              { k: "Average bill", a: formatPaise(p.avgBillPaise), b: formatPaise(r.avgBillPaise), d: change(r.avgBillPaise, p.avgBillPaise), up: r.avgBillPaise >= p.avgBillPaise },
+              { k: tk("Billed (with GST)"), a: formatPaise(p.billedPaise), b: formatPaise(r.billedPaise), d: change(r.billedPaise, p.billedPaise), up: r.billedPaise >= p.billedPaise },
+              { k: tk("Collected"), a: formatPaise(p.collectedPaise), b: formatPaise(r.collectedPaise), d: change(r.collectedPaise, p.collectedPaise), up: r.collectedPaise >= p.collectedPaise },
+              { k: tk("Jobs"), a: String(p.jobs), b: String(r.jobs), d: change(r.jobs, p.jobs), up: r.jobs >= p.jobs },
+              { k: tk("Average bill"), a: formatPaise(p.avgBillPaise), b: formatPaise(r.avgBillPaise), d: change(r.avgBillPaise, p.avgBillPaise), up: r.avgBillPaise >= p.avgBillPaise },
             ]} rowKey={(x) => x.k} cols={[
-              { header: "Measure", cell: (x) => x.k }, { header: prevName === "the " + len + " days before" ? "Before" : monthOf(p.from), right: true, cell: (x) => x.a },
+              { header: "Measure", cell: (x) => tr(x.k) }, { header: prevName === "the " + len + " days before" ? tr("Before") : monthOf(p.from), right: true, cell: (x) => x.a },
               { header: thisName, right: true, cell: (x) => x.b }, { header: "Change", right: true, cell: (x) => <b className={x.up ? "text-money-in" : "text-bad"}>{x.d}</b> },
             ]} />
             <span className="text-[13px] text-muted">{tr("Change the dates above and everything on this page updates.")}</span>

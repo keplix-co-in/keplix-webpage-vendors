@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ function Stock() {
   const list = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: allowed });
   if (!allowed) return <Page><NoAccess need={tr("View stock")} person={me?.user.name} role={me?.role.name} /></Page>;
   const parts = list.data ?? [];
-  const cats = ["All", tr("Low stock"), ...[...new Set(parts.map((p) => p.category ?? tr("Other")))].sort()];
+  const cats = [tk("All"), tk("Low stock"), ...[...new Set(parts.map((p) => p.category ?? "Other"))].sort()]; // values stay English; translated on the pill
   const needle = q.trim().toLowerCase();
   const shown = parts.filter((p) => (cat === "All" || (cat === "Low stock" ? isLow(p) : (p.category ?? "Other") === cat)) && (!needle || `${p.name} ${p.partNo ?? ""}`.toLowerCase().includes(needle)));
   const lowCount = parts.filter(isLow).length;
@@ -47,7 +47,7 @@ function Stock() {
       <section aria-label={tr("Find parts")} className={CARD}>
         <div className="flex flex-wrap items-center gap-3">
           <input type="text" aria-label={tr("Search parts")} placeholder={tr("Search a part or part number")} value={q} onChange={(e) => setQ(e.target.value)} className={`${FIELD_INPUT} max-w-[360px]`} />
-          <div className="flex flex-wrap gap-2">{cats.map((c) => <Pill key={c} on={c === cat} onClick={() => setCat(c)}>{c}</Pill>)}</div>
+          <div className="flex flex-wrap gap-2">{cats.map((c) => <Pill key={c} on={c === cat} onClick={() => setCat(c)}>{tr(c)}</Pill>)}</div>
           <span className="text-sm text-ink-2">{tr("{a} of {b} parts", { a: shown.length, b: parts.length })}</span>
         </div>
         {list.isLoading && <Loading />}<ErrorNote error={list.error} />

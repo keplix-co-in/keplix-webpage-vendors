@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type GstReport } from "@/lib/api";
@@ -11,16 +11,16 @@ import { formatPaise } from "@/lib/money";
 import { monthIST, shiftMonth } from "@/lib/dates";
 
 const ITEMS = [
-  { key: "sales", name: "Sales register", note: "Every bill with GST split, B2B and B2C marked." },
-  { key: "receipts", name: "Receipts", note: "Every payment received, with UTR for UPI." },
-  { key: "credit", name: "Credit notes", note: "Cancelled and corrected bills." },
-  { key: "udhaar", name: "Udhaar ledger", note: "Who owes what, bill by bill." },
-  { key: "cash", name: "Cash book / day book", note: "Cash and bank, day by day." },
-  { key: "gst", name: "GST (GSTR-1)", note: "B2B, B2C and credit note tables." },
-  { key: "hsn", name: "HSN / SAC summary", note: "Sales by code and tax rate." },
+  { key: "sales", name: tk("Sales register"), note: tk("Every bill with GST split, B2B and B2C marked.") },
+  { key: "receipts", name: tk("Receipts"), note: tk("Every payment received, with UTR for UPI.") },
+  { key: "credit", name: tk("Credit notes"), note: tk("Cancelled and corrected bills.") },
+  { key: "udhaar", name: tk("Udhaar ledger"), note: tk("Who owes what, bill by bill.") },
+  { key: "cash", name: tk("Cash book / day book"), note: tk("Cash and bank, day by day.") },
+  { key: "gst", name: tk("GST (GSTR-1)"), note: tk("B2B, B2C and credit note tables.") },
+  { key: "hsn", name: tk("HSN / SAC summary"), note: tk("Sales by code and tax rate.") },
 ] as const;
 type ItemKey = (typeof ITEMS)[number]["key"];
-const LEDGERS: [keyof TallyNames, string][] = [["sales", "Sales ledger"], ["cgst", "CGST"], ["sgst", "SGST"], ["igst", "IGST"], ["cash", "Cash"], ["bank", "Bank / UPI"], ["roundoff", "Round off"], ["debtors", "Sundry debtors group"]];
+const LEDGERS: [keyof TallyNames, string][] = [["sales", tk("Sales ledger")], ["cgst", tk("CGST")], ["sgst", tk("SGST")], ["igst", tk("IGST")], ["cash", tk("Cash")], ["bank", tk("Bank / UPI")], ["roundoff", tk("Round off")], ["debtors", tk("Sundry debtors group")]];
 const mLong = (m: string) => new Date(`${m}-01T00:00:00+05:30`).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 const save = (name: string, type: string, text: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
 const istDay = (iso: string) => (iso ? new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10) : "");
@@ -114,15 +114,15 @@ export default function ExportForCa() {
               <span className={HINT}>{tr("Period: {a}. For a running month the file shows today’s numbers.", { a: label })}</span></section>
             <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">{tr("2. What to export")}</h2>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-2.5">
-                {ITEMS.map((i) => <button key={i.key} type="button" aria-pressed={sel[i.key]} onClick={() => setSel({ ...sel, [i.key]: !sel[i.key] })} className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border-[1.5px] px-3.5 py-3 text-left ${sel[i.key] ? "border-ink bg-white" : "border-line bg-paper"}`}><span className={`mt-px inline-flex size-[22px] flex-none items-center justify-center rounded-md border-2 text-sm font-bold text-white ${sel[i.key] ? "border-ink bg-ink" : "border-[#8a8478] bg-white"}`}>{sel[i.key] ? "✓" : ""}</span><span className="flex flex-col gap-0.5"><span className="text-[15px] font-[650]">{i.name}</span><span className="text-[13px] leading-snug text-ink-2">{i.note}</span></span></button>)}
+                {ITEMS.map((i) => <button key={i.key} type="button" aria-pressed={sel[i.key]} onClick={() => setSel({ ...sel, [i.key]: !sel[i.key] })} className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border-[1.5px] px-3.5 py-3 text-left ${sel[i.key] ? "border-ink bg-white" : "border-line bg-paper"}`}><span className={`mt-px inline-flex size-[22px] flex-none items-center justify-center rounded-md border-2 text-sm font-bold text-white ${sel[i.key] ? "border-ink bg-ink" : "border-[#8a8478] bg-white"}`}>{sel[i.key] ? "✓" : ""}</span><span className="flex flex-col gap-0.5"><span className="text-[15px] font-[650]">{tr(i.name)}</span><span className="text-[13px] leading-snug text-ink-2">{tr(i.note)}</span></span></button>)}
                 <div aria-disabled className="flex min-h-16 cursor-not-allowed items-start gap-3 rounded-xl border-[1.5px] border-line bg-[#f2efe8] px-3.5 py-3 opacity-70"><span className="mt-px inline-flex size-[22px] flex-none rounded-md border-2 border-[#c9c3b6] bg-[#efece5]" /><span className="flex flex-col gap-0.5"><span className="text-[15px] font-[650]">{tr("Expenses")}</span><span className="text-[13px] text-ink-2">{tr("Not used now. Kept for later, so it is switched off.")}</span></span></div>
               </div></section>
             <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">{tr("3. File format")}</h2>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-2.5">{FORMATS.map((f) => <button key={f.key} type="button" aria-pressed={fmt === f.key} onClick={() => setFmt(f.key)} className={`flex min-h-16 cursor-pointer flex-col gap-[3px] rounded-xl border-[1.5px] px-3.5 py-3 text-left ${fmt === f.key ? "border-ink bg-white" : "border-line bg-paper"}`}><span className="text-[15px] font-[650]">{f.key}</span><span className="text-[13px] leading-snug text-ink-2">{f.note}</span></button>)}</div></section>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-2.5">{FORMATS.map((f) => <button key={f.key} type="button" aria-pressed={fmt === f.key} onClick={() => setFmt(f.key)} className={`flex min-h-16 cursor-pointer flex-col gap-[3px] rounded-xl border-[1.5px] px-3.5 py-3 text-left ${fmt === f.key ? "border-ink bg-white" : "border-line bg-paper"}`}><span className="text-[15px] font-[650]">{f.key}</span><span className="text-[13px] leading-snug text-ink-2">{tr(f.note)}</span></button>)}</div></section>
             {fmt === "Tally XML" && (
               <section className={ASIDE_CARD}><h2 className="m-0 font-sans text-[17px] font-[650]">{tr("Tally setup")}</h2>
                 <p className="m-0 text-sm text-ink-2">{tr("The file creates any ledger your Tally company does not have. To post into ledgers you already have, type their exact names here once. KEPLIX remembers them.")}</p>
-                <div className="grid gap-2.5 sm:grid-cols-2">{LEDGERS.map(([k, l]) => <div key={k} className="flex flex-col gap-1.5"><label htmlFor={`led-${k}`} className={FIELD_LABEL}>{l}</label><input id={`led-${k}`} disabled={!owner} value={names[k] ?? ""} onChange={(e) => setDraft({ ...(ledgersQ.data ?? {}), ...(draft ?? {}), [k]: e.target.value })} className={FIELD_INPUT} /></div>)}</div>
+                <div className="grid gap-2.5 sm:grid-cols-2">{LEDGERS.map(([k, l]) => <div key={k} className="flex flex-col gap-1.5"><label htmlFor={`led-${k}`} className={FIELD_LABEL}>{tr(l)}</label><input id={`led-${k}`} disabled={!owner} value={names[k] ?? ""} onChange={(e) => setDraft({ ...(ledgersQ.data ?? {}), ...(draft ?? {}), [k]: e.target.value })} className={FIELD_INPUT} /></div>)}</div>
                 {owner ? <button type="button" className={btnClass("secondary", "w-fit")} disabled={!draft || saveNames.isPending} onClick={() => draft && saveNames.mutate({ ...(ledgersQ.data ?? {}), ...draft })}>{tr("Save ledger names")}</button> : <span className={HINT}>{tr("Only the owner changes ledger names.")}</span>}
                 <ol className="m-0 flex list-decimal flex-col gap-1 rounded-xl bg-[#f2efe8] p-4 pl-9 text-sm leading-normal"><li>{tr("Download the Tally XML file from here.")}</li><li>{tr("In TallyPrime: Import, then Transactions, then choose this file.")}</li><li>{tr("Set “Behaviour of import” to “Combine opening balance” or “Ignore duplicates”, then accept.")}</li><li>{tr("Check the count Tally shows against the number of records here.")}</li></ol></section>
             )}
@@ -133,7 +133,7 @@ export default function ExportForCa() {
           </div>
           <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
             <section className={`${ASIDE_CARD} gap-2.5`}><h2 className="m-0 font-sans text-[17px] font-[650]">{tr("Your export")}</h2>
-              {([[tr("Period"), per === "Month" ? label : label], [tr("Contains"), chosen.length ? `${chosen.length} items` : tr("Nothing picked")], [tr("Format"), fmt]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-sm"><span className="text-ink-2">{k}</span><span className="text-right font-[650]">{v}</span></div>)}
+              {([[tr("Period"), per === "Month" ? label : label], [tr("Contains"), chosen.length ? tr("{a} items", { a: chosen.length }) : tr("Nothing picked")], [tr("Format"), fmt]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 text-sm"><span className="text-ink-2">{k}</span><span className="text-right font-[650]">{v}</span></div>)}
               <button type="button" className={btnClass("primary")} disabled={busy || (chosen.length === 0 && fmt !== "GSTR-1 JSON")} onClick={() => void download()}>{busy ? tr("Preparing…") : tr("Download {a}", { a: fmt })}</button>
               {problems.length > 0 && <div role="alert" className="flex flex-col gap-1 text-sm"><b>{tr("Fix these before filing:")}</b>{problems.map((p) => <span key={p}>{p}</span>)}</div>}
               <span className={FOOT_NOTE}>{tr("Every export is saved in the audit log with who made it.")}</span></section>

@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
 import { ApiError } from "@/lib/api";
@@ -120,9 +120,9 @@ export function Phone({ value }: { value: string | null | undefined }) {
 }
 
 export const STATUS_LABEL: Record<string, string> = {
-  received: "Received", inspecting: "Inspecting", estimate_sent: "Estimate sent", approved: "Approved",
-  in_progress: "In progress", qc: "Quality check", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled",
-  issued: "Issued", unpaid: "Unpaid", partial: "Part paid", paid: "Paid", booked: "Booked", arrived: "Arrived", no_show: "No show", pending: "Pending", confirmed: "Confirmed", rejected: "Rejected",
+  received: tk("Received"), inspecting: tk("Inspecting"), estimate_sent: tk("Estimate sent"), approved: tk("Approved"),
+  in_progress: tk("In progress"), qc: tk("Quality check"), ready: tk("Ready"), delivered: tk("Delivered"), cancelled: tk("Cancelled"),
+  issued: tk("Issued"), unpaid: tk("Unpaid"), partial: tk("Part paid"), paid: tk("Paid"), booked: tk("Booked"), arrived: tk("Arrived"), no_show: tk("No show"), pending: tk("Pending"), confirmed: tk("Confirmed"), rejected: tk("Rejected"),
 };
 const CHIP = {
   received: "bg-[#efece5] text-[#4a443b]",
@@ -196,7 +196,7 @@ export function ErrorState({ what, error, onRetry }: { what: string; error?: unk
   return (
     <div role="alert" className="flex flex-col items-center gap-2.5 rounded-2xl border border-line bg-card p-6 text-center">
       <StateIcon d="M12 8v5M12 17h.01M12 3l10 18H2z" />
-      <p className="text-[17px] font-[650]">{tr("Could not load {a}", { a: what })}</p>
+      <p className="text-[17px] font-[650]">{tr("Could not load {a}", { a: tr(what) })}</p>
       <p className="max-w-[300px] text-sm leading-normal text-ink-2">{tr("Something went wrong on our side. Your data is safe. Try again in a moment.")}</p>
       {error instanceof Error && <p className="text-xs text-ink-2">{error.message}</p>}
       <div className="flex flex-wrap justify-center gap-2.5">{onRetry && <Button onClick={onRetry}>{tr("Try again")}</Button>}<LinkButton href="/app/help" variant="ghost">{tr("Get help")}</LinkButton></div>
@@ -260,7 +260,7 @@ export function DataTable<R>({ label, cols, rows, rowKey, min = 560, empty }: { 
     <div className="overflow-x-auto rounded-xl border border-line text-sm">
       <div role="table" aria-label={label} style={{ minWidth: min }}>
         <div role="row" style={{ gridTemplateColumns: tpl }} className="grid bg-sunken text-xs font-[650] text-ink-2">
-          {cols.map((c) => <div key={c.header} role="columnheader" className={`px-2.5 py-2 ${c.right ? "text-right" : ""}`}>{c.header}</div>)}
+          {cols.map((c) => <div key={c.header} role="columnheader" className={`px-2.5 py-2 ${c.right ? "text-right" : ""}`}>{tr(c.header)}</div>)}
         </div>
         {rows.map((r) => (
           <div key={rowKey(r)} role="row" style={{ gridTemplateColumns: tpl }} className="grid items-center border-t border-line-soft">
