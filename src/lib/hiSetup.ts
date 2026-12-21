@@ -50,6 +50,8 @@ export const HI_SETUP: Record<string, string> = {
   "Could not get your location. Type the address.": "आपकी लोकेशन नहीं मिली। पता लिखें।",
   "Could not read that picture. Use a PNG or JPG.": "यह फ़ोटो नहीं खुली। PNG या JPG चुनें।",
   "Enter the owner's name.": "मालिक का नाम लिखें।",
+  "Owner date of birth": "मालिक की जन्म तारीख़",
+  "Enter the owner's date of birth. The owner must be 18 or older.": "मालिक की जन्म तारीख़ भरें। मालिक की उम्र 18 साल या ज़्यादा होनी चाहिए।",
   "Enter your garage name.": "अपने गैराज का नाम लिखें।",
   "Enter your city.": "अपना शहर लिखें।",
   "This is printed on your estimates and bills.": "यह आपके एस्टीमेट और बिल पर छपता है।",

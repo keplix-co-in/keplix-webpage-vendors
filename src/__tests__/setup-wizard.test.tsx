@@ -75,7 +75,7 @@ describe("new garage", () => {
     expect(screen.getByLabelText("Owner name")).toHaveProperty("value", "Ravi Kumar");
     click("Save and continue");
     expect(screen.getByRole("alert").textContent).toBe("Enter a 10-digit mobile number.");
-    type("Owner name", "Ravi Sharma"); type("Owner mobile number", "98765 43210"); type("Garage name", "Sharma Auto"); type("City", "Gurugram");
+    type("Owner name", "Ravi Sharma"); type("Owner date of birth", "1990-05-14"); type("Owner mobile number", "98765 43210"); type("Garage name", "Sharma Auto"); type("City", "Gurugram");
     click("Save and continue");
     expect(await screen.findByText("1 of 4 steps done")).toBeInTheDocument();
     expect(m.createGarage).toHaveBeenCalledWith(expect.objectContaining({ ownerName: "Ravi Sharma", phone: "9876543210", garageName: "Sharma Auto" }));

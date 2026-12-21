@@ -30,6 +30,7 @@ export function SetupWizard() {
   const [ready, setReady] = useState(false);
   const [g, setG] = useState<Saved>({});
   const [ownerName, setOwnerName] = useState("");
+  const [ownerDob, setDob] = useState("");
   const [done, setDone] = useState(0);
   const [view, setView] = useState<View>("home");
   const [invites, setInvites] = useState<Invite[]>([]);
@@ -46,10 +47,10 @@ export function SetupWizard() {
       if (me) {
         if (me.role.key !== "owner" || !me.garage.setupPending) { router.replace("/app/today"); return; }
         try {
-          const [garage, progress] = await Promise.all([teamApi.garage(), team2.section<{ step: number }>("onboarding")]);
+          const [garage, progress] = await Promise.all([teamApi.garage(), team2.section<{ step: number; ownerDob?: string }>("onboarding")]);
           const finished = Math.min(3, Math.max(1, progress.values.step));
           if (garage.languages?.[0] === "hi") setLang("hi");
-          setG({ ...(garage as Saved), billed: finished >= 2 }); setOwnerName(me.user.name); setDone(finished);
+          setG({ ...(garage as Saved), billed: finished >= 2 }); setOwnerName(me.user.name); setDob(progress.values.ownerDob ?? ""); setDone(finished);
         } catch (e) { setErr(msgOf(e)); return; }
       } else {
         let d: Draft = {}; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Draft; } catch { /* ignore */ }
@@ -66,7 +67,7 @@ export function SetupWizard() {
   async function save(step: 1 | 2 | 3, v: Values) {
     setBusy(true); setErr("");
     try {
-      const { ownerName: owner, ...body } = v;
+      const { ownerName: owner, ownerDob: dob, ...body } = v;
       if (step === 1 && !g.id) {
         try {
           const made = await api.createGarage({ garageName: body.name!, ownerName: owner!, phone: body.phone!, city: body.city!, address: body.address ?? undefined, vehicleType: body.vehicleType, gstType: "unregistered" });
@@ -79,12 +80,15 @@ export function SetupWizard() {
         // the account may already carry another name (Google sign-in, or an earlier try)
         await request("/me", { method: "PATCH", body: JSON.stringify({ name: owner }) });
         setOwnerName(owner!);
+        setDob(dob!);
       }
       setG((x) => ({ ...x, ...body, ...(step === 2 ? { billed: true } : {}) }));
       const next = Math.max(done, step);
       setDone(next);
       // the step is already saved; losing only the progress mark must not block the owner
-      try { await team2.saveSection("onboarding", { done: false, step: next }); } catch { /* ignore */ }
+      try { await team2.saveSection("onboarding", { done: false, step: next, ...(dob ? { ownerDob: dob } : {}) }); }
+      // a lost progress mark must not block the owner, but a date of birth must not be dropped silently (404: older server)
+      catch (e) { if (dob && !(e instanceof ApiError && e.status === 404)) throw e; }
       go("home");
     } catch (e) { setErr(msgOf(e)); } finally { setBusy(false); }
   }
@@ -101,7 +105,7 @@ export function SetupWizard() {
 
   if (!ready) return <p role="status" style={{ padding: 24, fontSize: 14, color: err ? "#b42318" : "#5f594f" }}>{err || tr("Loading…")}</p>;
 
-  const step = { g, ownerName, busy, err, setErr, back: () => go("home") };
+  const step = { g, ownerName, ownerDob, busy, err, setErr, back: () => go("home") };
   const wa = (i: Invite) => `https://wa.me/91${i.phone}?text=${encodeURIComponent(i.text)}`;
   return (
     <OfflineGuard>

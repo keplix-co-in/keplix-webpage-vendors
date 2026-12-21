@@ -65,3 +65,7 @@ export function hoursText(days: OpenDays) {
 
 /** Free and Basic allow this many staff logins (the server enforces it). */
 export const STAFF_LOGINS = 5;
+
+/** The latest birth date that makes someone 18 today (yyyy-mm-dd). */
+export const latestDob = (now = new Date()) => `${now.getFullYear() - 18}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+export const adultDob = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= "1900-01-01" && v <= latestDob();

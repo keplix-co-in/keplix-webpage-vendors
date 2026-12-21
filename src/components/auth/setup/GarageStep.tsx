@@ -4,15 +4,16 @@ import { shrink } from "@/components/steps";
 import { useT, tk } from "@/lib/i18n";
 import { PHONE_RE } from "../rules";
 import { AreaField, Btn, Choice, Foot, Shell, TextField } from "./kit";
-import { mobile, reverseGeocode } from "./util";
+import { adultDob, latestDob, mobile, reverseGeocode } from "./util";
 import type { StepProps } from "./types";
 
 const VEHICLES = [["car", tk("Cars")], ["bike", tk("Bikes")], ["both", tk("Cars and bikes")]] as const;
 
 /** Step 1: owner, garage, logo, vehicle type, address (typed or found from the phone's location), city. */
-export function GarageStep({ g, ownerName: initialOwner, busy, err, setErr, back, save }: StepProps) {
+export function GarageStep({ g, ownerName: initialOwner, ownerDob: initialDob, busy, err, setErr, back, save }: StepProps) {
   const tr = useT();
   const [ownerName, setOwner] = useState(initialOwner);
+  const [dob, setDob] = useState(initialDob ?? "");
   const [phone, setPhone] = useState(g.phone ?? "");
   const [name, setName] = useState(g.name ?? "");
   const [logo, setLogo] = useState(g.logoDataUrl ?? "");
@@ -50,14 +51,16 @@ export function GarageStep({ g, ownerName: initialOwner, busy, err, setErr, back
     const m = mobile(phone);
     if (ownerName.trim().length < 2) return setErr(tr("Enter the owner's name."));
     if (!PHONE_RE.test(m)) return setErr(tr("Enter a 10-digit mobile number."));
+    if (!adultDob(dob)) return setErr(tr("Enter the owner's date of birth. The owner must be 18 or older."));
     if (name.trim().length < 2) return setErr(tr("Enter your garage name."));
     if (city.trim().length < 2) return setErr(tr("Enter your city."));
-    save({ ownerName: ownerName.trim(), name: name.trim(), phone: m, city: city.trim(), address: address.trim() || null, vehicleType: vehicle, logoDataUrl: logo || null, ...(state ? { placeOfSupply: state } : {}) });
+    save({ ownerName: ownerName.trim(), ownerDob: dob, name: name.trim(), phone: m, city: city.trim(), address: address.trim() || null, vehicleType: vehicle, logoDataUrl: logo || null, ...(state ? { placeOfSupply: state } : {}) });
   }
 
   return (
     <Shell title={tr("Garage and owner")} note={tr("This is printed on your estimates and bills.")} headline={tr("Set up your garage.")}>
       <TextField label={tr("Owner name")} autoComplete="name" value={ownerName} onChange={(e) => setOwner(e.target.value)} />
+      <TextField label={tr("Owner date of birth")} type="date" autoComplete="bday" min="1900-01-01" max={latestDob()} value={dob} onChange={(e) => setDob(e.target.value)} />
       <TextField label={tr("Owner mobile number")} hint={tr("10 digits. Customers see this number on bills and links.")} type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <TextField label={tr("Garage name")} value={name} onChange={(e) => setName(e.target.value)} />
       <div className="flex items-center gap-4">
