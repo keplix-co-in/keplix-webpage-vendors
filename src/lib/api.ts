@@ -28,6 +28,8 @@ export interface Garage {
   upiId?: string | null; upiName?: string | null;
   /** Ways of paying this garage accepts (Garage profile > Get paid). A key set to false is switched off. */
   payModes?: Record<string, boolean>;
+  /** true until a new owner finishes the setup steps. */
+  setupPending?: boolean;
   logoDataUrl?: string | null;
   billTerms?: string | null;
   /** Bank details for the bill footer: only present when the owner switched on "Show bank details on bills". */

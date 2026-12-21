@@ -31,6 +31,7 @@ export interface GarageProfile {
   address?: string | null; placeOfSupply?: string | null; invoicePrefix?: string | null;
   bankAccountName?: string | null; bankName?: string | null; bankAccountNo?: string | null; bankIfsc?: string | null; showBank?: boolean;
   hoursOpen?: string | null; hoursClosed?: string | null; languages?: string[]; billTerms?: string | null;
+  openDays?: Record<string, { open: boolean; from: string; to: string }> | null;
   nextBillNumber: number; lastBill: { number: number; customerName: string | null } | null;
 }
 

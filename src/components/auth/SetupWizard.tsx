@@ -1,40 +1,38 @@
 "use client";
-import { IFSC_RE, PHONE_RE, UPI_RE } from "./rules";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, request } from "@/lib/api";
 import { supabase } from "@/lib/session";
-import { SetupWizardBoard } from "./boards/SetupWizard";
-import { SetupAddressBoard } from "./boards/SetupAddress";
-import { SetupUpiBoard } from "./boards/SetupUpi";
-import { SetupStaffBoard } from "./boards/SetupStaff";
-import { SetupDoneBoard } from "./boards/SetupDone";
+import { teamApi } from "@/lib/team";
+import { team2 } from "@/lib/team2";
+import { setLang, tk, useT } from "@/lib/i18n";
 import { DRAFT_KEY, type Draft } from "./SignupForm";
-import { OfflineGuard, msgOf, useForm } from "./kit";
+import { OfflineGuard, msgOf } from "./kit";
+import { Btn, Shell, primaryLink } from "./setup/kit";
+import { GarageStep } from "./setup/GarageStep";
+import { BillingStep } from "./setup/BillingStep";
+import { TimingsStep } from "./setup/TimingsStep";
+import { ServicesStep } from "./setup/ServicesStep";
+import { TeamStep } from "./setup/TeamStep";
+import type { Invite, Saved, Values } from "./setup/types";
 
-const digits = (p: string) => p.replace(/[\s-]/g, "");
+const STEPS = [tk("Garage and owner"), tk("GST and billing"), tk("Timings and language"), tk("Services and team")] as const;
+type View = "home" | 1 | 2 | 3 | "services" | "team" | "done";
 
-const VEHICLES = [["car", "Cars", "Four-wheelers"], ["bike", "Bikes", "Two-wheelers"], ["both", "Both", "Cars and bikes"]] as const;
-const GST = [
-  ["regular", "Regular", "You collect GST and file returns. Bills show CGST and SGST."],
-  ["composition", "Composition", 'Flat tax scheme. Bills say "Bill of supply", no GST shown.'],
-  ["unregistered", "Unregistered", "No GSTIN yet. Simple bills without tax."],
-] as const;
-const ROLES = new Set(["mechanic", "manager", "receptionist"]);
-type Row = { name: string; phone: string; role: string };
-type Invite = { name: string; url: string; text: string; phone: string };
-
-/** Setup boards 9a to 9f without the hours and languages board: garage, address and GST, UPI and bank, staff, done. Each step saves to the server. */
+/**
+ * New-garage setup: a list of 4 steps, one screen per step, then a finish screen. Each step saves to the server.
+ * The number of finished steps is kept on the server (settings "onboarding"), so a reload comes back here.
+ * Garages made before this have no such record and are never sent here.
+ */
 export function SetupWizard() {
   const router = useRouter();
-  const { f, set, on } = useForm();
-  const [step, setStep] = useState(0); const [ready, setReady] = useState(false); const [created, setCreated] = useState(false);
+  const tr = useT();
+  const [ready, setReady] = useState(false);
+  const [g, setG] = useState<Saved>({});
   const [ownerName, setOwnerName] = useState("");
-  const [vehicle, setVehicle] = useState<"car" | "bike" | "both">("car");
-  const [gst, setGst] = useState<"regular" | "composition" | "unregistered">("regular");
-  const [rows, setRows] = useState<Row[]>([{ name: "", phone: "", role: "mechanic" }, { name: "", phone: "", role: "mechanic" }]);
+  const [done, setDone] = useState(0);
+  const [view, setView] = useState<View>("home");
   const [invites, setInvites] = useState<Invite[]>([]);
-  const [upiNote, setUpiNote] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -42,106 +40,115 @@ export function SetupWizard() {
     if (!c) { router.replace("/signup"); return; }
     void c.auth.getSession().then(async ({ data }) => {
       if (!data.session) { router.replace("/signup"); return; }
-      try { await api.me(); router.replace("/app/today"); return; } catch (e) { if (!(e instanceof ApiError) || e.status !== 404) setErr(msgOf(e)); }
-      let d: Draft = {}; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Draft; } catch { /* ignore */ }
-      const u = data.session.user; const meta = u.user_metadata as { name?: string; full_name?: string } | undefined;
-      // The boards have no "your name" field, so the owner name comes from the account (Google name, or the start of the email).
-      setOwnerName(meta?.full_name ?? meta?.name ?? (u.email ?? "Owner").split("@")[0]!);
-      set("gname", d.garageName ?? ""); set("gmob", d.phone ?? "");
+      // "no account yet" is only the 404 from /me; any other failure is shown, never taken as a new garage
+      let me: Awaited<ReturnType<typeof api.me>> | null = null;
+      try { me = await api.me(); } catch (e) { if (!(e instanceof ApiError) || e.status !== 404) { setErr(msgOf(e)); return; } }
+      if (me) {
+        if (me.role.key !== "owner" || !me.garage.setupPending) { router.replace("/app/today"); return; }
+        try {
+          const [garage, progress] = await Promise.all([teamApi.garage(), team2.section<{ step: number }>("onboarding")]);
+          const finished = Math.min(3, Math.max(1, progress.values.step));
+          if (garage.languages?.[0] === "hi") setLang("hi");
+          setG({ ...(garage as Saved), billed: finished >= 2 }); setOwnerName(me.user.name); setDone(finished);
+        } catch (e) { setErr(msgOf(e)); return; }
+      } else {
+        let d: Draft = {}; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Draft; } catch { /* ignore */ }
+        const meta = data.session.user.user_metadata as { name?: string; full_name?: string } | undefined;
+        setOwnerName(meta?.full_name ?? meta?.name ?? "");
+        setG({ name: d.garageName ?? "", phone: d.phone ?? "" });
+      }
       setReady(true);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- run once
   }, [router]);
 
-  const fail = (m: string) => { setErr(m); return false; };
-  async function save(fn: () => Promise<unknown>) {
-    setBusy(true); setErr("");
-    try { await fn(); return true; } catch (e) { setErr(msgOf(e)); return false; } finally { setBusy(false); }
-  }
+  const go = (v: View) => { setErr(""); setView(v); document.documentElement.scrollTop = 0; };
 
-  async function next() {
-    setErr("");
-    if (step === 0) {
-      const name = (f.gname ?? "").trim(); const city = (f.city ?? "").trim(); const phone = digits(f.gmob ?? "");
-      if (name.length < 2) return fail("Enter your garage name.");
-      if (city.length < 2) return fail("Enter your city.");
-      if (!PHONE_RE.test(phone)) return fail("Enter a 10-digit mobile number.");
-      const ok = await save(async () => {
-        if (created) await api.updateGarage({ name, city, phone, vehicleType: vehicle });
-        else { await api.createGarage({ garageName: name, ownerName: ownerName.length >= 2 ? ownerName : "Owner", phone, city, vehicleType: vehicle, gstType: "unregistered" }); setCreated(true); localStorage.removeItem(DRAFT_KEY); }
-      });
-      if (ok) setStep(1);
-    } else if (step === 1) {
-      const gstin = (f.gstin ?? "").trim().toUpperCase();
-      if (gst !== "unregistered" && !/^[0-9A-Z]{15}$/.test(gstin)) return fail("Enter your 15-character GSTIN, or choose Unregistered.");
-      const ok = await save(() => api.updateGarage({ address: (f.addr ?? "").trim() || null, gstType: gst, gstin: gst !== "unregistered" ? gstin : null, placeOfSupply: gst !== "unregistered" && (f.pos ?? "").trim() ? f.pos.trim() : null }));
-      if (ok) setStep(2);
-    } else if (step === 2) {
-      const upi = (f.upi ?? "").trim(); const acc = (f.acc ?? "").trim(); const ifsc = (f.ifsc ?? "").trim().toUpperCase();
-      if (upi && !UPI_RE.test(upi)) return fail("That does not look like a UPI ID, for example name@bank.");
-      if (acc && !/^\d{6,20}$/.test(acc)) return fail("Account number is 6 to 20 digits.");
-      if (ifsc && !IFSC_RE.test(ifsc)) return fail("IFSC looks like HDFC0001234.");
-      if (acc && !ifsc) return fail("Add the IFSC for this account, or clear the account number.");
-      const ok = await save(() => api.updateGarage({ upiId: upi || null, upiName: upi ? (f.gname ?? "").trim() : null, bankAccountNo: acc || null, bankIfsc: ifsc || null }));
-      if (ok) setStep(4);
-    }
+  async function save(step: 1 | 2 | 3, v: Values) {
+    setBusy(true); setErr("");
+    try {
+      const { ownerName: owner, ...body } = v;
+      if (step === 1 && !g.id) {
+        try {
+          const made = await api.createGarage({ garageName: body.name!, ownerName: owner!, phone: body.phone!, city: body.city!, address: body.address ?? undefined, vehicleType: body.vehicleType, gstType: "unregistered" });
+          setG((x) => ({ ...x, id: made.id }));
+        } catch (e) { if (!(e instanceof ApiError) || e.code !== "GARAGE_EXISTS") throw e; }
+        localStorage.removeItem(DRAFT_KEY);
+      }
+      await api.updateGarage(body as Parameters<typeof api.updateGarage>[0]);
+      if (step === 1) {
+        // the account may already carry another name (Google sign-in, or an earlier try)
+        await request("/me", { method: "PATCH", body: JSON.stringify({ name: owner }) });
+        setOwnerName(owner!);
+      }
+      setG((x) => ({ ...x, ...body, ...(step === 2 ? { billed: true } : {}) }));
+      const next = Math.max(done, step);
+      setDone(next);
+      // the step is already saved; losing only the progress mark must not block the owner
+      try { await team2.saveSection("onboarding", { done: false, step: next }); } catch { /* ignore */ }
+      go("home");
+    } catch (e) { setErr(msgOf(e)); } finally { setBusy(false); }
   }
-  // step 3 (opening days and languages) was removed: nothing read what it saved, and the garage profile no longer asks for it
-  const back = () => { setErr(""); setStep((s) => (s === 4 ? 2 : Math.max(0, s - 1))); };
 
   async function finish() {
-    const filled = rows.filter((r) => r.name.trim() || r.phone.trim());
-    for (const r of filled) {
-      if (r.name.trim().length < 2) return fail("Enter each person's name.");
-      if (!PHONE_RE.test(digits(r.phone))) return fail(`Enter a 10-digit WhatsApp number for ${r.name.trim() || "each person"}.`);
+    setErr("");
+    try { await team2.saveSection("onboarding", { done: true, step: 4 }); }
+    catch (e) {
+      // 404: a server without the onboarding record has nothing to mark
+      if (!(e instanceof ApiError) || e.status !== 404) { setView("home"); setErr(msgOf(e)); return; }
     }
-    if (filled.length === 0) { setStep(5); return; }
-    const ok = await save(async () => {
-      const { roles } = await api.roles();
-      const out: Invite[] = [];
-      for (const r of filled) {
-        const role = roles.find((x) => x.key === (ROLES.has(r.role) ? r.role : "mechanic"));
-        if (!role) throw new Error(`The ${r.role} role is not available`);
-        const s = await api.addStaff({ name: r.name.trim(), phone: digits(r.phone), roleId: role.id });
-        const inv = await api.inviteStaff(s.id);
-        out.push({ name: r.name.trim(), url: inv.url, text: inv.whatsappText, phone: digits(r.phone) });
-      }
-      setInvites(out);
-    });
-    if (ok) setStep(5);
+    setDone(4); go("done");
   }
-  const verify = () => {
-    const upi = (f.upi ?? "").trim();
-    setUpiNote(UPI_RE.test(upi) ? "Looks right. Pay yourself ₹1 from your own phone to test it." : "");
-    if (!UPI_RE.test(upi)) setErr("That does not look like a UPI ID, for example name@bank.");
-  };
 
-  if (!ready) return <p role="status" style={{ padding: 24, fontSize: 14, color: err ? "#b42318" : "#5f594f" }}>{err || "Loading…"}</p>;
-  const base = { f, on, busy, err, next, back };
-  const garage = (f.gname ?? "").trim() || "Your garage";
+  if (!ready) return <p role="status" style={{ padding: 24, fontSize: 14, color: err ? "#b42318" : "#5f594f" }}>{err || tr("Loading…")}</p>;
+
+  const step = { g, ownerName, busy, err, setErr, back: () => go("home") };
+  const wa = (i: Invite) => `https://wa.me/91${i.phone}?text=${encodeURIComponent(i.text)}`;
   return (
     <OfflineGuard>
-      {step === 0 && <SetupWizardBoard v={{ ...base, types: VEHICLES.map(([k, label, note]) => ({ label, note, on: vehicle === k ? "true" : "false", bg: vehicle === k ? "#fff0e6" : "#ffffff", border: vehicle === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setVehicle(k) })) }} />}
-      {step === 1 && <SetupAddressBoard v={{ ...base, showGstin: gst !== "unregistered", gstOptions: GST.map(([k, title, note]) => ({ title, note, on: gst === k ? "true" : "false", bg: gst === k ? "#fff0e6" : "#ffffff", border: gst === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setGst(k) })) }} />}
-      {step === 2 && <SetupUpiBoard v={{ ...base, verify, upiNote }} />}
-      {step === 4 && <SetupStaffBoard v={{ f, busy, err, back, rows,
-        setRow: (i: number, k: keyof Row, val: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: val } : x))),
-        addRow: () => setRows((r) => [...r, { name: "", phone: "", role: "mechanic" }]),
-        skip: () => setStep(5), finish: () => void finish() }} />}
-      {step === 5 && (
-        <>
-          <SetupDoneBoard v={{ garage }} />
+      {view === 1 && <GarageStep {...step} save={(v) => void save(1, v)} />}
+      {view === 2 && <BillingStep {...step} save={(v) => void save(2, v)} />}
+      {view === 3 && <TimingsStep {...step} save={(v) => void save(3, v)} />}
+      {view === "services" && <ServicesStep back={() => go("home")} done={() => go("team")} />}
+      {view === "team" && <TeamStep back={() => go("services")} done={() => void finish()} onInvite={(i) => setInvites((x) => [...x, i])} />}
+      {view === "home" && (
+        <Shell title={tr("Set up your garage")} note={tr("{n} of 4 steps done", { n: done })} headline={tr("Set up your garage.")}>
+          <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+            {STEPS.map((title, i) => {
+              const finished = i < done; const current = i === done;
+              const open = () => go(i === 3 ? "services" : ((i + 1) as 1 | 2 | 3));
+              return (
+                <li key={title} aria-current={current ? "step" : undefined} className={`flex min-h-[68px] items-center gap-3 rounded-2xl bg-white px-4 py-2.5 ${current ? "border-2 border-[#c2410c]" : "border border-[#e6e1d7]"}`}>
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${finished ? "bg-[#d8f3e1] text-[#135c32]" : current ? "bg-[#c2410c] text-white" : "bg-[#efece5] text-[#5f594f]"}`}>{finished ? <span role="img" aria-label={tr("Done")}>✓</span> : i + 1}</span>
+                  <span className={`min-w-0 flex-1 text-[15px] font-[650] ${finished || current ? "" : "text-[#5f594f]"}`}>{tr(title)}</span>
+                  {finished && <Btn plain aria-label={tr("Edit {a}", { a: tr(title) })} onClick={open}>{tr("Edit")}</Btn>}
+                  {current && <Btn aria-label={tr("Proceed with {a}", { a: tr(title) })} onClick={open}>{tr("Proceed")}</Btn>}
+                </li>
+              );
+            })}
+          </ol>
+          {err && <p role="alert" className="m-0 text-sm font-semibold text-[#b42318]">{err}</p>}
+        </Shell>
+      )}
+      {view === "done" && (
+        <Shell title={tr("Your garage is ready")} note={tr("{a} is set up. Pick what to do first.", { a: g.name ?? "" })} headline={tr("Ready for the first car.")}>
+          {/* full page loads on purpose: the app must read the finished setup afresh */}
+          <a href="/app/today" className={primaryLink}>{tr("Open Today")}</a>
+          {([["/app/jobs/new", tk("Create your first job card")], ["/app/catalogue", tk("Add your price list")], ["/app/more", tk("More settings")]] as const).map(([href, label]) => (
+            <a key={href} href={href} className="flex min-h-12 items-center rounded-xl border border-[#d4cec2] bg-white px-4 text-[15px] font-[650] text-[#17140f] no-underline">{tr(label)}</a>
+          ))}
           {invites.length > 0 && (
-            <section aria-label="Staff invite links" style={{ maxWidth: 520, margin: "0 auto", padding: "0 24px 40px", fontFamily: "'Geist',system-ui,sans-serif", color: "#17140f" }}>
-              <h2 style={{ fontSize: 18, margin: "0 0 8px" }}>Send these invite links on WhatsApp</h2>
+            <section aria-label={tr("Staff invite links")} className="flex flex-col gap-2">
+              <h2 className="m-0 text-lg font-bold">{tr("Send these invite links on WhatsApp")}</h2>
               {invites.map((i) => (
-                <p key={i.url} style={{ margin: "0 0 10px", fontSize: 15 }}>
-                  {i.name}: <a href={`https://wa.me/${i.phone.length === 10 ? `91${i.phone}` : i.phone.replace(/^\+/, "")}?text=${encodeURIComponent(i.text)}`} target="_blank" rel="noreferrer" style={{ fontWeight: 600, color: "#17140f" }}>Open WhatsApp</a>
+                <p key={i.url} className="m-0 flex min-h-11 flex-wrap items-center gap-x-3 text-[15px]">
+                  <b>{i.name}</b>
+                  <a href={wa(i)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">{tr("Open WhatsApp")}</a>
+                  {i.code && <span>{tr("Code to tell them: {a}", { a: i.code })}</span>}
                 </p>
               ))}
             </section>
           )}
-        </>
+        </Shell>
       )}
     </OfflineGuard>
   );

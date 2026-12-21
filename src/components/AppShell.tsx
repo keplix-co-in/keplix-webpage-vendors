@@ -37,9 +37,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     } else if (error instanceof ApiError && error.code === NO_GARAGE) router.replace("/signup");
   }, [error, router, qc]);
 
+  // a new owner who reloaded or left mid-setup goes back to it (GST details cannot be skipped this way)
+  const setupLeft = !!me?.garage.setupPending && me.role.key === "owner";
+  useEffect(() => { if (setupLeft) router.replace("/setup"); }, [setupLeft, router]);
+
   const tr = useT();
 
-  if (!checked || !hasToken || isLoading) return <div className="p-6"><Loading /></div>;
+  if (!checked || !hasToken || isLoading || setupLeft) return <div className="p-6"><Loading /></div>;
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
   const isOwner = me.role.key === "owner";
