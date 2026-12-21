@@ -1,5 +1,5 @@
 "use client";
-import { useT, tk } from "@/lib/i18n";
+import { useT, tk, useLang } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +14,7 @@ import { ALink, Chip, NoAccess, Page, Plate, Segmented, TABLE_HEAD, TitleBlock, 
 
 const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const weekStart = (d: string) => { const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); return addDays(d, -((dow + 6) % 7)); };
-const fmtDay = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
+const fmtDayIn = (locale: string) => (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", ...o });
 const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
 const KIND: Record<string, [string, string, string]> = { pickup_drop: [tk("Pick-up & drop"), "#dde8fd", "#1d3f99"], periodic: [tk("Periodic service"), "#d8f3e1", "#135c32"], drop_in: [tk("Drop-in"), "#efece5", "#4a443b"] };
 const ST: Record<string, [string, string, string]> = { booked: [tk("Scheduled"), "#dde8fd", "#1d3f99"], confirmed: [tk("Confirmed"), "#dde8fd", "#1d3f99"], arrived: [tk("In work"), "#d8f3e1", "#135c32"], no_show: [tk("No-show"), "#fde0dc", "#9b1c1c"], cancelled: [tk("Cancelled"), "#efece5", "#4a443b"] };
@@ -50,6 +50,7 @@ function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
 
 export default function Appointments() {
   const tr = useT();
+  const fmtDay = fmtDayIn(useLang() === "hi" ? "hi-IN" : "en-IN");
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const today = todayIST();
   const [view, setView] = useState<"day" | "week">("week");
@@ -64,13 +65,13 @@ export default function Appointments() {
   if (!allowed) return <Page><NoAccess need={tr("View appointments")} phone={tr("Appointments are for the owner, manager and mechanics. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
   const list = (q.data ?? []) as ApptFull[];
   const days = view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(from, i)) : [anchor];
-  const range = view === "week" ? `${fmtDay(from, { weekday: "short", day: "numeric" })} to ${fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}` : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const range = view === "week" ? tr("{a} to {b}", { a: fmtDay(from, { weekday: "short", day: "numeric" }), b: fmtDay(to, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) }) : fmtDay(anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const pickups = ((tq.data ?? []) as ApptFull[]).filter((a) => a.pickupNeeded && a.status !== "cancelled");
   const byDay = (d: string) => list.filter((a) => istDay(a.startsAt) === d).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
   return (
     <Page>
-      <TitleBlock title={tr("Appointments")} subtitle={`Bookings for pick-up and drop, periodic services and walk-in slots. ${view === "week" ? tr("Week of ") : ""}${range}.`}>
+      <TitleBlock title={tr("Appointments")} subtitle={`${tr("Bookings for pick-up and drop, periodic services and walk-in slots.")} ${view === "week" ? tr("Week of ") : ""}${range}.`}>
         {can("appointments.manage") && <ALink href="/app/settings/booking">{tr("Booking settings")}</ALink>}
         <ALink kind="primary" href="/app/appointments/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>{tr("New appointment")}</ALink>
       </TitleBlock>
@@ -83,7 +84,7 @@ export default function Appointments() {
           <button type="button" className={btnClass("small")} onClick={() => setAnchor(today)}>{tr("Today")}</button>
         </div>
         <span className="text-sm font-semibold">{range}</span>
-        <span className="ml-auto text-sm text-ink-2" aria-live="polite">{list.length} {list.length === 1 ? "appointment" : "appointments"} {view === "week" ? tr("this week") : "today"}</span>
+        <span className="ml-auto text-sm text-ink-2" aria-live="polite">{view === "week" ? (list.length === 1 ? tr("1 appointment this week") : tr("{n} appointments this week", { n: list.length })) : list.length === 1 ? tr("1 appointment today") : tr("{n} appointments today", { n: list.length })}</span>
       </div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error} />
       <div className="flex flex-wrap items-start gap-5">
@@ -118,9 +119,9 @@ export default function Appointments() {
         </div>
       </section>
       <section aria-labelledby="pd-h" className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-[18px]">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pd-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Pickup and drop today")}</h2><span className="text-[13px] text-muted">{pickups.length} {pickups.length === 1 ? "pickup" : "pickups"} {tr("today. Set pickup and drop on each appointment. Open an appointment to change it.")}</span></div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pd-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Pickup and drop today")}</h2><span className="text-[13px] text-muted">{pickups.length === 1 ? tr("1 pickup today.") : tr("{n} pickups today.", { n: pickups.length })} {tr("Set pickup and drop on each appointment. Open an appointment to change it.")}</span></div>
         <div role="table" aria-label={tr("Pickup and drop today")} className="flex flex-col">
-          <div role="row" className={`${TABLE_HEAD} !bg-transparent !px-0 grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] max-md:hidden`}><span role="columnheader">{tr("No")}</span><span role="columnheader">{tr("Type")}</span><span role="columnheader">{tr("Customer and address")}</span><span role="columnheader">{tr("Time")}</span><span role="columnheader">{tr("Status")}</span></div>
+          <div role="row" className={`${TABLE_HEAD} !bg-transparent !px-0 grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] max-md:hidden`}><span role="columnheader">{tr("S. No.")}</span><span role="columnheader">{tr("Type")}</span><span role="columnheader">{tr("Customer and address")}</span><span role="columnheader">{tr("Time")}</span><span role="columnheader">{tr("Status")}</span></div>
           {pickups.map((a, i) => (
             <div role="row" key={a.id} className="grid grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] items-center gap-3 border-t border-[#f0ece4] py-2.5 text-[15px] max-md:grid-cols-2">
               <span role="cell" className="font-[650] tabular-nums">{i + 1}</span><span role="cell">{tr("Pickup")}</span>

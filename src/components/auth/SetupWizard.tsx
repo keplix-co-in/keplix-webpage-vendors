@@ -73,8 +73,8 @@ export function SetupWizard() {
       if (ok) setStep(1);
     } else if (step === 1) {
       const gstin = (f.gstin ?? "").trim().toUpperCase();
-      if (gst === "regular" && gstin && !/^[0-9A-Z]{15}$/.test(gstin)) return fail("GSTIN must be 15 letters and numbers.");
-      const ok = await save(() => api.updateGarage({ address: (f.addr ?? "").trim() || null, gstType: gst, gstin: gst === "regular" && gstin ? gstin : null, placeOfSupply: gst === "regular" && (f.pos ?? "").trim() ? f.pos.trim() : null }));
+      if (gst !== "unregistered" && !/^[0-9A-Z]{15}$/.test(gstin)) return fail("Enter your 15-character GSTIN, or choose Unregistered.");
+      const ok = await save(() => api.updateGarage({ address: (f.addr ?? "").trim() || null, gstType: gst, gstin: gst !== "unregistered" ? gstin : null, placeOfSupply: gst !== "unregistered" && (f.pos ?? "").trim() ? f.pos.trim() : null }));
       if (ok) setStep(2);
     } else if (step === 2) {
       const upi = (f.upi ?? "").trim(); const acc = (f.acc ?? "").trim(); const ifsc = (f.ifsc ?? "").trim().toUpperCase();
@@ -122,7 +122,7 @@ export function SetupWizard() {
   return (
     <OfflineGuard>
       {step === 0 && <SetupWizardBoard v={{ ...base, types: VEHICLES.map(([k, label, note]) => ({ label, note, on: vehicle === k ? "true" : "false", bg: vehicle === k ? "#fff0e6" : "#ffffff", border: vehicle === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setVehicle(k) })) }} />}
-      {step === 1 && <SetupAddressBoard v={{ ...base, showGstin: gst === "regular", gstOptions: GST.map(([k, title, note]) => ({ title, note, on: gst === k ? "true" : "false", bg: gst === k ? "#fff0e6" : "#ffffff", border: gst === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setGst(k) })) }} />}
+      {step === 1 && <SetupAddressBoard v={{ ...base, showGstin: gst !== "unregistered", gstOptions: GST.map(([k, title, note]) => ({ title, note, on: gst === k ? "true" : "false", bg: gst === k ? "#fff0e6" : "#ffffff", border: gst === k ? "2px solid #c2410c" : "1px solid #d4cec2", pick: () => setGst(k) })) }} />}
       {step === 2 && <SetupUpiBoard v={{ ...base, verify, upiNote }} />}
       {step === 4 && <SetupStaffBoard v={{ f, busy, err, back, rows,
         setRow: (i: number, k: keyof Row, val: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: val } : x))),

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PayMode } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { fmtQty, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -19,8 +20,9 @@ type Pay = "later" | "upi" | "cash";
 function BuyParts() {
   const tr = useT();
   const qc = useQueryClient(); const can = useCan(); const { data: me } = useMe(); const sp = useSearchParams();
-  const allowed = can(["purchases.manage", "suppliers.view"]); const viewOnly = !can("purchases.manage");
-  const canPay = can("suppliers.pay"); const canReturn = can("stock.edit");
+  const locked = useLocked("stock");
+  const allowed = can(["purchases.manage", "suppliers.view"]); const viewOnly = !can("purchases.manage") || locked;
+  const canPay = can("suppliers.pay") && !locked; const canReturn = can("stock.edit") && !locked;
   const suppliers = useQuery({ queryKey: ["suppliers"], queryFn: api.suppliers, enabled: allowed });
   const parts = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: allowed && can("stock.view") });
   const recent = useQuery({ queryKey: ["purchases"], queryFn: () => api.purchases(), enabled: allowed });
@@ -83,7 +85,7 @@ function BuyParts() {
           <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Supplier")}</span>
             <div className="flex flex-wrap gap-2">
               {supList.map((s) => <Pill key={s.id} on={!newSup && s.id === supId} disabled={viewOnly} onClick={() => { setSupId(s.id); setNewSup(false); setMsg(""); }}>{s.name}</Pill>)}
-              {can("purchases.manage") && <Pill dashed onClick={() => setNewSup(!newSup)}>{tr("+ New supplier")}</Pill>}
+              {!viewOnly && <Pill dashed onClick={() => setNewSup(!newSup)}>{tr("+ New supplier")}</Pill>}
             </div>
             {newSup && <div className="flex flex-wrap gap-2.5"><input type="text" aria-label={tr("New supplier name")} placeholder={tr("Shop name")} value={sup.name} onChange={(e) => setSup({ ...sup, name: e.target.value })} className={`${FIELD_INPUT} min-w-[200px] flex-[1_1_200px] !w-auto`} /><input type="tel" aria-label={tr("New supplier phone")} placeholder={tr("Phone number")} value={sup.phone} onChange={(e) => setSup({ ...sup, phone: e.target.value })} className={`${FIELD_INPUT} min-w-[160px] flex-[1_1_160px] !w-auto`} /></div>}
           </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiC, type WaSend } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, NoAccess, Page, TitleBlock } from "@/components/work";
 import { Bar, Card, Pill, SendList, Stars } from "@/components/work/crm";
@@ -16,6 +17,7 @@ const chip = (on: boolean) => `min-h-9 rounded-full border px-3.5 text-sm font-s
 export default function ReviewsPage() {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
+  const locked = useLocked("grow");
   const allowed = can("appointments.manage");
   const q = useQuery({ queryKey: ["crm", "reviews"], queryFn: apiC.reviews, enabled: allowed });
   const [send, setSend] = useState<WaSend | null>(null); const [tpl, setTpl] = useState(0); const [stars, setStars] = useState(0);
@@ -46,7 +48,7 @@ export default function ReviewsPage() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
           <Card title={tr("Ask for review")} aside={<span className="text-[13px] text-muted">{tr("Delivered jobs with no review yet")}</span>}>
-            {toAsk.map((a) => <div key={a.jobId} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-2.5 text-sm"><span className="flex flex-col"><span className="font-semibold">{a.name}</span><span className="text-[13px] text-muted">{a.car}</span></span><Btn kind="secondary" disabled={ask.isPending} onClick={() => ask.mutate([a.jobId])}>{tr("Ask on WhatsApp")}</Btn></div>)}
+            {toAsk.map((a) => <div key={a.jobId} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-2.5 text-sm"><span className="flex flex-col"><span className="font-semibold">{a.name}</span><span className="text-[13px] text-muted">{a.car}</span></span>{!locked && <Btn kind="secondary" disabled={ask.isPending} onClick={() => ask.mutate([a.jobId])}>{tr("Ask on WhatsApp")}</Btn>}</div>)}
             {toAsk.length === 0 && <span className="text-sm text-ink-2">{tr("Nobody to ask right now. Customers show here after delivery.")}</span>}
           </Card>
           <Card title={tr("All reviews")}>
@@ -58,7 +60,7 @@ export default function ReviewsPage() {
         <div className="flex min-w-[min(320px,100%)] flex-[1_1_320px] flex-col gap-5">
           <Card title={tr("Needs a call back")} aside={<Pill tone={t.needsFollowUp ? "amber" : "green"}>{t.needsFollowUp ?? 0}</Pill>}>
             <span className="text-sm text-ink-2">{tr("Three stars or less. A quick call often fixes it before it goes on Google.")}</span>
-            {low.map((l) => <div key={l.id} className="flex flex-col gap-1 border-t border-[#f0ece4] pt-2.5 text-sm"><span className="flex items-center justify-between"><b>{tr("{a} · {b} of 5", { a: l.name, b: l.rating })}</b><Pill tone={l.followedUp ? "green" : "amber"}>{l.followedUp ? tr("Followed up") : tr("Call back")}</Pill></span><span className="text-ink-2">{l.text}</span>{!l.followedUp && <span><Btn kind="secondary" disabled={fu.isPending} onClick={() => fu.mutate(l.id)}>{tr("Mark followed up")}</Btn></span>}</div>)}
+            {low.map((l) => <div key={l.id} className="flex flex-col gap-1 border-t border-[#f0ece4] pt-2.5 text-sm"><span className="flex items-center justify-between"><b>{tr("{a} · {b} of 5", { a: l.name, b: l.rating })}</b><Pill tone={l.followedUp ? "green" : "amber"}>{l.followedUp ? tr("Followed up") : tr("Call back")}</Pill></span><span className="text-ink-2">{l.text}</span>{!l.followedUp && !locked && <span><Btn kind="secondary" disabled={fu.isPending} onClick={() => fu.mutate(l.id)}>{tr("Mark followed up")}</Btn></span>}</div>)}
             {low.every((l) => l.followedUp) && <span className="text-sm">{tr("All low ratings followed up. Nice.")}</span>}
           </Card>
           <Card title={tr("Reply templates")}>

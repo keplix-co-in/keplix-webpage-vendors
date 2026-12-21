@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { isBillable, approvalOf } from "@/lib/jobflow";
+import { isBillable, approvalOf, workDoneBlocked } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { Plate, carName, jobNo } from "@/components/work";
 import { Ico, ICON } from "@/components/steps";
@@ -72,7 +72,8 @@ export function PhJobWork({ id }: { id: string }) {
         <ErrorNote error={tick.error ?? addPhoto.error ?? ask.error ?? done.error} />
         {sent && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">{tr("Sent to the counter.")}</div>}
         {!locked && !sheet && <button type="button" onClick={() => setSheet(true)} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">{tr("Ask for a part")}</button>}
-        {!locked && <button type="button" disabled={done.isPending} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white">{tr("Work done · tell the counter")}</button>}
+        {!locked && <button type="button" disabled={done.isPending || workDoneBlocked(j.status, j.lines ?? [])} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white disabled:opacity-50">{tr("Work done · tell the counter")}</button>}
+        {!locked && workDoneBlocked(j.status, j.lines ?? []) && <span className="text-[13px] font-semibold text-[#7a4b05]">{tr("Nothing is approved yet. Get the customer's yes first.")}</span>}
         {finished && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold text-[#135c32]">{tr("Work done. The counter has been told.")}</div>}
       </div>
     </div>

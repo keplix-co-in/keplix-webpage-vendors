@@ -57,7 +57,7 @@ function UdhaarDesk() {
           <section aria-label={tr("Total outstanding")} className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-[18px]">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-col"><span className="text-[13px] font-semibold text-ink-2">{tr("Total outstanding")}</span><span className="font-heading text-[40px] font-bold leading-none tracking-[-0.02em] tabular-nums text-bad">{formatPaise(d.totalPaise)}</span></div>
-              <span className="text-sm text-ink-2">{rows.length} {tr("customer")}{rows.length === 1 ? "" : "s"}{d.oldest ? tr(" · oldest is {a} at {b} days", { a: d.oldest.name, b: d.oldest.ageDays }) : ""}{d.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(d.pendingPaise) }) : ""}</span>
+              <span className="text-sm text-ink-2">{rows.length === 1 ? tr("{n} customer", { n: 1 }) : tr("{n} customers", { n: rows.length })}{d.oldest ? tr(" · oldest is {a} at {b} days", { a: d.oldest.name, b: d.oldest.ageDays }) : ""}{d.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(d.pendingPaise) }) : ""}</span>
             </div>
             <div role="img" aria-label={`Ageing: ${d.buckets.map((b) => `${b.label} ${b.totalPaise ? formatPaise(b.totalPaise) : "none"}`).join(", ")}`} className="flex h-3 overflow-hidden rounded-full bg-[#f2efe8]">
               {d.buckets.map((b, i) => b.totalPaise > 0 && <span key={b.key} style={{ width: `${(b.totalPaise / d.totalPaise) * 100}%`, background: BUCKET_COLOR[i] }} />)}

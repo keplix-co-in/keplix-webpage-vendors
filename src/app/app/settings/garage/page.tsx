@@ -96,6 +96,7 @@ export default function GarageSettings() {
   const unchangedUpi = same(f.upiId, g.upiId);
   const submit = () => {
     if (gstinBad || branchGstBad) return setErr(tr("GSTIN must be 15 characters."));
+    if (gst !== "unregistered" && !f.gstin && ("gstType" in edits || "gstin" in edits)) return setErr(tr("Enter your GSTIN, or choose Unregistered."));
     if (upiBad) return setErr(tr("That UPI ID does not look right. It looks like name@bank."));
     if (reviewBad) return setErr(tr("The review link must start with https://"));
     if (discBad) return setErr(tr("The discount limit is a whole number from 0 to 100."));
@@ -111,7 +112,7 @@ export default function GarageSettings() {
       <span className="flex flex-col"><span className="text-[15px] font-semibold">{v.name}</span><span className="text-sm text-ink-2">{v.note}</span></span>
     </label>); };
   // what the owner still has to give before the first bill / payment link; asked here only when it is missing
-  const missing = [!f.address && tr("your address"), gst === "regular" && !f.gstin && tr("your GSTIN"), !f.upiId && tr("a UPI ID")].filter(Boolean) as string[];
+  const missing = [!f.address && tr("your address"), gst !== "unregistered" && !f.gstin && tr("your GSTIN"), !f.upiId && tr("a UPI ID")].filter(Boolean) as string[];
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={tr("Garage profile")} subtitle={tr("Who you are, how you charge tax, and where your money goes.")}>

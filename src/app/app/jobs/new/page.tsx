@@ -17,6 +17,9 @@ import { FoundActions, type LookupContext, type LookupExtras } from "@/component
 import { Belongings, BodyMarks, PhotoSlots, SignPad, VoiceNote, PHOTO_SLOTS, type Mark, type Signature } from "@/components/jobflow/CheckIn";
 import { istLocalToIso } from "@/lib/dates";
 import { steps, waLink } from "@/lib/steps";
+import { PhoneError, PhoneOwner, phoneOwnerOf } from "@/components/jobflow/PhoneFields";
+import { validMobile } from "@/lib/phone";
+import { canTakeJobs } from "@/lib/staff";
 
 const FUELS = ["petrol", "diesel", "cng", "ev", "lpg", "hybrid"] as const;
 const CHIPS = [tk("Periodic service"), tk("Brake noise"), tk("AC not cooling"), tk("Engine light on"), tk("Vibration"), tk("Dent and paint"), tk("Battery"), tk("Tyres")];
@@ -83,19 +86,23 @@ function NewJob() {
   const plateShown = formatPlate(preset ? presetVehicle?.plate : lk.vehicle?.plate ?? plateTyped);
   const waText = `Namaste ${firstOf(custName)} ji, your ${carLabel}${plateShown !== "—" ? ` (${plateShown})` : ""} is received at ${me?.garage.name ?? "our garage"}. We will send the estimate shortly.`;
   const carOk = !!vehicleId || (needsCar && plateTyped.length >= 6 && (preset || makeModel.trim() !== ""));
-  const custOk = preset || !!customerId || (lk.isNew && name.trim() !== "" && phone.replace(/\D/g, "").length >= 10 && (type === "person" || company.trim() !== ""));
-  const mechs = (staffQ.data ?? []).filter((s) => s.active && jobsQ.data);
+  const custOk = preset || !!customerId || (lk.isNew && name.trim() !== "" && validMobile(phone) && (type === "person" || company.trim() !== ""));
+  const mechs = (staffQ.data ?? []).filter((s) => canTakeJobs(s) && jobsQ.data);
   const light = mechs.length > 1 ? [...mechs].sort((a, b) => load(a.id) - load(b.id))[0] : undefined;
   const toggle = (c: string) => setComplaint((t) => (t.includes(c) ? t.replace(c, "").replace(/^[,.\s]+|[,.\s]+$/g, "").replace(/\s{2,}/g, " ") : t ? `${t}. ${c}` : c));
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true);
+    e.preventDefault(); await save();
+  }
+  /** useCustomerId: the counter said "Use X" for a phone saved under another name. */
+  async function save(useCustomerId?: string) {
+    setErr(null); setBusy(true);
     try {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
       const fuel = FUELS.find((f) => yearFuel.toLowerCase().includes(f));
       const body = {
         complaint, ...(apptId && can("appointments.manage") ? { appointmentId: apptId } : {}), ...(separate ? { allowSeparate: true } : {}), ...(voice.trim() ? { voiceNoteText: voice.trim() } : {}), ...(mechanic ? { mechanicId: mechanic } : {}), ...(promise ? { promisedAt: istLocalToIso(promise) } : {}),
-        ...(customerId ? { customerId } : { customer: { name, phone, type, ...extraFilled(), ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
+        ...(customerId || useCustomerId ? { customerId: customerId ?? useCustomerId } : { customer: { name, phone, type, ...extraFilled(), ...(type === "company" ? { companyName: company, ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) } : {}) } }),
         ...(vehicleId ? { vehicleId } : { vehicle: { plate: plateTyped, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}), ...(fuel ? { fuel } : {}) } }),
       };
       const job = await api.createJob(body);
@@ -154,7 +161,7 @@ function NewJob() {
                       {([["person", tr("Person")], ["company", tr("Company")]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={type === v} onClick={() => setType(v)} className={`min-h-10 cursor-pointer rounded-full border px-4 text-sm font-semibold ${type === v ? "border-accent bg-[#fff0e6] text-accent-dark" : "border-line-strong bg-white text-ink"}`}>{l}</button>)}
                     </div>
                     <LField id="cname" label={tr("Customer name")}><input id="cname" required value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("e.g. Meera Kapoor")} className={FIELD_INPUT} /></LField>
-                    <LField id="cphone" label={tr("Phone (WhatsApp)")} hint={tr("Estimate and bill links go to this number.")}><input id="cphone" required type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={tr("98XXX XXXXX")} className={FIELD_INPUT} /></LField>
+                    <LField id="cphone" label={tr("Phone (WhatsApp)")} hint={tr("Estimate and bill links go to this number.")}><input id="cphone" required type="tel" inputMode="numeric" value={phone} onChange={(e) => { setPhone(e.target.value); if (phoneOwnerOf(err)) setErr(null); }} placeholder={tr("98XXX XXXXX")} className={FIELD_INPUT} /><PhoneError value={phone} /></LField>
                     {type === "company" && <>
                       <LField id="ccompany" label={tr("Company name")}><input id="ccompany" required value={company} onChange={(e) => setCompany(e.target.value)} className={FIELD_INPUT} /></LField>
                       <LField id="cgstin" label="GSTIN" hint={tr("Optional. It goes on the tax invoice.")}><input id="cgstin" value={gstin} onChange={(e) => setGstin(e.target.value)} maxLength={15} className={`${FIELD_INPUT} uppercase`} /></LField>
@@ -191,7 +198,7 @@ function NewJob() {
                     <div className="flex flex-col gap-1.5">
                       <span id="mech-l" className="text-[13px] font-semibold text-ink-2">{tr("Assign mechanic")}</span>
                       <div role="group" aria-labelledby="mech-l" className="flex flex-wrap gap-2">
-                        {staffQ.data.filter((s) => s.active).map((s) => { const on = mechanic === s.id; return (
+                        {staffQ.data.filter(canTakeJobs).map((s) => { const on = mechanic === s.id; return (
                           <button key={s.id} type="button" aria-pressed={on} onClick={() => setMechanic(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 py-1 text-left text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}>
                             <span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>
                             <span className="flex flex-col"><span className="text-sm font-[650]">{s.name}</span>{jobsQ.data && <span className="text-xs text-ink-2">{load(s.id)} {load(s.id) === 1 ? "job" : "jobs"} {tr("now")}</span>}</span>
@@ -225,7 +232,7 @@ function NewJob() {
               <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Customer signature")}</h2>
               <SignPad name={custName ?? ""} value={sign} onChange={setSign} />
             </section>
-            <ErrorNote error={err} />
+            {phoneOwnerOf(err) ? <PhoneOwner owner={phoneOwnerOf(err)!} busy={busy} onUse={() => void save(phoneOwnerOf(err)!.customerId)} onChange={() => { setErr(null); setPhone(""); document.getElementById("cphone")?.focus(); }} /> : <ErrorNote error={err} />}
             <div className="flex flex-col gap-2.5">
               <Btn type="submit" disabled={busy || blocked || !custOk || !carOk || !complaint.trim()}><Ico d={ICON.check} />{busy ? tr("Creating…") : tr("Save and go to estimate")}</Btn>
               <ALink href="/app/jobs">{tr("Cancel")}</ALink>

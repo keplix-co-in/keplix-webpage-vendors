@@ -11,6 +11,8 @@ import { getToken, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
 import { Topbar } from "@/components/shell/Topbar";
+import { PlanLocked } from "@/components/PlanLocked";
+import { PLAN_NAMES, pageLock } from "@/lib/plans";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;
 
   const isOwner = me.role.key === "owner";
+  const lock = pageLock(path, me.modules);
   const nav = visibleNav(me.permissions, isOwner);
   const active = (href: string) => path === href || path.startsWith(href + "/");
   const logout = async () => { await signOut(); qc.clear(); router.replace("/login"); };
@@ -61,7 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const trialEnds = me.garage.trialEndsAt ? new Date(me.garage.trialEndsAt).getTime() : 0;
   const daysLeft = Math.ceil((trialEnds - now) / 86_400_000);
-  const planName = me.garage.plan ? me.garage.plan.charAt(0).toUpperCase() + me.garage.plan.slice(1) : "";
+  const planName = me.garage.plan ? PLAN_NAMES[me.garage.plan] ?? "" : "";
   const showTrial = me.role.key === "owner" && daysLeft > 0;
   const planLine = [me.garage.city, showTrial && planName ? `${planName} trial` : planName].filter(Boolean).join(" · ");
 
@@ -81,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined}
                   className={`flex min-h-[38px] items-center gap-2.5 rounded-[10px] px-2.5 text-sm ${active(n.href) ? "bg-night-text font-[650] text-night" : "font-medium text-night-text hover:bg-night-2"}`}>
                   <NavIcon href={n.href} /><span className="flex-1">{tr(labelOf(n))}</span>
+                  {pageLock(n.href, me.modules) && <svg role="img" aria-label={tr("Not in your plan")} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-70"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>}
                 </Link>
               ))}
             </div>
@@ -104,7 +108,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar canNewJob={can(me.permissions, "jobs.create")}
           placeholder={mechanicOnly ? "Search my jobs by plate" : can(me.permissions, "jobs.view_all") ? "Search plate, phone, name or job no." : "Search bill no., name or phone"} />
-        <div id="step-slot" /><main className="w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">{children}</main>
+        <div id="step-slot" /><main className="w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
+          {lock && !lock.closed && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}
+          {lock?.closed ? <PlanLocked module={lock.module} owner={isOwner} /> : children}
+        </main>
       </div>
       <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr gap-0.5 border-t border-line bg-white px-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
         {tabs.map((t) => {

@@ -32,7 +32,7 @@ function CustomersInner() {
   const empty = !list.isLoading && total === 0 && !q && !filter;
   return (
     <Page>
-      <TitleBlock title={tr("Customers")} subtitle={`Everyone who has brought a vehicle to ${me?.garage.name ?? tr("your garage")}.`}>
+      <TitleBlock title={tr("Customers")} subtitle={tr("Everyone who has brought a vehicle to {a}.", { a: me?.garage.name ?? tr("your garage") })}>
         {edit && <>{can("appointments.manage") && <ALink href="/app/customers/groups">{tr("Customer groups")}</ALink>}{can("roles.manage") && <ALink href="/app/customers/import">{UP}{tr("Import customers")}</ALink>}<ALink kind="primary" href="/app/customers/new">{PLUS}{tr("Add customer")}</ALink></>}
         {!edit && <Chip tone="received">{tr("View only")}</Chip>}
       </TitleBlock>
@@ -43,7 +43,7 @@ function CustomersInner() {
           <input id="cq" type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search name, phone or plate")} className={`${FIELD_INPUT} !rounded-[10px] !pl-10 !text-[15px]`} />
           <span aria-hidden className="pointer-events-none absolute left-3 top-[13px] flex text-ink-2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg></span>
         </div>
-        {chip("", "All", counts?.all)}
+        {chip("", tr("All"), counts?.all)}
         {money && counts?.udhaar !== undefined && chip("udhaar", tr("Has udhaar"), counts.udhaar)}
         {chip("recent", tr("Visited in last 90 days"), counts?.recent)}
         {chip("company", tr("Companies"), counts?.company)}
@@ -66,7 +66,7 @@ function CustomersInner() {
               const ud = money ? c.udhaarPaise ?? 0 : 0;
               return (
                 <Link key={c.id} role="row" href={`/app/customers/${c.id}`} className={`${TABLE_ROW} ${GRID} !px-3.5 text-[15px] text-ink no-underline hover:bg-paper`}>
-                  <span role="cell" className="flex min-w-0 flex-col gap-0.5"><span className="font-semibold">{c.name}</span>{c.type === "company" && <span className="w-fit rounded-full bg-[#e6e4fb] px-2 py-0.5 text-xs font-[650] text-[#3b3491]">{tr("Company")}</span>}<span className="text-[13px] text-muted">{c.type === "company" ? `${c.companyName ?? tr("Company")} · ${c.vehicles?.length ?? 0} vehicle${c.vehicles?.length === 1 ? "" : "s"}` : `Since ${mon(c.since)} · ${c.visitCount} ${c.visitCount === 1 ? "visit" : "visits"}`}</span></span>
+                  <span role="cell" className="flex min-w-0 flex-col gap-0.5"><span className="font-semibold">{c.name}</span>{c.type === "company" && <span className="w-fit rounded-full bg-[#e6e4fb] px-2 py-0.5 text-xs font-[650] text-[#3b3491]">{tr("Company")}</span>}<span className="text-[13px] text-muted">{c.type === "company" ? `${c.companyName ?? tr("Company")} · ${c.vehicles?.length === 1 ? tr("1 vehicle") : tr("{n} vehicles", { n: c.vehicles?.length ?? 0 })}` : `${tr("Since {a}", { a: mon(c.since) })} · ${c.visitCount === 1 ? tr("1 visit") : tr("{n} visits", { n: c.visitCount })}`}</span></span>
                   <span role="cell" className="tabular-nums text-ink-2"><Phone value={c.phone} /></span>
                   <span role="cell" className="flex flex-wrap items-center gap-1.5">{c.vehicles?.[0] ? <Plate plate={c.vehicles[0].plate} size="sm" /> : "—"}{(c.vehicles?.length ?? 0) > 1 && <span className="text-[13px] text-muted">{tr("+{a} more", { a: c.vehicles!.length - 1 })}</span>}</span>
                   <span role="cell" className="text-ink-2">{c.lastVisitAt ? fmtDate(c.lastVisitAt) : "—"}</span>

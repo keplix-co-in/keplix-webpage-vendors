@@ -12,6 +12,9 @@ import { steps } from "@/lib/steps";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { FoundActions, type LookupContext, type LookupExtras } from "@/components/jobflow/FoundActions";
 import { PhDenied, PhTitle } from "./index";
+import { PhoneError, PhoneOwner, phoneOwnerOf } from "@/components/jobflow/PhoneFields";
+import { validMobile } from "@/lib/phone";
+import { canTakeJobs } from "@/lib/staff";
 
 /** Ph-NewJob: one column. Plate first, we find the customer, problem chips, mechanic, Save and go to estimate. */
 const COMPLAINTS = [tk("Brake noise"), tk("Service due"), tk("AC not cooling"), tk("Engine light"), tk("Tyre wear"), tk("Dent or paint")];
@@ -20,6 +23,7 @@ export function PhNewJob() {
   const tr = useT();
   const can = useCan(); const router = useRouter();
   const [plate, setPlate] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState("");
+  const [makeModel, setMakeModel] = useState("");
   const [chips, setChips] = useState<string[]>([]); const [more, setMore] = useState("");
   const qc = useQueryClient();
   const [phoneTyped, setPhoneTyped] = useState(""); const [separate, setSeparate] = useState(false); const [ownerSame, setOwnerSame] = useState(false);
@@ -40,11 +44,15 @@ export function PhNewJob() {
   if (!can("jobs.create")) return <PhDenied text={tr("Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   const complaint = [...chips, more.trim()].filter(Boolean).join(". ");
   const blocked = (!!car?.openJob && !separate) || (!!ctx.ownerMismatch && !ownerSame);
-  const ok = !blocked && complaint !== "" && (!!found || (isNew && name.trim() !== "" && phone.trim() !== ""));
+  const ok = !blocked && complaint !== "" && (!!found || (isNew && name.trim() !== "" && validMobile(phone)));
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true);
+    e.preventDefault(); await save();
+  }
+  async function save(useCustomerId?: string) {
+    setErr(null); setBusy(true);
     try {
-      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, ...(separate && car?.openJob ? { allowSeparate: true } : {}), ...(mech ? { mechanicId: mech } : {}) } : { customer: { name, phone, type: "person" as const }, vehicle: { plate: norm }, complaint, ...(mech ? { mechanicId: mech } : {}) };
+      const [make, ...rest] = makeModel.trim().split(/\s+/);
+      const body = found?.customerId ? { customerId: found.customerId, vehicleId: found.id, complaint, ...(separate && car?.openJob ? { allowSeparate: true } : {}), ...(mech ? { mechanicId: mech } : {}) } : { ...(useCustomerId ? { customerId: useCustomerId } : { customer: { name, phone, type: "person" as const } }), vehicle: { plate: norm, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}) }, complaint, ...(mech ? { mechanicId: mech } : {}) };
       const job = await api.createJob(body);
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }
@@ -73,14 +81,15 @@ export function PhNewJob() {
         )}
         {isNew && (<div className="flex flex-col gap-2.5 rounded-xl bg-[#fdf0c8] px-3.5 py-3"><span className="text-sm font-semibold text-[#7a4b05]">{tr("New car, not in your records yet. Add the customer.")}</span>
           <input aria-label={tr("Customer name")} required value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Customer name")} className={FIELD_INPUT} />
-          <input aria-label={tr("Phone (WhatsApp)")} required type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={tr("Phone (WhatsApp)")} className={FIELD_INPUT} /></div>)}
+          <input aria-label={tr("Phone (WhatsApp)")} required type="tel" inputMode="numeric" value={phone} onChange={(e) => { setPhone(e.target.value); if (phoneOwnerOf(err)) setErr(null); }} id="ph-newphone" placeholder={tr("Phone (WhatsApp)")} className={FIELD_INPUT} /><PhoneError value={phone} />
+          <input aria-label={tr("Make and model")} value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder={tr("Make and model, e.g. Maruti Baleno")} className={FIELD_INPUT} /></div>)}
         <div className="flex flex-col gap-2"><span id="ph-cmp" className="text-[13px] font-semibold text-ink-2">{tr("What is the problem?")}</span>
           <div role="group" aria-labelledby="ph-cmp" className="flex flex-wrap gap-2">{options.map((c) => <button key={c} type="button" aria-pressed={chips.includes(c)} onClick={() => setChips((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c]))} className={pill(chips.includes(c))}>{own ? c : tr(c)}</button>)}</div>
           <label htmlFor="ph-more" className="text-[13px] font-semibold text-ink-2">{tr("More about the problem")}</label>
           <textarea id="ph-more" rows={3} value={more} onChange={(e) => setMore(e.target.value)} placeholder={tr("Anything else the customer said")} className={FIELD_TEXTAREA} /></div>
-        {(staff.data ?? []).length > 0 && <div className="flex flex-col gap-2"><span id="ph-mech" className="text-[13px] font-semibold text-ink-2">{tr("Give to mechanic")}</span>
-          <div role="group" aria-labelledby="ph-mech" className="flex flex-wrap gap-2">{(staff.data ?? []).filter((s) => s.active).map((s) => <button key={s.id} type="button" aria-pressed={mech === s.id} onClick={() => setMech(mech === s.id ? "" : s.id)} className={pill(mech === s.id)}>{s.name.split(" ")[0]}</button>)}</div></div>}
-        <ErrorNote error={err} />
+        {(staff.data ?? []).some(canTakeJobs) && <div className="flex flex-col gap-2"><span id="ph-mech" className="text-[13px] font-semibold text-ink-2">{tr("Give to mechanic")}</span>
+          <div role="group" aria-labelledby="ph-mech" className="flex flex-wrap gap-2">{(staff.data ?? []).filter(canTakeJobs).map((s) => <button key={s.id} type="button" aria-pressed={mech === s.id} onClick={() => setMech(mech === s.id ? "" : s.id)} className={pill(mech === s.id)}>{s.name.split(" ")[0]}</button>)}</div></div>}
+        {phoneOwnerOf(err) ? <PhoneOwner owner={phoneOwnerOf(err)!} busy={busy} onUse={() => void save(phoneOwnerOf(err)!.customerId)} onChange={() => { setErr(null); setPhone(""); document.getElementById("ph-newphone")?.focus(); }} /> : <ErrorNote error={err} />}
         <button type="submit" disabled={!ok || busy} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white disabled:opacity-50">{tr("Save and go to estimate")}</button>
       </form>
     </div>

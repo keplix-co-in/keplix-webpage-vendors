@@ -19,6 +19,8 @@ export interface Me {
   garage: Garage;
   role: { id: string; key: string; name: string };
   permissions: string[];
+  /** what the garage's plan includes (lib/plans.ts) */
+  modules?: string[];
 }
 export interface Garage {
   id: string; name: string; phone?: string; city?: string; address?: string | null; placeOfSupply?: string | null; vehicleType?: "car"|"bike"|"both"; languages?: string[]; bankAccountNo?: string | null; bankIfsc?: string | null;
@@ -120,6 +122,8 @@ export interface TodayCard {
   id: string; number: number; status: JobStatus; complaint: string; createdAt: string; promisedAt?: string | null;
   plate: string | null; make: string | null; model: string | null; customerName?: string | null; customerPhone?: string | null;
   assignedTo: { id: string; name: string } | null; deliveredToday: boolean; tasks: string[]; partAsk: string | null; estimatePaise?: number;
+  /** Waiting cards only: the total the customer sees, and the private link token (owner and manager, sent estimate). */
+  estimateTotalPaise?: number; estimateToken?: string;
 }
 export interface TodaySummary {
   date: string; jobs?: TodayCard[]; doneThisWeek?: number;
@@ -382,6 +386,7 @@ export const api = {
   /** Check in a booking: the server creates the job from it and marks the booking arrived. */
   arriveAppointment: (id: string, b: { vehicleId?: string; allowSeparate?: boolean; existingJobId?: string } = {}) => request<{ job: Job }>(`/appointments/${id}/arrive`, { method: "POST", body: body(b) }).then((r) => r.job),
   /** Car sold: move it to another customer (owner and manager only). Old jobs stay with the car. */
+  patchVehicle: (id: string, b: Record<string, unknown>) => request<unknown>(`/vehicles/${id}`, { method: "PATCH", body: body(b) }),
   moveVehicle: (id: string, b: { customerId: string } | { customer: { name: string; phone: string; type: "person" } }) => request<{ to: { id: string; name: string } }>(`/vehicles/${id}/move`, { method: "POST", body: body(b) }),
   updateJob: (id: string, b: Partial<{ status: JobStatus; notes: string; complaint: string; promisedAt: string; estHours: number | null }>) => request<{ job: Job }>(`/jobs/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.job),
   addLine: (id: string, b: { kind: "labour"|"part"; name: string; qty: number; unitPaise: number; partId?: string; gstRate?: number }) => request<{ line: JobLine }>(`/jobs/${id}/lines`, { method: "POST", body: body(b) }).then((r) => r.line),

@@ -88,3 +88,10 @@ export function pairLabour<T extends { id: string; kind: string; name: string }>
   }
   return lines.filter((x) => !used.has(x.id)).map((l) => ({ l, lab: labOf.get(l.id) }));
 }
+
+/** A mechanic's part request the counter has not priced yet (same rule as the server). */
+export const isPartAsk = (l: { kind: string; unitPaise?: number; approval?: string | null; approved?: boolean; rejected?: boolean }) =>
+  l.kind === "part" && l.unitPaise === 0 && approvalOf(l) === "pending";
+/** True while "work done" would be refused: the work has not started and the customer has agreed to nothing. */
+export const workDoneBlocked = (status: string, lines: { approval?: string | null; approved?: boolean; rejected?: boolean }[]) =>
+  ["received", "inspecting", "estimate_sent", "approved"].includes(status) && !lines.some((l) => isBillable(approvalOf(l)));

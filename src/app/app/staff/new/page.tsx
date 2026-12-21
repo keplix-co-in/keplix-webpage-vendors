@@ -7,10 +7,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InviteResult } from "@/lib/api";
 import { InviteSend } from "@/components/staff/InviteSend";
 import { useIsOwner, useMe } from "@/hooks/useMe";
-import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, teamApi } from "@/lib/team";
+import { useLocked } from "@/hooks/useLocked";
+import { teamApi } from "@/lib/team";
+import { loginLimit } from "@/lib/plans";
 import { PERM_GROUPS } from "@/lib/permissionLabels";
 import { todayIST } from "@/lib/dates";
-import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { rupeesToPaise } from "@/lib/money";
 import { Button, Crumb, ErrorNote, Field, Input, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
 
 const card = "flex flex-col gap-4 rounded-2xl border border-line bg-card p-[22px]";
@@ -20,6 +22,7 @@ const h2 = "font-sans text-[17px] font-[650]";
 export default function AddStaff() {
   const tr = useT();
   const me = useMe(); const owner = useIsOwner(); const qc = useQueryClient();
+  const noPay = useLocked("payroll");
   const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: owner });
   const staff = useQuery({ queryKey: ["staff"], queryFn: teamApi.staffList, enabled: owner });
   const [f, setF] = useState({ name: "", phone: "", roleId: "", title: "", amount: "", join: todayIST() });
@@ -53,8 +56,8 @@ export default function AddStaff() {
   if (me.isLoading) return <Loading />;
   if (!owner) return <NoAccess need={tr("Add staff")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (roles.isLoading || staff.isLoading) return <Loading />;
-  const logins = (staff.data ?? []).filter((s) => s.active && s.role.key !== "owner").length;
-  const nth = logins + 1;
+  const logins = (staff.data ?? []).filter((s) => s.active && s.role.key !== "owner" && (s.hasPin || (!!s.invite && !s.invite.expired))).length;
+  const limit = loginLimit(me.data?.garage.plan);
   const first = f.name.trim().split(/\s+/)[0] || tr("Mohit");
   const garage = me.data?.garage.name ?? tr("your garage");
   const on = role ? PERM_GROUPS.flatMap((g) => g.items).filter((i) => role.permissions.includes(i.key)).map((i) => i.label) : [];
@@ -83,14 +86,14 @@ export default function AddStaff() {
             <Field label={tr("What they do (optional)")} hint={tr("Shown under their name on the staff list, for example Senior mechanic.")}><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
             {role && <Link href={`/app/settings/roles/${role.id}`} className="w-fit text-sm font-semibold underline">{tr("See or edit what {a} can do", { a: role.name })}</Link>}
           </section>
-          <section aria-labelledby="pay-h" className={card}>
+          {!noPay && <section aria-labelledby="pay-h" className={card}>
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="pay-h" className={h2}>{tr("Salary")}</h2><span className="text-[13px] text-muted">{tr("Only Owner and Accountant see this")}</span></div>
             <div role="group" aria-label={tr("Pay type")} className="flex gap-2">{seg("monthly", tr("Monthly salary"))}{seg("daily", tr("Daily wage"))}</div>
             <div className="grid gap-4 md:grid-cols-2">
               <Field label={sal === "monthly" ? tr("Monthly salary (₹)") : tr("Daily wage (₹ per day present)")} hint={sal === "monthly" ? tr("Paid for the days present, Sunday is the weekly off.") : tr("Paid only for days marked present. Half day pays half.")} error={amountErr}><Input inputMode="decimal" invalid={!!amountErr} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder={sal === "monthly" ? "18,000" : "700"} /></Field>
               <Field label={tr("Joining date")} hint={tr("Pay and attendance are counted from this day.")}><Input type="date" value={f.join} onChange={(e) => setF({ ...f, join: e.target.value })} /></Field>
             </div>
-          </section>
+          </section>}
           <section aria-labelledby="login-h" className={card}>
             <h2 id="login-h" className={h2}>{tr("How they sign in")}</h2>
             <div className="flex flex-col gap-2.5">
@@ -99,7 +102,7 @@ export default function AddStaff() {
             </div>
             <div className="flex items-start gap-3 rounded-xl bg-sunken p-3.5">
               <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">i</span>
-              <span className="text-sm leading-normal text-ink-2">{nth > INCLUDED_LOGINS ? tr("Business includes {a} logins. You have {b}, so this will be login {c} and adds {d} a month.", { a: INCLUDED_LOGINS, b: logins, c: nth, d: formatPaise(EXTRA_LOGIN_PAISE) }) : tr("Business includes {a} logins. You have {b}, so this will be login {c} and is included.", { a: INCLUDED_LOGINS, b: logins, c: nth })} {tr("Someone part-time still counts as a login.")}</span>
+              <span className="text-sm leading-normal text-ink-2">{limit === null ? tr("Your plan has unlimited staff logins.") : tr("Your plan includes {a} staff logins. {b} are in use. You can still add staff; more logins need the Full plan.", { a: limit, b: logins })} {tr("Someone part-time still counts as a login.")}</span>
             </div>
           </section>
           <ErrorNote error={add.error} />

@@ -1,7 +1,7 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -13,6 +13,8 @@ import { ErrorNote } from "@/components/ui";
 import { ALink, Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, Plate, TitleBlock } from "@/components/work";
 import { Back } from "@/components/work/crm";
 import { normalizePlate } from "@/lib/plate";
+import { PhoneError } from "@/components/jobflow/PhoneFields";
+import { validMobile } from "@/lib/phone";
 
 const FUELS = [["petrol", tk("Petrol")], ["diesel", tk("Diesel")], ["cng", tk("CNG")], ["ev", tk("Electric")]] as const;
 const GEARS = [["manual", tk("Manual")], ["automatic", tk("Automatic")]] as const;
@@ -32,7 +34,9 @@ function Inner() {
   const plateVal = car.plate || (lookupKind(q) === "plate" && /\d/.test(q) ? lookupQuery(q) : "");
   const digits = phoneVal.replace(/\D/g, "").slice(-10);
   const found = useQuery({ queryKey: ["lookup", lookupQuery(q), ""], queryFn: () => steps.lookup(lookupQuery(q)), enabled: !param && lookupReady(q) && can("customers.edit") });
-  const match = !param && lookupReady(q) ? found.data?.customer ?? null : null;
+  const lookedUp = !param && lookupReady(q) ? found.data?.customer ?? null : null;
+  const [madeId, setMadeId] = useState("");
+  const match = lookedUp?.id === madeId ? null : lookedUp;
   const fixed = useQuery({ queryKey: ["customer", param], queryFn: () => apiE.customerFull(param), enabled: !!param && can("customers.edit") });
   const owner = param ? fixed.data ?? null : match;
   const ownerCars: { id: string; plate: string; make?: string | null; model?: string | null }[] = (param ? fixed.data?.vehicles : found.data?.vehicles) ?? [];
@@ -42,29 +46,41 @@ function Inner() {
   const vinErr = car.vin && !/^[A-HJ-NPR-Z0-9]{17}$/i.test(car.vin.trim()) ? tr("A VIN has 17 letters and numbers (no I, O or Q).") : "";
   const yearErr = car.year && !(Number(car.year) >= 1950 && Number(car.year) <= 2100) ? tr("Enter a 4-digit year.") : "";
   const carBad = !!(plateErr || vinErr || yearErr);
+  // what an earlier try already saved, so pressing Save again never makes a second customer or car
+  const made = useRef<{ customer?: { id: string; phone: string }; car?: { id: string; key: string } }>({});
   async function addCar(customerId: string) {
-    const v = await api.addVehicle(customerId, { plate, make: car.make || undefined, model: car.model || undefined, fuel: car.fuel || undefined, odometerKm: car.km ? Number(car.km.replace(/,/g, "")) : undefined, variant: car.variant.trim() || undefined, year: car.year ? Number(car.year) : undefined, gearbox: car.gear || undefined, vin: car.vin.trim().toUpperCase() || undefined, engineNo: car.eng.trim() || undefined });
+    const key = `${customerId}:${plate}`;
+    const details = { plate, make: car.make || undefined, model: car.model || undefined, fuel: car.fuel || undefined, odometerKm: car.km ? Number(car.km.replace(/,/g, "")) : undefined, variant: car.variant.trim() || undefined, year: car.year ? Number(car.year) : undefined, gearbox: car.gear || undefined, vin: car.vin.trim().toUpperCase() || undefined, engineNo: car.eng.trim() || undefined };
+    const kept = made.current.car?.key === key ? made.current.car.id : null;
+    // a retry also saves whatever was corrected since the first try
+    if (kept) await api.patchVehicle(kept, details);
+    const v = kept ? { id: kept } : await api.addVehicle(customerId, details);
+    made.current.car = { id: v.id, key };
     const docs = [car.insOn && { name: car.ins.trim() ? `Insurance (${car.ins.trim()})` : "Insurance", expiresOn: car.insOn }, car.pucOn && { name: "PUC", expiresOn: car.pucOn }].filter(Boolean) as { name: string; expiresOn: string }[];
     if (docs.length) await apiC.vehicleDocs(v.id, docs);
     return v;
   }
   const dup = useQuery({ queryKey: ["customers", "dup", digits], queryFn: () => apiE.customerList({ q: digits }), enabled: !carOnly && digits.length === 10 && can("customers.phone") });
-  const same = dup.data?.customers.find((c) => (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
+  const same = dup.data?.customers.find((c) => c.id !== madeId && (c.phone ?? "").replace(/\D/g, "").slice(-10) === digits);
   const [next, setNext] = useState<"customer" | "job">("customer");
   const save = useMutation({
     mutationFn: async () => {
       if (carOnly) { const v = await addCar(owner!.id); return { id: owner!.id, vehicleId: v.id }; }
       const notes = [f.src && `Found us: ${f.src}`, f.tags && `Tags: ${f.tags}`].filter(Boolean).join(". ") || undefined;
       const co = f.type === "company";
-      const c = await api.addCustomer({ name: f.name.trim(), phone: digits, notes, ...(f.street.trim() ? { street: f.street.trim() } : {}), ...(f.city.trim() ? { city: f.city.trim() } : {}), ...(f.state.trim() ? { state: f.state.trim() } : {}), ...(f.pincode ? { pincode: f.pincode } : {}), ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) });
-      await apiE.patchCustomer(c.id, { language: f.language, area: f.area || null, whatsappOk: f.consent });
+      const kept = made.current.customer?.phone === digits ? made.current.customer : null;
+      const details = { name: f.name.trim(), phone: digits, notes, ...(f.street.trim() ? { street: f.street.trim() } : {}), ...(f.city.trim() ? { city: f.city.trim() } : {}), ...(f.state.trim() ? { state: f.state.trim() } : {}), ...(f.pincode ? { pincode: f.pincode } : {}), ...(co ? { type: "company" as const, companyName: f.companyName.trim(), ...(f.gstin.trim() ? { gstin: f.gstin.trim().toUpperCase() } : {}), ...(f.contactName.trim() ? { contactName: f.contactName.trim() } : {}), ...(f.contactPhone.replace(/\D/g, "").length === 10 ? { contactPhone: f.contactPhone.replace(/\D/g, "") } : {}) } : {}) };
+      const c = kept ?? await api.addCustomer(details);
+      made.current.customer = { id: c.id, phone: digits }; setMadeId(c.id);
+      // a retry also saves whatever was corrected since the first try
+      await apiE.patchCustomer(c.id, { ...(kept ? details : {}), language: f.language, area: f.area || null, whatsappOk: f.consent });
       const v = plate ? await addCar(c.id) : null;
       return { id: c.id, vehicleId: v?.id };
     },
     onSuccess: (c) => r.push(next === "job" ? `/app/jobs/new?customerId=${c.id}${c.vehicleId ? `&vehicleId=${c.vehicleId}` : ""}` : `/app/customers/${c.id}`),
   });
   if (!can("customers.edit")) return <Page><NoAccess need={tr("Add customers")} role={me?.role.name} person={me?.user.name} /></Page>;
-  const bad = carBad || (carOnly ? !owner || !plate : digits.length !== 10 || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim())));
+  const bad = carBad || (carOnly ? !owner || !plate : !validMobile(digits) || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim())));
   return (
     <Page>
       <Back href={param ? `/app/customers/${param}` : "/app/customers"}>{param ? owner?.name ?? tr("Customer") : tr("Customers")}</Back>
@@ -90,7 +106,7 @@ function Inner() {
         )}
         {!carOnly && (<>
         <FormSection title={tr("Phone number")}>
-          <LField id="c-phone" label={tr("Mobile number")} hint={tr("Reminders, estimates and bills go to this number. Type 10 digits.")}><input id="c-phone" type="tel" inputMode="numeric" value={phoneVal} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder={tr("98XXX XXXXX")} className={FIELD_INPUT} /></LField>
+          <LField id="c-phone" label={tr("Mobile number")} hint={tr("Reminders, estimates and bills go to this number. Type 10 digits.")}><input id="c-phone" type="tel" inputMode="numeric" value={phoneVal} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder={tr("98XXX XXXXX")} className={FIELD_INPUT} /><PhoneError value={phoneVal} /></LField>
           {same && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>{tr("This number is already saved as {a}.", { a: same.name })}</b> {tr("Open the record instead of adding a copy.")} <Link href={`/app/customers/${same.id}`} className="font-semibold">{tr("Open {a}", { a: same.name })}</Link></div>}
         </FormSection>
         <FormSection title={tr("Person or company?")}>

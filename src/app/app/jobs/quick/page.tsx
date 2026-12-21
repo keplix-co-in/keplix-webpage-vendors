@@ -13,11 +13,14 @@ import { StockPicker } from "@/components/StockPicker";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { Lookup, type LookupState } from "@/components/jobflow/Lookup";
 import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
-import { balancePaise, canClose, rupees, udhaarProblem, MONEY_LINE } from "@/lib/jobflow";
+import { balancePaise, canClose, rupees, udhaarProblem } from "@/lib/jobflow";
 import { rupeesToPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
 import { UtrField, useUtrUsed, validUtr } from "@/components/jobflow/UtrField";
+import { PhoneError, PhoneOwner, phoneOwnerOf } from "@/components/jobflow/PhoneFields";
+import { validMobile } from "@/lib/phone";
+import { canTakeJobs } from "@/lib/staff";
 
 interface QLine { kind: "labour" | "part"; name: string; qty: number; unitPaise: number; gstRate?: number; partId?: string }
 const ZERO: SplitText = { cash: "", upi: "", card: "", udhaar: "" };
@@ -41,19 +44,20 @@ function QuickJob() {
   const problem = udhaarProblem(split, due, todayIST());
   const plate = normalizePlate(lk.q);
   const [utr, setUtr] = useState("");
+  const [lineErr, setLineErr] = useState("");
   const utrUsed = useUtrUsed(utr);
   const utrBad = split.upi > 0 && (!validUtr(utr) || utrUsed);
-  const custOk = !!lk.customer || (lk.isNew && name.trim() !== "" && phone.replace(/\D/g, "").length >= 10);
+  const custOk = !!lk.customer || (lk.isNew && name.trim() !== "" && validMobile(phone));
   const carOk = !!lk.vehicle || ((lk.isNew || lk.addCar) && plate.length >= 6);
   const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad;
   const run = useMutation({
-    mutationFn: () => {
+    mutationFn: (useCustomerId?: string) => {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
       const payments = (["cash", "upi", "card"] as const).filter((m) => split[m] > 0).map((m) => ({ method: m, amountPaise: split[m], ...(m === "upi" ? { utr } : {}) }));
       if (split.udhaar > 0) payments.push({ method: "udhaar", amountPaise: split.udhaar, dueDate: due } as never);
       return steps.quick({
         complaint: lines.map((l) => l.name).join(", "), ...(mech ? { mechanicId: mech } : {}),
-        ...(lk.customer ? { customerId: lk.customer.id } : { customer: { name, phone, type: "person" } }),
+        ...(lk.customer || useCustomerId ? { customerId: lk.customer?.id ?? useCustomerId } : { customer: { name, phone, type: "person" } }),
         ...(lk.vehicle ? { vehicleId: lk.vehicle.id } : { vehicle: { plate, ...(make ? { make } : {}), ...(rest.length ? { model: rest.join(" ") } : {}) } }),
         lines: lines.map((l) => ({ kind: l.kind, name: l.name, qty: l.qty, unitPaise: l.unitPaise, ...(regular ? { gstRate: l.gstRate ?? 18 } : {}), ...(l.partId ? { partId: l.partId } : {}) })), payments,
       });
@@ -61,7 +65,12 @@ function QuickJob() {
     onSuccess: (r) => router.push(r?.bill?.id ? `/app/bills/${r.bill.id}` : "/app/jobs"),
   });
   if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("Quick jobs are for the owner and manager. Mechanics tell the counter when work is done.")} /></Page>;
-  const addLine = () => { const p = rupeesToPaise(price); const n = Number(qty); if (!item.trim() || p === null || !(n > 0)) return; setLines([...lines, { kind, name: item.trim(), qty: n, unitPaise: p, gstRate: Number(gst), ...(kind === "part" && part?.name === item.trim() ? { partId: part.id } : {}) }]); setItem(""); setPrice(""); setQty("1"); setPart(null); };
+  const addLine = () => {
+    const p = rupeesToPaise(price); const n = Number(qty);
+    const bad = !item.trim() ? tr("Enter the item name.") : !(n > 0) ? tr("Quantity must be more than 0.") : p === null ? tr("Enter a price of 0 or more.") : "";
+    setLineErr(bad); if (bad || p === null) return;
+    setLines([...lines, { kind, name: item.trim(), qty: n, unitPaise: p, gstRate: Number(gst), ...(kind === "part" && part?.name === item.trim() ? { partId: part.id } : {}) }]); setItem(""); setPrice(""); setQty("1"); setPart(null);
+  };
   const grid = "grid-cols-[minmax(0,2.4fr)_minmax(0,.9fr)_50px_minmax(0,1.1fr)_32px]";
 
   return (
@@ -78,7 +87,7 @@ function QuickJob() {
               <div className={FIELD_GRID}>
                 {lk.isNew && <>
                   <LField id="qname" label={tr("Customer name")}><input id="qname" value={name} onChange={(e) => setName(e.target.value)} className={FIELD_INPUT} /></LField>
-                  <LField id="qphone" label={tr("Phone (WhatsApp)")}><input id="qphone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} className={FIELD_INPUT} /></LField>
+                  <LField id="qphone" label={tr("Phone (WhatsApp)")}><input id="qphone" type="tel" inputMode="numeric" value={phone} onChange={(e) => { setPhone(e.target.value); if (phoneOwnerOf(run.error)) run.reset(); }} className={FIELD_INPUT} /><PhoneError value={phone} /></LField>
                 </>}
                 <LField id="qmake" label={tr("Make and model")} hint={plate ? tr("Plate {a}", { a: formatPlate(plate) }) : undefined}><input id="qmake" value={makeModel} onChange={(e) => setMakeModel(e.target.value)} placeholder={tr("e.g. Maruti Baleno")} className={FIELD_INPUT} /></LField>
               </div>
@@ -104,10 +113,11 @@ function QuickJob() {
               // the stock price is before GST; the price typed here includes it
               setPrice(String(Math.round((s.sellPaise ?? 0) * (regular ? (100 + rate) / 100 : 1)) / 100));
             }} /></div>}
+            {lineErr && <span role="alert" className="text-[13px] text-bad">{lineErr}</span>}
             <span className={HINT}>{tr("Type an item and a price, or pick a part from stock so its count goes down.")}</span>
             {staffQ.data && (
               <div className="flex flex-col gap-1.5"><span id="qm-l" className={FIELD_LABEL}>{tr("Mechanic (optional)")}</span>
-                <div role="group" aria-labelledby="qm-l" className="flex flex-wrap gap-2">{staffQ.data.filter((s) => s.active).map((s) => { const on = mech === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={() => setMech(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-sm font-[650] text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}><span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>{s.name}</button>; })}</div></div>
+                <div role="group" aria-labelledby="qm-l" className="flex flex-wrap gap-2">{staffQ.data.filter(canTakeJobs).map((s) => { const on = mech === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={() => setMech(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-sm font-[650] text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}><span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>{s.name}</button>; })}</div></div>
             )}
           </FormSection>
           <FormSection title={tr("3. Payment")} hint={tr("Leave a box at 0 if it was not used")}>
@@ -121,10 +131,10 @@ function QuickJob() {
             {[[tr("Labour"), sum("labour")], [tr("Parts"), sum("part")]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-3 text-[15px]"><span>{k}</span><span className="tabular-nums">{rupees(v as number)}</span></div>)}
             <div className="flex justify-between gap-3 border-t border-line pt-2.5 text-[15px] font-bold"><span>{tr("Total to pay")}</span><span className="tabular-nums">{rupees(total)}</span></div>
             <span className="text-[13px] text-muted">{regular ? tr("Prices include GST. ") : ""}{tr("The bill number is given when you generate it. After that, lines and amounts are locked.")}</span>
-            <ErrorNote error={run.error} />
-            <Btn disabled={!ready || run.isPending} onClick={() => run.mutate()}><Ico d={ICON.check} />{run.isPending ? tr("Working…") : tr("Generate bill & close")}</Btn>
-            <span className="text-sm font-semibold">{MONEY_LINE(split, total)}{total > 0 && balancePaise(total, split) === 0 ? tr(" · matches the bill") : ""}</span>
-            <span className="text-[13px] text-muted">A job can&apos;t close until its bill is paid or put on Udhaar. If the balance is not ₹0, this button stays locked: &quot;Close is locked until the bill is paid or put on Udhaar&quot;.</span>
+            {phoneOwnerOf(run.error) ? <PhoneOwner owner={phoneOwnerOf(run.error)!} busy={run.isPending} onUse={() => run.mutate(phoneOwnerOf(run.error)!.customerId)} onChange={() => { run.reset(); setPhone(""); document.getElementById("qphone")?.focus(); }} /> : <ErrorNote error={run.error} />}
+            <Btn disabled={!ready || run.isPending} onClick={() => run.mutate(undefined)}><Ico d={ICON.check} />{run.isPending ? tr("Working…") : tr("Generate bill & close")}</Btn>
+            <span className="text-sm font-semibold">{tr("Paid {a} · Udhaar {b} · balance {c}", { a: rupees(split.cash + split.upi + split.card), b: rupees(split.udhaar), c: rupees(balancePaise(total, split)) })}{total > 0 && balancePaise(total, split) === 0 ? tr(" · matches the bill") : ""}</span>
+            <span className="text-[13px] text-muted">{tr("A job can’t close until its bill is paid or put on Udhaar. If the balance is not ₹0, this button stays locked: “Close is locked until the bill is paid or put on Udhaar”.")}</span>
           </section>
           <section className={ASIDE_CARD}><span className="text-[17px] font-[650]">{tr("Who can do this")}</span><span className="text-[13px] text-muted">{tr("Owner and Manager can run a quick job. Mechanic and Accountant cannot generate bills.")}</span></section>
         </aside>

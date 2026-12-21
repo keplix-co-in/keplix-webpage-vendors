@@ -19,6 +19,9 @@ import { PhJobWork } from "@/components/phone/PhJobWork";
 import { steps, waLink } from "@/lib/steps";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, pairLabour, type Approval } from "@/lib/jobflow";
 import { WorkDoneActions } from "@/components/jobflow/Actions";
+import { PartAsks } from "@/components/jobflow/PartAsks";
+import { canTakeJobs } from "@/lib/staff";
+import { isPartAsk, workDoneBlocked } from "@/lib/jobflow";
 import { callablePhone } from "@/lib/phone";
 import { RefundAdvance } from "@/components/finance/RefundAdvance";
 
@@ -62,6 +65,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
     onError: (e, v) => { if (e instanceof ApiError && e.code === "REASON_NEEDED") setAsking(v.l); },
   });
   const [line, setLine] = useState({ kind: "part" as "labour" | "part", name: "", qty: "1", price: "", labour: "", gst: "18", partId: "" });
+  const [addErr, setAddErr] = useState("");
   const add = useMutation({
     mutationFn: async () => {
       const unitPaise = line.price.trim() ? rupeesToPaise(line.price) : null;
@@ -107,7 +111,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const tot = billTotals(lines, discountPaise, regular);
   const waiting = lines.filter((l) => approvalOf(l) === "pending");
   // a part and its labour are one row on screen (two lines underneath, so bill and GST stay correct)
-  const estRows = pairLabour(waiting);
+  const estRows = pairLabour(waiting.filter((l) => !isPartAsk(l)));
   const wa = callablePhone(j.customer?.phone);
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
@@ -124,6 +128,9 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const locked = !!j.bill || j.status === "delivered" || j.status === "cancelled";
   // a ₹0 line has no price for the customer to say yes to
   const priced = waiting.filter((l) => (l.totalPaise ?? 0) > 0);
+  // a mechanic's part request (no price yet) has its own box: the counter prices it, then approves or rejects
+  const asks = waiting.filter(isPartAsk);
+  const toSend = waiting.filter((l) => !isPartAsk(l));
   const tasks = pairLabour(billable);
   const doneCount = tasks.filter((t) => t.l.done).length;
   const nextText = j.status === "cancelled" ? tr("This job was cancelled.")
@@ -179,7 +186,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           ) : j.status === "ready" ? (
             canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill")}</ALink>
           ) : (
-            j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
+            j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions blocked={workDoneBlocked(j.status, lines) ? tr("Nothing is approved yet. Get the customer's yes first.") : undefined} canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
           )}
           {!isMech && j.status === "delivered" && !j.bill && !!j.cancelledBills?.length && canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill again")}</ALink>}
           {!isMech && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">{tr("Bill #")}{c.number} {tr("was cancelled")}{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
@@ -198,7 +205,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               {changing && (
                 <select aria-label={tr("Mechanic")} defaultValue="" onChange={(e) => e.target.value && assign.mutate(e.target.value)} className={FIELD_INPUT}>
                   <option value="">{tr("Pick a mechanic")}</option>
-                  {(staff.data ?? []).filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {(staff.data ?? []).filter(canTakeJobs).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               )}
               <span className="text-[13px] text-muted">{tr("Owner and manager can give the job to someone else. The new mechanic sees it on their list.")}</span>
@@ -209,7 +216,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
             <section aria-labelledby="est-h" className={`${started ? "order-last " : ""}flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5`}>
               <div className="flex flex-wrap items-start justify-between gap-3"><div className="flex flex-col gap-0.5"><h2 id="est-h" className="m-0 font-sans text-[19px] font-bold tracking-normal text-[#c2410c]">{started ? tr("Extra work") : tr("Estimate")}</h2><span className="text-[13px] text-muted">{started ? tr("Found something more? Add it here. It is billed only after the customer says yes.") : tr("Add each job or part and its price, then get the customer’s yes. Only approved lines are billed.")}</span></div><div className="flex flex-col items-end"><b className="text-[19px] tabular-nums">{formatPaise(started ? waitingPaise : estimatePaise)}</b><span className="text-xs text-muted">{started ? tr("Waiting for the customer") : tr("Estimate total")}{tr(", before GST and discount")}</span></div></div>
-              {waiting.length > 0 && (
+              {showMoney && can("jobs.prices") && <PartAsks jobId={id} asks={asks} onDone={refresh} />}
+              {toSend.length > 0 && (
                 <ul aria-label={tr("Waiting for the customer")} className="m-0 flex list-none flex-col gap-2.5 p-0">
                   {estRows.map(({ l, lab }) => (
                     <ItemCard key={l.id} line={l} labour={lab} stock={taken(l)} ask={reasonBox(l, lab)} status={<Chip tone="estimate">{tr("Waiting for customer")}</Chip>}
@@ -218,12 +226,16 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 </ul>
               )}
                   <div className="flex flex-wrap gap-2">
-                    {can("jobs.edit") && waiting.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${waiting.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />{started ? tr("Send new lines for approval") : tr("Send estimate on WhatsApp")}</a>}
-                    {can("jobs.edit") && waiting.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => { if (window.confirm(tr("Did {a} say yes to {b} on the phone?", { a: j.customer?.name ?? tr("the customer"), b: priced.length === 1 ? tr("1 line") : tr("{n} lines", { n: priced.length }) }))) yesOnCall.mutate(priced.map((l) => l.id)); }}><Ico d={ICON.check} />{tr("Customer said yes on call")}</Btn>}
+                    {can("jobs.edit") && toSend.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${toSend.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />{started ? tr("Send new lines for approval") : tr("Send estimate on WhatsApp")}</a>}
+                    {can("jobs.edit") && toSend.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => { if (window.confirm(tr("Did {a} say yes to {b} on the phone?", { a: j.customer?.name ?? tr("the customer"), b: priced.length === 1 ? tr("1 line") : tr("{n} lines", { n: priced.length }) }))) yesOnCall.mutate(priced.map((l) => l.id)); }}><Ico d={ICON.check} />{tr("Customer said yes on call")}</Btn>}
                   </div>
-              {waiting.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">{tr("A line at ₹0 cannot be approved on call. Remove it and add it again with a price.")}</span>}
+              {toSend.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">{tr("A line at ₹0 cannot be approved on call. Remove it and add it again with a price.")}</span>}
               {can("jobs.prices") && (
-                <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+                <form className="flex flex-col gap-3 rounded-xl border border-line p-3.5" noValidate onSubmit={(e) => {
+                  e.preventDefault();
+                  const bad = !line.name.trim() ? tr("Enter the item name.") : !(Number(line.qty) > 0) ? tr("Quantity must be more than 0.") : rupeesToPaise(line.price) === null ? tr("Enter a price of 0 or more.") : "";
+                  setAddErr(bad); if (!bad) add.mutate();
+                }}>
                   <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr_1fr]">
                     {can("stock.view") && <StockPicker onService={(s) => setLine({ ...line, kind: "labour", name: s.name, qty: "1", price: String(s.pricePaise / 100), labour: "", gst: String(s.gstRate ?? 18), partId: "" })} onPick={(p) => setLine({ kind: "part", name: p.name, qty: line.qty || "1", price: String(p.sellPaise / 100), labour: line.labour, gst: String(p.gstRate ?? 18), partId: p.id })} />}
                     <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className="text-[13px] font-semibold text-ink-2">{tr("Item")}</span><input aria-label={tr("Name")} required placeholder={tr("e.g. Rear brake pads")} value={line.name} onChange={(e) => setLine({ ...line, name: e.target.value })} className={FIELD_INPUT} /></label>
@@ -232,6 +244,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                     <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">{tr("Price (₹)")}</span><input aria-label={tr("Price in rupees")} required inputMode="decimal" placeholder="0" value={line.price} onChange={(e) => setLine({ ...line, price: e.target.value })} className={FIELD_INPUT} /></label>
                     {line.kind === "part" && <label className="flex flex-col gap-1.5"><span className="text-[13px] font-semibold text-ink-2">{tr("Labour cost (₹)")}</span><input aria-label={tr("Labour charge in rupees")} inputMode="decimal" placeholder="0" value={line.labour} onChange={(e) => setLine({ ...line, labour: e.target.value })} className={FIELD_INPUT} /></label>}
                   </div>
+                  {addErr && <span role="alert" className="text-[13px] text-bad">{addErr}</span>}
                   <div className="flex flex-wrap items-center gap-3"><Btn type="submit" kind="secondary" disabled={add.isPending}><Ico d={ICON.plus} />{tr("Add line")}</Btn><span className="text-[13px] text-muted">{tr("New lines show as Waiting. Work on them starts only after the customer says yes.")}</span></div>
                 </form>
               )}

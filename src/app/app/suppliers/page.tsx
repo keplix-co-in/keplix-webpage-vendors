@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PayMode } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { formatPaise } from "@/lib/money";
 import { ErrorNote, Loading } from "@/components/ui";
 import { FOOT_NOTE, NoAccess, Page, TILE_GRID, Tile, TitleBlock, btnClass } from "@/components/work";
@@ -17,7 +18,8 @@ const wa = (phone?: string | null) => { const d = (phone ?? "").replace(/\D/g, "
 export default function Suppliers() {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
-  const allowed = can("suppliers.view"); const canPay = can("suppliers.pay");
+  const locked = useLocked("stock");
+  const allowed = can("suppliers.view"); const canPay = can("suppliers.pay") && !locked;
   const list = useQuery({ queryKey: ["suppliers"], queryFn: api.suppliers, enabled: allowed });
   const summary = useQuery({ queryKey: ["suppliers", "summary"], queryFn: () => api.supplierSummary(), enabled: allowed });
   const [selId, setSelId] = useState(""); const [payOpen, setPayOpen] = useState(false); const [full, setFull] = useState(true); const [method, setMethod] = useState<PayMode>("upi"); const [paidMsg, setPaidMsg] = useState("");
@@ -39,7 +41,7 @@ export default function Suppliers() {
   return (
     <Page>
       <TitleBlock title={tr("Suppliers")} subtitle={tr("Who you buy from, what you owe, every bill and payment.")}>
-        {!can("purchases.manage") && <ViewOnlyPill />}
+        {!can("purchases.manage") && !locked && <ViewOnlyPill />}
               </TitleBlock>
       <div className={TILE_GRID}>
         {showMoney ? <>
@@ -68,7 +70,7 @@ export default function Suppliers() {
             <div className="flex flex-wrap gap-2.5">
               {call && <a href={`tel:+91${call.slice(-10)}`} className={btnClass("secondary")}>{tr("Call")}</a>}
               {wa(sel.phone) && <a href={`https://wa.me/${wa(sel.phone)}`} className={btnClass("secondary")}>{tr("WhatsApp")}</a>}
-              {can("purchases.manage") && <Link href={`/app/purchases?supplierId=${sel.id}`} className={btnClass("secondary")}>{tr("New bill")}</Link>}
+              {can("purchases.manage") && !locked && <Link href={`/app/purchases?supplierId=${sel.id}`} className={btnClass("secondary")}>{tr("New bill")}</Link>}
               {canPay && money && (owed ?? 0) > 0 && <button type="button" onClick={() => { setPayOpen(true); setPaidMsg(""); }} className={btnClass("primary")}>{tr("Pay")}</button>}
             </div>
             {payOpen && (owed ?? 0) > 0 && (

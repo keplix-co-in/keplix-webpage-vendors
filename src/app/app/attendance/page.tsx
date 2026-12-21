@@ -6,6 +6,7 @@ import Link from "next/link";
 import { type AttStatus } from "@/lib/api";
 import { teamApi } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { daysInMonth, monthIST, shiftMonth, todayIST } from "@/lib/dates";
 import { Button, Crumb, EmptyState, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select, StatTile, TileGrid, ViewOnly } from "@/components/ui";
 
@@ -19,6 +20,7 @@ export default function Attendance() {
   const tr = useT();
   const [ot, setOt] = useState({ who: "", date: "", hours: "" });
   const can = useCan(); const me = useMe(); const qc = useQueryClient();
+  const locked = useLocked("attendance");
   const [month, setMonth] = useState(monthIST());
   const q = useQuery({ queryKey: ["attendance", month], queryFn: () => teamApi.attendance(month), enabled: can("attendance.view") });
   const set = useMutation({ mutationFn: teamApi.setAttendance, onSuccess: () => qc.invalidateQueries({ queryKey: ["attendance"] }) });
@@ -31,7 +33,7 @@ export default function Attendance() {
   const map = new Map(q.data?.entries.map((e) => [`${e.membershipId}|${e.date}`, e.status]));
   const unmarked = month === monthIST() ? staff.filter((s) => !map.has(`${s.membershipId}|${today}`)).map((s) => s.membershipId) : [];
   if (!can("attendance.view")) return <NoAccess need={tr("View attendance")} phone={tr("Attendance is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} person={me.data?.user.name} role={me.data?.role.name} />;
-  const manage = can("attendance.manage");
+  const manage = can("attendance.manage") && !locked;
   const days = Array.from({ length: daysInMonth(month) }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
   const todayCount = (s: AttStatus[]) => staff.filter((m) => s.includes(map.get(`${m.membershipId}|${today}`) as AttStatus)).length;
   const dow = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }).slice(0, 2);

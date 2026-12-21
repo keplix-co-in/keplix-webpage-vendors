@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { team2, monthName, type IncRow } from "@/lib/team2";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { monthIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { Button, DataTable, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, ViewOnly } from "@/components/ui";
@@ -15,6 +16,7 @@ const SEC = "flex flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22p
 export default function Incentives() {
   const tr = useT();
   const me = useMe(); const can = useCan(); const qc = useQueryClient();
+  const locked = useLocked("payroll");
   const month = monthIST();
   const owner = me.data?.role.key === "owner";
   const allowed = owner || (can("money.view") && can("reports.view"));
@@ -38,13 +40,13 @@ export default function Incentives() {
       <div className="flex flex-wrap items-start gap-5">
         <section aria-labelledby="ir-h" className={`${SEC} min-w-0 flex-[1_1_340px]`}>
           <h2 id="ir-h" className="font-sans text-[17px] font-[650]">{tr("Incentive rules")}</h2>
-          <Field label={tr("Rule 1: per job done")} hint={tr("Counted after Handover for a full job, or after Generate bill & close for a Quick job. A comeback job pays nothing.")}><div className="flex items-center gap-2"><span>₹</span><Input inputMode="decimal" value={perJob} disabled={!owner} onChange={(e) => setEdit({ ...edit, perJob: e.target.value.replace(/[^\d.]/g, "") })} /><span className="whitespace-nowrap text-sm">{tr("for every job delivered")}</span></div></Field>
+          <Field label={tr("Rule 1: per job done")} hint={tr("Counted after Handover for a full job, or after Generate bill & close for a Quick job. A comeback job pays nothing.")}><div className="flex items-center gap-2"><span>₹</span><Input inputMode="decimal" value={perJob} disabled={!owner || locked} onChange={(e) => setEdit({ ...edit, perJob: e.target.value.replace(/[^\d.]/g, "") })} /><span className="whitespace-nowrap text-sm">{tr("for every job delivered")}</span></div></Field>
           <Field label={tr("Rule 2: share of labour above target")} hint={tr("Labour means the labour lines billed on that mechanic's jobs, before GST. Parts are not counted.")}>
-            <div className="flex flex-wrap items-center gap-2"><span>{tr("Pay")}</span><Input className="!w-20" inputMode="decimal" value={share} disabled={!owner} onChange={(e) => setEdit({ ...edit, share: e.target.value.replace(/[^\d.]/g, "") })} /><span>{tr("% of labour above")}</span><span>₹</span><Input className="!w-32" inputMode="decimal" value={target} disabled={!owner} onChange={(e) => setEdit({ ...edit, target: e.target.value.replace(/[^\d.]/g, "") })} /><span className="text-sm">{tr("Monthly labour target a month")}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><span>{tr("Pay")}</span><Input className="!w-20" inputMode="decimal" value={share} disabled={!owner || locked} onChange={(e) => setEdit({ ...edit, share: e.target.value.replace(/[^\d.]/g, "") })} /><span>{tr("% of labour above")}</span><span>₹</span><Input className="!w-32" inputMode="decimal" value={target} disabled={!owner || locked} onChange={(e) => setEdit({ ...edit, target: e.target.value.replace(/[^\d.]/g, "") })} /><span className="text-sm">{tr("Monthly labour target a month")}</span></div>
           </Field>
           <span className="text-[13px] text-muted">{tr("Mechanics see their own incentive in rupees on their phone, but never job prices, bill amounts or what the customer paid. Changing a rule is written to the audit log.")}</span>
           {save.error && <ErrorNote error={save.error} />}
-          {owner && <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>{save.isSuccess && !dirty ? tr("Rules saved and logged") : tr("Save rules")}</Button>}
+          {owner && !locked && <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>{save.isSuccess && !dirty ? tr("Rules saved and logged") : tr("Save rules")}</Button>}
         </section>
         <section aria-labelledby="ie-h" className={`${SEC} min-w-0 flex-[1_1_520px]`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="ie-h" className="font-sans text-[17px] font-[650]">{tr("Earned in {a}", { a: monthName(month) })}</h2><span className="text-[13px] text-muted">{tr("Goes into the salary sheet")}</span></div>

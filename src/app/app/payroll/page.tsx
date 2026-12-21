@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { team2, monthName, nextMonth, prevMonth, type PayRow } from "@/lib/team2";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { monthIST } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { waLink } from "@/lib/team";
@@ -17,6 +18,7 @@ const MODES = [["upi", tk("UPI")], ["cash", tk("Cash")], ["bank", tk("Bank trans
 export default function Payroll() {
   const tr = useT();
   const me = useMe(); const can = useCan(); const qc = useQueryClient();
+  const locked = useLocked("payroll");
   const [month, setMonth] = useState(monthIST());
   const [mode, setMode] = useState<"upi" | "cash" | "bank">("upi");
   const owner = me.data?.role.key === "owner";
@@ -53,7 +55,7 @@ export default function Payroll() {
         <div role="group" aria-label={tr("Paying by")} className="flex gap-2">{MODES.map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${mode === k ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{tr(l)}</button>)}</div>
       </div>
       {pay.error && <ErrorNote error={pay.error} />}
-      {owner && <StaffAdvance rows={s.rows} month={month} />}
+      {owner && !locked && <StaffAdvance rows={s.rows} month={month} />}
       <DataTable<PayRow> label={tr("Salary sheet")} min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty={tr("Nobody has a salary set yet. Add it on the staff page.")}
         cols={[
           { header: "Staff", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span> },
@@ -67,7 +69,7 @@ export default function Payroll() {
           { header: "Status", w: "minmax(0,1.3fr)", cell: (r) => (
             <span className="flex flex-col items-start gap-1">
               {r.paid ? <span className="rounded-full bg-[#d8f3e1] px-2.5 py-0.5 text-[13px] font-semibold text-[#135c32]">{tr("Paid by {a}", { a: r.paid.mode.toUpperCase() })}</span>
-                : <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate(r.membershipId)}>{tr("Mark paid by")} {tr(MODES.find((m) => m[0] === mode)![1])}</Button>}
+                : !locked && <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate(r.membershipId)}>{tr("Mark paid by")} {tr(MODES.find((m) => m[0] === mode)![1])}</Button>}
               <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>{tr("Share payslip")}</button>
             </span>) },
         ]} />

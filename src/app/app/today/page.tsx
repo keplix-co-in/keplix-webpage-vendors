@@ -52,7 +52,7 @@ function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
       <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
       <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
-      <span><Chip status={j.status}>{tr(PHONE_LABEL[j.status] ?? j.status)}</Chip></span>
+      <span><Chip status={j.status} /></span>
       <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
       {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited, tr) })}</span>}
     </Link>
@@ -114,7 +114,10 @@ export default function Today() {
   if (counter) {
     for (const j of waiting.slice(0, 2)) {
       const h = hoursSince(j.estimateSentAt ?? j.createdAt);
-      const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate for ${carName(j)} is ready at ${garage}. Please reply to approve.`);
+      // the same link the customer answers on (only there when the estimate was sent and the server lets this role see it)
+      const total = j.estimateTotalPaise ? ` of ${formatPaise(j.estimateTotalPaise)}` : "";
+      const ask = j.estimateToken ? `See it and approve here: ${window.location.origin}/e/${j.estimateToken}` : "Please reply to approve.";
+      const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate${total} for ${carName(j)} is ready at ${garage}. ${ask}`);
       needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h, tr)} ago`, phoneCta: "Remind" });
     }
   }
@@ -123,12 +126,12 @@ export default function Today() {
   }
   if (counter) {
     for (const a of (d?.partAsks ?? []).slice(0, 2)) {
-      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `For ${jobNo(a.number)} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
+      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `${tr("For {a}", { a: jobNo(a.number) })} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
     }
-    if (ready.length) {
-      const one = ready.length === 1 ? ready[0]! : null;
-      const link = one ? wa(one.customerPhone, `Namaste ${one.customerName ?? ""}, your ${carName(one)} is ready at ${garage}.`) : null;
-      needs.push({ key: "ready", title: tr("Ready: {cars}", { cars: ready.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ") }), note: tr("Tell the customers their cars are ready"), cta: "Send WhatsApp", href: link ?? "/app/jobs?status=ready", external: !!link, icon: "car", tone: "green", phoneNote: names(ready), phoneCta: "Open" });
+    // one row per car, so each WhatsApp message goes to that car's customer
+    for (const j of ready.slice(0, 5)) {
+      const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your ${carName(j)} is ready at ${garage}. Please collect it when you can.`);
+      needs.push({ key: `r${j.id}`, title: tr("Ready: {cars}", { cars: `${carName(j)} · ${j.customerName ?? jobNo(j.number)}` }), note: tr("Tell the customer the car is ready"), cta: link ? "Send WhatsApp" : "Open", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "car", tone: "green", phoneNote: j.customerName ?? jobNo(j.number), phoneCta: link ? "Send" : "Open" });
     }
   }
   if (!counter && !isMech) {
@@ -240,7 +243,8 @@ export default function Today() {
               <div className="overflow-x-auto pb-1">
                 <div className="grid min-w-[860px] grid-cols-4 gap-3">
                   {STAGES.map((stage) => {
-                    const cards = jobs.filter((j) => stageOf(j) === stage);
+                    // a delivered car has left the garage: the board shows the same cars the tiles count
+                    const cards = open.filter((j) => stageOf(j) === stage);
                     return (
                       <div key={stage} className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
                         <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>

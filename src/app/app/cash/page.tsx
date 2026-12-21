@@ -1,5 +1,5 @@
 "use client";
-import { useT } from "@/lib/i18n";
+import { useT, useLang } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ const row = "flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15p
 
 export default function Cash() {
   const tr = useT();
+  const locale = useLang() === "hi" ? "hi-IN" : "en-IN";
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can(["cash.close", "money.view"]);
   const [date, setDate] = useState(todayIST());
@@ -35,13 +36,13 @@ export default function Cash() {
   const bankP = rupeesToPaise(bank);
   const billed = (dbQ.data?.bills ?? []).filter((b) => b.status !== "cancelled").reduce((s, b) => s + (b.totalPaise ?? 0), 0);
   const needNote = diff !== null && diff !== 0 && !note.trim();
-  const dateLabel = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const dateLabel = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const sign = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatPaise(Math.abs(n))}`;
 
   return (
     <Page>
       <TitleBlock title={tr("Daily hisab")} subtitle={tr("{a}. Count the drawer, check UPI against the bank app, then close the day.", { a: dateLabel })}>
-        <input type="date" aria-label="Day" max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />
+        <input type="date" aria-label={tr("Day")} max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />
       </TitleBlock>
       {day.isLoading && <Loading />}<ErrorNote error={day.error} />
       {d && (
@@ -83,7 +84,7 @@ export default function Cash() {
             )}
             {needNote && (
               <section className="flex flex-col gap-2.5 rounded-2xl border border-[#f4c9c3] bg-[#fde0dc] p-5">
-                <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal text-[#9b1c1c]">{tr("Cash is")} {diff! < 0 ? "short" : "over"} {tr("by")} {formatPaise(Math.abs(diff!))}{tr(". Say why.")}</h2>
+                <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal text-[#9b1c1c]">{diff! < 0 ? tr("Cash is short by {a}. Say why.", { a: formatPaise(Math.abs(diff!)) }) : tr("Cash is over by {a}. Say why.", { a: formatPaise(Math.abs(diff!)) })}</h2>
                 <label htmlFor="why" className="text-[13px] font-semibold text-ink-2">{tr("Note (required to close)")}</label>
                 <textarea id="why" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("e.g. Gave ₹150 change, slip not written")} className={FIELD_TEXTAREA} />
                 <span className="text-[13px] text-ink-2">{tr("The note and the difference are saved with this day’s hisab.")}</span>

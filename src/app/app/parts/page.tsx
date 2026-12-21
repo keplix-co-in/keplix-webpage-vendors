@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Part } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { fmtQty } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -19,6 +20,7 @@ const isLow = (p: Part) => p.onHand <= p.reorderLevel;
 function Stock() {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe();
+  const locked = useLocked("stock");
   const [q, setQ] = useState(""); const [cat, setCat] = useState("All");
   // GET /parts needs stock.view, so the menu rule (edit or costs) is not enough on its own
   const allowed = can("stock.view") && can(["stock.edit", "stock.costs"]); const canBuy = can("stock.costs");
@@ -35,9 +37,9 @@ function Stock() {
   return (
     <Page>
       <TitleBlock title={tr("Stock")} subtitle={tr("Your parts, how many are left, and what they are worth.")}>
-        {!can("stock.edit") && <ViewOnlyPill />}
-        {can("stock.edit") && <Link href="/app/parts/new" className={btnClass("secondary")}>{tr("Add part")}</Link>}
-        {can("purchases.manage") && <Link href="/app/purchases/new" className={btnClass("primary")}>{tr("Buy parts")}</Link>}
+        {!can("stock.edit") && !locked && <ViewOnlyPill />}
+        {can("stock.edit") && !locked && <Link href="/app/parts/new" className={btnClass("secondary")}>{tr("Add part")}</Link>}
+        {can("purchases.manage") && !locked && <Link href="/app/purchases/new" className={btnClass("primary")}>{tr("Buy parts")}</Link>}
       </TitleBlock>
       <div className={TILE_GRID}>
         <Tile label={tr("Parts")} value={String(parts.length)} note={tr("Different parts on the shelf")} />
@@ -61,7 +63,7 @@ function Stock() {
               <span role="cell" className="font-semibold">{p.name}</span>
               <span role="cell" className="font-mono text-[13px] text-muted">{p.partNo ?? ""}</span>
               <span role="cell" className="flex flex-col items-end gap-[3px] tabular-nums"><span className="font-[650]" style={{ color: low ? "#b42318" : "#17140f" }}>{fmtQty(p.onHand)}</span>
-                {low && <span className="rounded-full px-2 py-px text-xs font-[650]" style={p.onHand <= 0 ? { background: "#fde0dc", color: "#9b1c1c" } : { background: "#fdf0c8", color: "#7a4b05" }}>{p.onHand <= 0 ? tr("Out of stock") : "Low"}</span>}</span>
+                {low && <span className="rounded-full px-2 py-px text-xs font-[650]" style={p.onHand <= 0 ? { background: "#fde0dc", color: "#9b1c1c" } : { background: "#fdf0c8", color: "#7a4b05" }}>{p.onHand <= 0 ? tr("Out of stock") : tr("Low")}</span>}</span>
               <span role="cell" className="text-right tabular-nums text-ink-2">{fmtQty(p.reorderLevel)}</span>
               {canBuy && <span role="cell" className="text-right tabular-nums">{formatPaise(p.buyPaise)}</span>}
               <span role="cell" className="text-right font-semibold tabular-nums">{formatPaise(p.sellPaise)}</span>

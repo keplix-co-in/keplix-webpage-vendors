@@ -5,6 +5,7 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/hooks/useMe";
+import { pageLock } from "@/lib/plans";
 import { visibleNav } from "@/lib/permissions";
 import { signOut } from "@/lib/session";
 import { NAV_ICONS } from "@/components/AppShell";
@@ -41,7 +42,7 @@ export default function More() {
         {items.map((n, i) => (
           <Link key={n.href} href={n.href} className={`flex min-h-[52px] items-center gap-3 px-3.5 py-1 ${i ? "border-t border-line-soft" : ""}`}>
             <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-sunken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={NAV_ICONS[n.href]} /></svg></span>
-            <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{tr(n.label)}</span><span className="text-[13px] text-muted">{tr(SUB[n.href] ?? n.group)}</span></span>
+            <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold">{tr(n.label)}</span><span className="text-[13px] text-muted">{pageLock(n.href, data?.modules) ? tr("Not in your plan") : tr(SUB[n.href] ?? n.group)}</span></span>
           </Link>
         ))}
       </div>

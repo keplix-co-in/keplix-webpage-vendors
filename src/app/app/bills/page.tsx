@@ -74,7 +74,7 @@ function Bills() {
       </TitleBlock>
       {me?.role.key === "accountant" && <p role="note" className="m-0 rounded-xl bg-[#dde8fd] px-4 py-3 text-sm font-semibold text-[#1d3f99]">{tr("Accountant view. You can open every bill, record payments (cash, UPI, card, udhaar) and export. You cannot delete a payment, cancel a bill or change prices.")}</p>}
       <div className={TILE_GRID}>
-        <Tile label={tr("Billed today")} value={money(t?.todayBilledPaise)} note={tr("{a} bills made today", { a: t?.todayCount ?? 0 })} />
+        <Tile label={tr("Billed today")} value={money(t?.todayBilledPaise)} note={t?.todayCount === 1 ? tr("1 bill made today") : tr("{a} bills made today", { a: t?.todayCount ?? 0 })} />
         <Tile label={tr("Collected today")} value={money(t?.collectedTodayPaise)} note={tr("Money received today, advances too")} color="#15803d" />
         <Tile label={tr("Udhaar outstanding")} value={money(t?.udhaarPaise)} note={`${t?.unpaidCount ?? 0} bills still to be paid${t?.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(t.pendingPaise) }) : ""}`} color="#b42318" />
       </div>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { formatPaise } from "@/lib/money";
 import { PH_CHIP, PhChip, PhDenied, PhEmpty, PhSearch } from "./index";
 
@@ -12,6 +13,7 @@ import { PH_CHIP, PhChip, PhDenied, PhEmpty, PhSearch } from "./index";
 export function PhStock() {
   const tr = useT();
   const can = useCan(); const allowed = can("stock.view");
+  const locked = useLocked("stock");
   const [q, setQ] = useState(""); const [low, setLow] = useState(false);
   const list = useQuery({ queryKey: ["parts", q, low], queryFn: () => api.parts({ q: q || undefined, low: low ? "1" : undefined }), enabled: allowed });
   const all = useQuery({ queryKey: ["parts", "", false], queryFn: () => api.parts({}), enabled: allowed });
@@ -31,7 +33,7 @@ export function PhStock() {
           {money && <div className="flex justify-between text-[13px] text-ink-2"><span>{p.rack ? tr("Rack {a} · ", { a: p.rack }) : ""}{tr("reorder at")} {p.reorderLevel}</span><span>{tr("Sell")} {formatPaise(p.sellPaise)}{p.buyPaise !== undefined ? tr(" · Buy {a}", { a: formatPaise(p.buyPaise) }) : ""}</span></div>}
         </div>); })}
         {list.isSuccess && parts.length === 0 && <PhEmpty>{tr("No parts match.")}</PhEmpty>}</section>
-      {can("stock.edit") && <Link href="/app/purchases" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{tr("Stock in: parts came")}</Link>}
+      {can("stock.edit") && !locked && <Link href="/app/purchases" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{tr("Stock in: parts came")}</Link>}
       {!mech && <Link href="/app/parts?desk=1" className="text-center text-sm font-semibold text-ink">{tr("Open stock on desk")}</Link>}
       {mech && <span className="text-[13px] text-ink-2">{tr("You see what is on the shelf. Prices are for the office.")}</span>}
     </div>

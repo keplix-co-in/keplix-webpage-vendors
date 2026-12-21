@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PartDetail, type StockMovement } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { fmtQty } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote, ErrorState, Loading } from "@/components/ui";
@@ -39,8 +40,9 @@ export function PartPage({ id }: { id: string | null }) {
 function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
   const tr = useT();
   const router = useRouter(); const qc = useQueryClient(); const can = useCan();
+  const locked = useLocked("stock");
   const p = d?.part;
-  const canEdit = can("stock.edit"); const canBuy = can("stock.costs"); const viewOnly = !canEdit;
+  const canEdit = can("stock.edit") && !locked; const canBuy = can("stock.costs"); const viewOnly = !canEdit;
   const [f, setF] = useState({ name: p?.name ?? "", partNo: p?.partNo ?? "", hsn: p?.hsn ?? "", gst: p ? String(p.gstRate) : "18", rack: p?.rack ?? "", buy: rupees(p?.buyPaise), sell: rupees(p?.sellPaise), min: p ? String(p.reorderLevel) : "0" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const [saved, setSaved] = useState(false); const [label, setLabel] = useState(false);
@@ -59,6 +61,10 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
     onSuccess: async (r) => { setFixMsg(`Done. Count is now ${fmtQty(r.part.onHand)}. Reason kept: ${reason}.`); setDelta(0); setReason(""); await done(); },
   });
   const onHand = p?.onHand ?? 0;
+  // never take out more than there is
+  const canTakeOut = delta > -Math.max(0, onHand);
+  const gstBad = f.gst.trim() !== "" && !(Number(f.gst) >= 0 && Number(f.gst) <= 40);
+  const lossy = canBuy && (rupeesToPaise(f.sell) ?? 0) > 0 && (rupeesToPaise(f.sell) ?? 0) < (rupeesToPaise(f.buy) ?? 0);
   const input = (k: keyof typeof f, label: string, extra = "", wide = false) => (
     <div className={`flex flex-col gap-1.5 ${wide ? "col-span-full" : ""}`}><label htmlFor={`pd-${k}`} className={FIELD_LABEL}>{label}</label><input id={`pd-${k}`} type="text" value={f[k]} onChange={set(k)} disabled={viewOnly} className={`${FIELD_INPUT} ${extra}`} /></div>
   );
@@ -68,7 +74,7 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
         {viewOnly && <ViewOnlyPill />}
         <Link href="/app/parts" className={btnClass("secondary")}>{tr("Back to Stock")}</Link>
         {id && canEdit && <button type="button" onClick={() => setLabel(!label)} className={btnClass("secondary")}>{tr("Print label")}</button>}
-        {id && can("purchases.manage") && <Link href={`/app/purchases?partId=${id}`} className={btnClass("primary")}>{tr("Buy more")}</Link>}
+        {id && !locked && can("purchases.manage") && <Link href={`/app/purchases?partId=${id}`} className={btnClass("primary")}>{tr("Buy more")}</Link>}
       </TitleBlock>
       {label && p && (
         <div className={`${CARD} flex-row flex-wrap items-center justify-between`}>
@@ -83,8 +89,10 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
             {input("name", tr("Name"), "", true)}{input("partNo", tr("Part number"), "font-mono")}{input("hsn", tr("HSN code"), "font-mono")}{input("gst", tr("GST %"))}{input("rack", tr("Rack"))}
             {canBuy && input("buy", tr("Buy price (₹)"))}{input("sell", tr("Sell price (₹)"))}{input("min", tr("Tell me when stock falls to"))}
           </div>
+          {gstBad && <span role="alert" className="text-sm text-bad">{tr("GST must be between 0 and 40.")}</span>}
+          {lossy && <span role="status" className="text-sm font-semibold text-[#7a4b05]">{tr("Sell price is below buy price. You can still save.")}</span>}
           <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" disabled={viewOnly || save.isPending || !f.name.trim()} onClick={() => { setSaved(false); save.mutate(); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save part")}</button>
+            <button type="button" disabled={viewOnly || save.isPending || !f.name.trim() || gstBad} onClick={() => { setSaved(false); save.mutate(); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save part")}</button>
             {saved && <span role="status" className="text-sm font-semibold text-[#135c32]">{tr("Saved. The change is kept with your name and the time.")}</span>}
           </div>
           <ErrorNote error={save.error} />
@@ -94,10 +102,10 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
             <h2 id="pd-c" className="m-0 font-sans text-[17px] font-[650]">{tr("Correct stock")}</h2>
             <div className="flex items-baseline gap-2"><span className="font-heading text-[40px] font-bold tabular-nums" style={{ color: onHand <= p.reorderLevel ? "#b42318" : "#17140f" }}>{fmtQty(onHand)}</span><span className="text-sm text-muted">{tr("in stock now · minimum {a}", { a: fmtQty(p.reorderLevel) })}</span></div>
             <div className="flex items-center gap-2.5">
-              <button type="button" aria-label={tr("Take one out")} disabled={viewOnly} onClick={() => { setDelta(delta - 1); setFixMsg(""); }} className={SMALL_BTN}>−</button>
+              <button type="button" aria-label={tr("Take one out")} disabled={viewOnly || !canTakeOut} onClick={() => { setDelta(delta - 1); setFixMsg(""); }} className={SMALL_BTN}>−</button>
               <span className="min-w-14 text-center font-heading text-[26px] font-bold tabular-nums">{delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)}</span>
               <button type="button" aria-label={tr("Add one")} disabled={viewOnly} onClick={() => { setDelta(delta + 1); setFixMsg(""); }} className={SMALL_BTN}>+</button>
-              <span className="text-[13px] text-muted">{tr("New count:")} <strong className="text-ink">{fmtQty(Math.max(0, onHand + delta))}</strong></span>
+              <span className="text-[13px] text-muted">{tr("New count:")} <strong className="text-ink">{fmtQty(onHand + delta)}</strong></span>
             </div>
             <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Reason (required)")}</span><div className="flex flex-wrap gap-2">{REASONS.map((r) => <Pill key={r} on={reason === r} disabled={viewOnly} onClick={() => { setReason(r); setFixMsg(""); }}>{tr(r)}</Pill>)}</div></div>
             <button type="button" disabled={viewOnly || fix.isPending} onClick={() => { if (delta !== 0 && reason) fix.mutate(); else setFixMsg(tr("Choose a change and a reason first.")); }} className={btnClass("primary", viewOnly ? "opacity-50" : "")}>{tr("Save correction")}</button>

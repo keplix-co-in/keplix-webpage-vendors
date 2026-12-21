@@ -14,3 +14,5 @@ export const mobile10 = (p: string | null | undefined) => {
   if (/^(0|91)\d{10}$/.test(d)) return d.slice(-10);
   return "";
 };
+/** What the server accepts for a new mobile number: 10 digits starting 6 to 9, with or without +91 or 0. */
+export const validMobile = (p: string) => { let d = p.replace(/\D/g, ""); if (d.length === 12 && d.startsWith("91")) d = d.slice(2); if (d.length === 11 && d.startsWith("0")) d = d.slice(1); return /^[6-9]\d{9}$/.test(d); };

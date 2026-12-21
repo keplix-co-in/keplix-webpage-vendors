@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InviteResult } from "@/lib/api";
 import { InviteSend } from "@/components/staff/InviteSend";
 import { useCan, useIsOwner, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { ago, initials, teamApi } from "@/lib/team";
 import { fmtDate, todayIST } from "@/lib/dates";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
@@ -30,6 +31,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const tr = useT();
   const { id } = use(params);
   const can = useCan(); const me = useMe(); const owner = useIsOwner(); const qc = useQueryClient();
+  const noPay = useLocked("payroll");
   const q = useQuery({ queryKey: ["staff", id], queryFn: () => teamApi.staffDetail(id), enabled: can("staff.view") });
   const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: owner });
   const [askDx, setAskDx] = useState(false);
@@ -59,7 +61,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const working = [...attMap.values()].filter((v) => v !== "weekoff" && v !== "leave").length;
   const stat = !s.active ? { l: tr("Deactivated"), c: "bg-bad-soft text-bad-ink" } : s.hasPin || isOwnerRow ? { l: tr("Active"), c: "bg-[#d8f3e1] text-[#135c32]" } : { l: tr("Invited"), c: "bg-[#fdf0c8] text-[#7a4b05]" };
   const startEdit = () => setEdit({ title: s.title ?? "", type: s.salaryType ?? "monthly", amount: s.salaryPaise != null ? String(s.salaryPaise / 100) : "", join: s.joinedOn ?? "" });
-  const saveEdit = () => { if (!edit) return; const p = edit.amount.trim() ? rupeesToPaise(edit.amount) : null; patch.mutate({ title: edit.title.trim() || null, salaryType: p != null ? edit.type : null, salaryPaise: p, joinedOn: edit.join || null }); };
+  const saveEdit = () => { if (!edit) return; const p = edit.amount.trim() ? rupeesToPaise(edit.amount) : null; patch.mutate({ title: edit.title.trim() || null, ...(noPay ? {} : { salaryType: p != null ? edit.type : null, salaryPaise: p }), joinedOn: edit.join || null }); };
   return (
     <div className="flex flex-col gap-6">
       <Crumb href="/app/staff" label={tr("Back to staff")} />
@@ -117,8 +119,8 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
                 <div className="flex flex-col gap-3.5">
                   <Field label={tr("What they do")}><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
                   <div className="grid gap-3.5 md:grid-cols-3">
-                    <Field label={tr("Pay type")}><Select value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as "monthly" | "daily" })}><option value="monthly">{tr("Monthly salary")}</option><option value="daily">{tr("Daily wage")}</option></Select></Field>
-                    <Field label={edit.type === "monthly" ? tr("Monthly salary (₹)") : tr("Daily wage (₹)")}><Input inputMode="numeric" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></Field>
+                    {!noPay && <Field label={tr("Pay type")}><Select value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as "monthly" | "daily" })}><option value="monthly">{tr("Monthly salary")}</option><option value="daily">{tr("Daily wage")}</option></Select></Field>}
+                    {!noPay && <Field label={edit.type === "monthly" ? tr("Monthly salary (₹)") : tr("Daily wage (₹)")}><Input inputMode="numeric" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value })} /></Field>}
                     <Field label={tr("Joining date")}><Input type="date" value={edit.join} onChange={(e) => setEdit({ ...edit, join: e.target.value })} /></Field>
                   </div>
                   <div className="flex gap-2.5"><Button disabled={patch.isPending} onClick={saveEdit}>{tr("Save")}</Button><Button variant="ghost" onClick={() => setEdit(null)}>{tr("Cancel")}</Button></div>

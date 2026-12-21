@@ -6,8 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InviteResult } from "@/lib/api";
 import { InviteSend } from "@/components/staff/InviteSend";
 import { useCan, useIsOwner, useMe } from "@/hooks/useMe";
-import { EXTRA_LOGIN_PAISE, INCLUDED_LOGINS, ago, initials, teamApi, type StaffProfile } from "@/lib/team";
-import { formatPaise } from "@/lib/money";
+import { ago, initials, teamApi, type StaffProfile } from "@/lib/team";
+import { PLAN_NAMES, loginLimit } from "@/lib/plans";
 import { Button, EmptyState, ErrorNote, ErrorState, LinkButton, Loading, NoAccess, PageHeader, Select, ViewOnly } from "@/components/ui";
 
 const ico = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
@@ -31,25 +31,27 @@ export default function StaffPage() {
   const deact = useMutation({ mutationFn: (id: string) => teamApi.patchStaff(id, { active: false }), onSuccess: () => { setDx(null); void refresh(); } });
   if (!can("staff.view")) return <NoAccess need={tr("Manage staff")} person={me.data?.user.name} role={me.data?.role.name} />;
   const list = staff.data ?? [];
-  const logins = list.filter((s) => s.active && s.role.key !== "owner").length;
-  const plan = me.data?.garage.plan ?? "business";
-  const planName = plan.charAt(0).toUpperCase() + plan.slice(1);
+  // a login = an active person with a PIN or an invite still open (the same count the server limits)
+  const logins = list.filter((s) => s.active && s.role.key !== "owner" && (s.hasPin || (!!s.invite && !s.invite.expired))).length;
+  const plan = me.data?.garage.plan;
+  const planName = PLAN_NAMES[plan ?? ""] ?? "";
+  const limit = loginLimit(plan);
   const active = list.filter((s) => s.active && s.role.key !== "owner");
   const status = (s: StaffProfile) => (!s.active ? { l: tr("Deactivated"), c: TONE.off } : s.hasPin || s.role.key === "owner" ? { l: tr("Active"), c: TONE.active } : s.invite?.expired ? { l: tr("Invite expired"), c: TONE.off } : s.invite ? { l: tr("Invited · {a}d left", { a: Math.max(1, Math.ceil((new Date(s.invite.expiresAt).getTime() - now) / 86400000)) }), c: TONE.invited } : { l: tr("Not invited"), c: TONE.invited });
   const acts = owner || canReset; // owner: everything; staff.reset_pin holders: Reset PIN / new invite / cancel only
   const tpl = acts ? `${COLS} 150px` : `${COLS}`;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={tr("Staff")} subtitle={`Who can log in to ${me.data?.garage.name ?? tr("your garage")}, and what they can open.`}>
+      <PageHeader title={tr("Staff")} subtitle={tr("Who can log in to {a}, and what they can open.", { a: me.data?.garage.name ?? tr("your garage") })}>
         {owner && <LinkButton href="/app/staff/new">{ico(WA)}{tr("Invite someone")}</LinkButton>}
         {!owner && <ViewOnly />}
       </PageHeader>
       {panel && (owner || canReset) && <InviteSend name={panel.name} phone={panel.phone} invite={panel.invite} onClose={() => setPanel(null)} />}
       <div className="flex flex-wrap items-stretch gap-3.5">
         <section className="flex min-w-[min(320px,100%)] flex-1 flex-col gap-2.5 rounded-2xl border border-line bg-card px-[18px] py-4">
-          <div className="flex items-baseline justify-between"><span className="text-[15px] font-semibold">{tr("Staff logins used")}</span><span className="text-xl font-bold tabular-nums">{tr("{a} of {b}", { a: logins, b: INCLUDED_LOGINS })}</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-chip"><div className="h-full bg-ink" style={{ width: `${Math.min(100, (logins / INCLUDED_LOGINS) * 100)}%` }} /></div>
-          <span className="text-[13px] text-muted">{tr("{a} plan includes {b} staff logins. The owner login is free. Each extra login is +{c} a month.", { a: planName, b: INCLUDED_LOGINS, c: formatPaise(EXTRA_LOGIN_PAISE) })}</span>
+          <div className="flex items-baseline justify-between"><span className="text-[15px] font-semibold">{tr("Staff logins used")}</span><span className="text-xl font-bold tabular-nums">{limit === null ? tr("{a}, unlimited", { a: logins }) : tr("{a} of {b}", { a: logins, b: limit })}</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-chip"><div className="h-full bg-ink" style={{ width: `${limit === null ? 8 : Math.min(100, (logins / limit) * 100)}%` }} /></div>
+          <span className="text-[13px] text-muted">{limit === null ? tr("{a} plan has unlimited staff logins. The owner login is free.", { a: planName }) : tr("{a} plan includes {b} staff logins. The owner login is free.", { a: planName, b: limit })}</span>
         </section>
         <section className="flex min-w-[min(320px,100%)] flex-1 flex-col gap-1.5 rounded-2xl bg-sunken px-[18px] py-4">
           <span className="text-[15px] font-semibold">{tr("What each role can do")}</span>
@@ -77,7 +79,7 @@ export default function StaffPage() {
                   </span>
                   <span role="cell">{s.role.name}</span>
                   <span role="cell" className="tabular-nums">{owner ? s.phone ?? "" : ""}</span>
-                  <span role="cell" className={`font-semibold ${isOwner ? "text-muted" : s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{isOwner ? tr("Email login") : s.hasPin ? "Set" : tr("Not set")}</span>
+                  <span role="cell" className={`font-semibold ${isOwner ? "text-muted" : s.hasPin ? "text-ok" : "text-[#7a4b05]"}`}>{isOwner ? tr("Email login") : s.hasPin ? tr("PIN set") : tr("Not set")}</span>
                   <span role="cell">{ago(s.lastActiveAt, undefined, tr)}</span>
                   <span role="cell"><span className={`inline-block rounded-full px-2.5 py-[3px] text-xs font-[650] ${st.c}`}>{st.l}</span></span>
                   {acts && (

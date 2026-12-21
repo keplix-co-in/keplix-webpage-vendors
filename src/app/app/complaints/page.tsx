@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiC, apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLocked } from "@/hooks/useLocked";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TitleBlock } from "@/components/work";
 import { Back, Card } from "@/components/work/crm";
@@ -22,6 +23,7 @@ export default function ComplaintsPage() {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
   const allowed = can("appointments.manage");
+  const locked = useLocked("grow");
   const q = useQuery({ queryKey: ["crm", "complaints"], queryFn: apiC.complaints, enabled: allowed });
   const [cat, setCat] = useState("All"); const [tab, setTab] = useState<Status>("Open"); const [sel, setSel] = useState(""); const [edits, setEdits] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false); const [term, setTerm] = useState(""); const [f, setF] = useState({ customerId: "", jobId: "", text: "", via: "Phone call", ownerId: "", workType: "Other" });
@@ -40,7 +42,7 @@ export default function ComplaintsPage() {
   return (
     <Page>
       <Back href="/app/customers">{tr("Customers")}</Back>
-      <TitleBlock title={tr("Complaints")} subtitle={tr("Every complaint is tied to a customer and a job. Give it to someone, follow up, mark it solved.")}><Btn kind="secondary" onClick={() => setAdding(!adding)}>{tr("Add a complaint")}</Btn></TitleBlock>
+      <TitleBlock title={tr("Complaints")} subtitle={tr("Every complaint is tied to a customer and a job. Give it to someone, follow up, mark it solved.")}>{!locked && <Btn kind="secondary" onClick={() => setAdding(!adding)}>{tr("Add a complaint")}</Btn>}</TitleBlock>
       <div className="flex flex-wrap gap-2" aria-label={tr("Complaints by type of work")}>{types.map((c) => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={chip(cat === c)}>{tr(c)} <span className="tabular-nums">{c === "All" ? all.length : all.filter((r) => (r.workType ?? "Other") === c).length}</span></button>)}</div>
       {adding && (
         <Card title={tr("Add a complaint")}>
@@ -76,9 +78,9 @@ export default function ComplaintsPage() {
             <p className="m-0 text-[15px] leading-relaxed">{cur.text}</p>
             <div className="flex flex-wrap gap-3 text-sm font-semibold">{cur.jobLabel && <span>{cur.jobLabel}</span>}<Link href={`/app/customers/${cur.customerId}`}>{tr("Open customer")}</Link></div>
             <span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Status")}</span>
-            <div className="flex flex-wrap gap-2">{TABS.map(([k, l]) => <button key={k} type="button" aria-pressed={cur.status === k} disabled={upd.isPending} onClick={() => upd.mutate({ status: k })} className={chip(cur.status === k)}>{tr(l)}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{TABS.map(([k, l]) => <button key={k} type="button" aria-pressed={cur.status === k} disabled={upd.isPending || locked} onClick={() => upd.mutate({ status: k })} className={chip(cur.status === k)}>{tr(l)}</button>)}</div>
             <span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Assign to")}</span>
-            <div className="flex flex-wrap gap-2">{staff.map((s) => <button key={s.id} type="button" aria-pressed={cur.ownerId === s.id} disabled={upd.isPending} onClick={() => upd.mutate({ ownerId: s.id })} className={chip(cur.ownerId === s.id)}>{s.name}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{staff.map((s) => <button key={s.id} type="button" aria-pressed={cur.ownerId === s.id} disabled={upd.isPending || locked} onClick={() => upd.mutate({ ownerId: s.id })} className={chip(cur.ownerId === s.id)}>{s.name}</button>)}</div>
             <ErrorNote error={upd.error} />
             <h3 className="m-0 text-[15px] font-[650]">{tr("Message preview")}</h3>
             <label htmlFor="cmsg" className="text-sm font-semibold">{tr("Follow-up message")}</label>

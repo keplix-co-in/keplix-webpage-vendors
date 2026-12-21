@@ -58,7 +58,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
             <h2 id="rn-h" className="font-sans text-[17px] font-[650]">{tr("Role details")}</h2>
             <Field label={tr("Role name")} hint={tr("Shown on the staff list and in the audit log.")}><Input value={name ?? role.name} disabled={locked || !custom} onChange={(e) => setName(e.target.value)} /></Field>
             {custom && <Field label={tr("Started from")} hint={tr("Changing this resets the switches below.")}><Select value="" onChange={(e) => { const v = e.target.value; if (v === "blank") setEdit([]); else { const base = q.data?.roles.find((r) => r.key === v); if (base) setEdit([...base.permissions]); } }}><option value="">{role.name}</option><option value="mechanic">{tr("Mechanic (preset)")}</option><option value="manager">{tr("Manager (preset)")}</option><option value="blank">{tr("Blank")}</option></Select></Field>}
-            <span className="text-[13px] text-muted">{tr("Custom roles are part of the Business plan")}</span>
+            <span className="text-[13px] text-muted">{tr("Roles work on every plan.")}</span>
           </section>
           {!locked && (
             <section aria-labelledby="mv-h" className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-[22px]">
