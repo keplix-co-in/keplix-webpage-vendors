@@ -1,4 +1,5 @@
 "use client";
+import { useLocked } from "@/hooks/useLocked";
 import { useT, tk } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -22,7 +23,8 @@ export default function BillNew() {
   const allowed = can("bills.create"); const owner = can("roles.manage");
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [b2b, setB2b] = useState(false); const [biz, setBiz] = useState(""); const [gstin, setGstin] = useState("");
   const [lines, setLines] = useState<Line[]>([blank()]); const [disc, setDisc] = useState(""); const [pay, setPay] = useState<"upi" | "cash" | "udhaar" | "card">("cash"); const [note, setNote] = useState(""); const [find, setFind] = useState(""); const [msg, setMsg] = useState("");
-  const parts = useQuery({ queryKey: ["parts", find], queryFn: () => api.parts({ q: find }), enabled: allowed && find.length >= 2 });
+  const noStock = useLocked("stock");
+  const parts = useQuery({ queryKey: ["parts", find], queryFn: () => api.parts({ q: find }), enabled: allowed && !noStock && find.length >= 2 });
   // Restoring the saved draft needs localStorage, which only exists after mount (SSR-safe), so setState in this one-shot effect is intended.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null"); if (d) { setName(d.name ?? ""); setPhone(d.phone ?? ""); setLines(d.lines ?? [blank()]); setDisc(d.disc ?? ""); setNote(d.note ?? ""); setMsg(tk("Draft restored.")); } } catch { /* ignore */ } }, []);

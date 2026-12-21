@@ -10,6 +10,7 @@ import { formatPlate, normalizePlate } from "@/lib/plate";
 import { ALink, Btn, FIELD_INPUT, FIELD_LABEL, FormSection, HINT, LField, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, FIELD_GRID, ASIDE_CARD, FORM_ASIDE, FORM_COLS, FORM_MAIN } from "@/components/work";
 import { Ico, ICON } from "@/components/steps";
 import { StockPicker } from "@/components/StockPicker";
+import { useLocked } from "@/hooks/useLocked";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { Lookup, type LookupState } from "@/components/jobflow/Lookup";
 import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
@@ -33,7 +34,7 @@ function QuickJob() {
   const [lk, setLk] = useState<LookupState>({ q: "", customer: null, vehicle: null, isNew: false, addCar: false });
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [makeModel, setMakeModel] = useState("");
   const [lines, setLines] = useState<QLine[]>([]); const [item, setItem] = useState(""); const [kind, setKind] = useState<"labour" | "part">("labour"); const [qty, setQty] = useState("1"); const [price, setPrice] = useState("");
-  const [gst, setGst] = useState("18"); const [part, setPart] = useState<{ id: string; name: string } | null>(null);
+  const noStock = useLocked("stock"); const [gst, setGst] = useState("18"); const [part, setPart] = useState<{ id: string; name: string } | null>(null);
   const regular = me?.garage.gstType === "regular";
   const [mech, setMech] = useState(""); const [text, setText] = useState<SplitText>(ZERO); const [due, setDue] = useState("");
   const allowed = can(["bills.create"]) && can("jobs.create");
@@ -114,7 +115,7 @@ function QuickJob() {
               setPrice(String(Math.round((s.sellPaise ?? 0) * (regular ? (100 + rate) / 100 : 1)) / 100));
             }} /></div>}
             {lineErr && <span role="alert" className="text-[13px] text-bad">{lineErr}</span>}
-            <span className={HINT}>{tr("Type an item and a price, or pick a part from stock so its count goes down.")}</span>
+            <span className={HINT}>{noStock ? tr("Type an item and a price.") : tr("Type an item and a price, or pick a part from stock so its count goes down.")}</span>
             {staffQ.data && (
               <div className="flex flex-col gap-1.5"><span id="qm-l" className={FIELD_LABEL}>{tr("Mechanic (optional)")}</span>
                 <div role="group" aria-labelledby="qm-l" className="flex flex-wrap gap-2">{staffQ.data.filter(canTakeJobs).map((s) => { const on = mech === s.id; return <button key={s.id} type="button" aria-pressed={on} onClick={() => setMech(on ? "" : s.id)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-sm font-[650] text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}><span aria-hidden className="grid size-7 place-items-center rounded-full bg-[#17140f] text-[11px] font-bold text-[#faf8f4]">{initials(s.name)}</span>{s.name}</button>; })}</div></div>
