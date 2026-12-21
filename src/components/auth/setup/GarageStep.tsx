@@ -20,7 +20,6 @@ export function GarageStep({ g, ownerName: initialOwner, ownerDob: initialDob, b
   const [vehicle, setVehicle] = useState(g.vehicleType ?? "car");
   const [address, setAddress] = useState(g.address ?? "");
   const [city, setCity] = useState(g.city ?? "");
-  const [state, setState] = useState(g.placeOfSupply ?? "");
   const [finding, setFinding] = useState(false);
   const [locMsg, setLocMsg] = useState("");
 
@@ -32,7 +31,7 @@ export function GarageStep({ g, ownerName: initialOwner, ownerDob: initialDob, b
     navigator.geolocation.getCurrentPosition(
       (p) => void reverseGeocode(p.coords.latitude, p.coords.longitude)
         .then((f) => {
-          setAddress(f.address); if (f.city) setCity(f.city); if (f.state) setState(f.state);
+          setAddress(f.address); if (f.city) setCity(f.city);
           setLocMsg(tr("Address filled in. Check it and correct anything wrong."));
         })
         .catch(() => setLocMsg(tr("Could not find the address. Type it instead.")))
@@ -54,7 +53,7 @@ export function GarageStep({ g, ownerName: initialOwner, ownerDob: initialDob, b
     if (!adultDob(dob)) return setErr(tr("Enter the owner's date of birth. The owner must be 18 or older."));
     if (name.trim().length < 2) return setErr(tr("Enter your garage name."));
     if (city.trim().length < 2) return setErr(tr("Enter your city."));
-    save({ ownerName: ownerName.trim(), ownerDob: dob, name: name.trim(), phone: m, city: city.trim(), address: address.trim() || null, vehicleType: vehicle, logoDataUrl: logo || null, ...(state ? { placeOfSupply: state } : {}) });
+    save({ ownerName: ownerName.trim(), ownerDob: dob, name: name.trim(), phone: m, city: city.trim(), address: address.trim() || null, vehicleType: vehicle, logoDataUrl: logo || null });
   }
 
   return (

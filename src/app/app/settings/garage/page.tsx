@@ -150,7 +150,6 @@ export default function GarageSettings() {
             {gst !== "unregistered" && (
               <div className="grid gap-3.5 md:grid-cols-2">
                 <Field label="GSTIN" hint={tr("15 characters. We check the format when you save.")} error={gstinBad ? tr("GSTIN must be 15 characters.") : null}><Input value={f.gstin ?? ""} disabled={!edit} invalid={gstinBad} onChange={(e) => set("gstin", e.target.value.toUpperCase())} maxLength={15} placeholder="06ABCDE1234F1Z5" /></Field>
-                <Field label={tr("State")} hint={tr("Decides CGST + SGST or IGST on each bill.")}><Input value={f.placeOfSupply ?? ""} disabled={!edit} onChange={(e) => set("placeOfSupply", e.target.value)} placeholder={tr("Haryana (06)")} /></Field>
               </div>
             )}
             {gst !== "regular" && <p className={NOTE}>{GST_NOTE[gst]}</p>}

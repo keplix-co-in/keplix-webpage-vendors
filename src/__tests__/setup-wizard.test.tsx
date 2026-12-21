@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ApiError } from "@/lib/api";
 import { setLang } from "@/lib/i18n";
-import { defaultDays, hoursText, mobile, reverseGeocode, stateFromGstin, stateFromName } from "@/components/auth/setup/util";
+import { defaultDays, hoursText, mobile, reverseGeocode } from "@/components/auth/setup/util";
 
 const m = vi.hoisted(() => ({
   replace: vi.fn(), request: vi.fn(), me: vi.fn(), createGarage: vi.fn(), updateGarage: vi.fn(), catalogue: vi.fn(), saveService: vi.fn(),
@@ -37,14 +37,6 @@ beforeEach(() => {
 afterEach(() => { setLang("en"); vi.unstubAllGlobals(); });
 
 describe("helpers", () => {
-  it("state from the GSTIN and from a map name", () => {
-    expect(stateFromGstin("06ABCDE1234F1Z5")).toBe("Haryana (06)");
-    expect(stateFromGstin("99ABC")).toBe("");
-    expect(stateFromName("Tamil Nadu")).toBe("Tamil Nadu (33)");
-    expect(stateFromName("National Capital Territory of Delhi")).toBe("Delhi (07)");
-    expect(stateFromName("Jammu & Kashmir")).toBe("Jammu and Kashmir (01)");
-    expect(stateFromName("Nowhere")).toBe("");
-  });
   it("mobile numbers lose spaces and the country code", () => {
     expect(mobile("+91 98765-43210")).toBe("9876543210");
     expect(mobile("919876543210")).toBe("9876543210");
@@ -61,7 +53,7 @@ describe("helpers", () => {
   it("reverse geocode asks OpenStreetMap once", async () => {
     const f = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ display_name: "Sector 14, Gurugram", address: { town: "Gurugram", state: "Haryana" } }) });
     vi.stubGlobal("fetch", f);
-    await expect(reverseGeocode(28.4, 77)).resolves.toEqual({ address: "Sector 14, Gurugram", city: "Gurugram", state: "Haryana (06)" });
+    await expect(reverseGeocode(28.4, 77)).resolves.toEqual({ address: "Sector 14, Gurugram", city: "Gurugram" });
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0]![0]).toContain("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=28.4&lon=77");
   });
@@ -98,7 +90,7 @@ describe("new garage", () => {
 });
 
 describe("resume after a reload", () => {
-  it("comes back to the GST step, fills the state from the GSTIN and saves the UPI account name, not the garage name", async () => {
+  it("comes back to the GST step, saves the UPI account name, not the garage name", async () => {
     resume(1);
     render(<SetupWizard />);
     expect(await screen.findByText("1 of 4 steps done")).toBeInTheDocument();
@@ -106,14 +98,13 @@ describe("resume after a reload", () => {
     click("Save and continue");
     expect(screen.getByRole("alert").textContent).toContain("GSTIN");
     type("GSTIN", "06abcde1234f1z5");
-    expect(screen.getByLabelText("State")).toHaveProperty("value", "Haryana (06)");
     type(/UPI ID/, "ravi@okicici");
     click("Save and continue");
     expect(screen.getByRole("alert").textContent).toBe("Enter the name on the UPI account.");
     type("Name on the UPI account", "Ravi Sharma");
     click("Save and continue");
     expect(await screen.findByText("2 of 4 steps done")).toBeInTheDocument();
-    expect(m.updateGarage).toHaveBeenCalledWith(expect.objectContaining({ gstType: "regular", gstin: "06ABCDE1234F1Z5", placeOfSupply: "Haryana (06)", upiName: "Ravi Sharma" }));
+    expect(m.updateGarage).toHaveBeenCalledWith(expect.objectContaining({ gstType: "regular", gstin: "06ABCDE1234F1Z5", upiName: "Ravi Sharma" }));
     expect(m.createGarage).not.toHaveBeenCalled();
   });
 
