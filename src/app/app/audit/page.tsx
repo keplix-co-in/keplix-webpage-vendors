@@ -5,6 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { teamApi, type AuditKind, type AuditRow } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
 import { formatPaise } from "@/lib/money";
+import { PLAN_NAMES } from "@/lib/plans";
 import { todayIST } from "@/lib/dates";
 import { Button, EmptyState, ErrorState, Field, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
 import { downloadCsv } from "@/components/reports";
@@ -17,8 +18,11 @@ const LABEL: Record<string, string> = {
   "staff.create": tk("Added a staff member"), "staff.role_change": tk("Changed someone's role"), "staff.active_change": tk("Changed someone's access"), "staff.profile_change": tk("Changed pay or details"),
   "garage.edit": tk("Changed the garage profile"), "settings.invoice.edit": tk("Changed invoice settings"), "settings.payment.edit": tk("Changed payment settings"), "settings.jobs.edit": tk("Changed job settings"), "settings.security.edit": tk("Changed security settings"), "settings.data.edit": tk("Changed data settings"), "settings.integrations.edit": tk("Changed integrations"), "settings.branches.edit": tk("Changed branches"), "privacy.export": tk("Exported a customer's data"), "privacy.erase": tk("Erased a customer's details"), "customer.import": tk("Imported customers"), "garage.bill_number": tk("Changed the next bill number"), "auth.login": tk("Logged in"), "attendance.past_change": tk("Changed a past day's attendance"),
   "cash.close": tk("Closed the day"), "expense.delete": tk("Deleted an expense"), "stock.adjust": tk("Adjusted stock"), "supplier.payment": tk("Paid a supplier"), "purchase.create": tk("Entered a purchase"), "job.advance": tk("Took an advance"),
+  "platform.plan": tk("KEPLIX changed your plan"), "platform.trial": tk("KEPLIX extended your trial"),
 };
-const FIELD: Record<string, string> = { upiId: tk("UPI ID"), name: tk("Name"), phone: tk("Phone"), gstType: tk("GST type"), gstin: tk("GSTIN"), invoicePrefix: tk("Prefix"), nextBillNumber: tk("Next bill"), status: tk("Status"), active: tk("Access"), permissions: tk("Permissions"), roleId: tk("Role"), discountPaise: tk("Discount"), salaryPaise: tk("Salary"), title: tk("Title") };
+const FIELD: Record<string, string> = { upiId: tk("UPI ID"), name: tk("Name"), phone: tk("Phone"), gstType: tk("GST type"), gstin: tk("GSTIN"), invoicePrefix: tk("Prefix"), nextBillNumber: tk("Next bill"), status: tk("Status"), active: tk("Access"), permissions: tk("Permissions"), roleId: tk("Role"), discountPaise: tk("Discount"), salaryPaise: tk("Salary"), title: tk("Title"), plan: tk("Plan"), trialEndsAt: tk("Trial ends") };
+/** Changes KEPLIX staff made have no person from this garage behind them. */
+const byWhom = (r: AuditRow) => r.actor?.name ?? (r.action.startsWith("platform.") ? "KEPLIX" : null);
 const sentence = (a: string) => LABEL[a] ?? a.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** Screen text is translated through `tr`; the CSV export leaves it out and stays English. */
 type Tr = (en: string, vars?: Record<string, string | number>) => string;
@@ -26,6 +30,8 @@ const english: Tr = (en, vars) => translate("en", en, vars);
 const val = (k: string, v: unknown, tr: Tr): string => {
   if (v === null || v === undefined || v === "") return tr("none");
   if (/paise$/i.test(k) && typeof v === "number") return formatPaise(v);
+  if (k === "plan" && typeof v === "string") return PLAN_NAMES[v] ?? v;
+  if (k === "trialEndsAt" && typeof v === "string") return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   if (typeof v === "boolean") return v ? tr("On") : tr("Off");
   if (Array.isArray(v)) return v.length === 1 ? tr("1 item") : tr("{a} items", { a: v.length });
   if (typeof v === "object") return JSON.stringify(v);
@@ -71,7 +77,7 @@ export default function Audit() {
   const logs = q.data?.pages.flatMap((p) => p.logs) ?? [];
   const people = q.data?.pages[0]?.people ?? [];
   const total = q.data?.pages[0]?.total ?? 0;
-  const exportCsv = () => downloadCsv(`audit-log-${todayIST()}`, [["Time", "Day", "Who", "Role", "What they did", "About", "Before", "After"], ...logs.map((l) => { const c = change(l); return [timeLabel(l.createdAt), dayLabel(l.createdAt), l.actor?.name ?? "System", l.actor?.role ?? "", sentence(l.action), l.target, c?.before ?? "", c?.after ?? ""]; })]);
+  const exportCsv = () => downloadCsv(`audit-log-${todayIST()}`, [["Time", "Day", "Who", "Role", "What they did", "About", "Before", "After"], ...logs.map((l) => { const c = change(l); return [timeLabel(l.createdAt), dayLabel(l.createdAt), byWhom(l) ?? "System", l.actor?.role ?? "", sentence(l.action), l.target, c?.before ?? "", c?.after ?? ""]; })]);
   const GRID = "grid grid-cols-[110px_minmax(0,1fr)_110px_minmax(0,1.4fr)_minmax(0,1.4fr)] gap-3";
   return (
     <div className="flex flex-col gap-6">
@@ -94,8 +100,8 @@ export default function Audit() {
             {logs.map((l) => { const c = change(l, tr); return (
               <div key={l.id} role="row" className={`${GRID} items-start border-t border-line-soft px-3.5 py-3 text-[15px]`}>
                 <span role="cell" className="flex flex-col"><span className="font-semibold tabular-nums">{timeLabel(l.createdAt)}</span><span className="text-[13px] text-muted">{tr(dayLabel(l.createdAt))}</span></span>
-                <span role="cell" className="font-semibold">{l.actor?.name ?? tr("System")}</span>
-                <span role="cell"><span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">{l.actor?.role || tr("System")}</span></span>
+                <span role="cell" className="font-semibold">{byWhom(l) ?? tr("System")}</span>
+                <span role="cell"><span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">{l.actor?.role || byWhom(l) || tr("System")}</span></span>
                 <span role="cell" className="flex flex-col"><span className="font-semibold">{tr(sentence(l.action))}</span><span className="text-[13px] text-ink-2">{l.target}</span></span>
                 <span role="cell" className="flex flex-wrap items-center gap-1.5 text-sm">{c ? <><span className="rounded-md bg-bad-soft px-2 py-0.5 text-bad-ink">{c.before}</span><span aria-hidden>→</span><span className="rounded-md bg-[#d8f3e1] px-2 py-0.5 text-[#135c32]">{c.after}</span></> : <span className="text-muted">{tr("No value changed")}</span>}</span>
               </div>); })}

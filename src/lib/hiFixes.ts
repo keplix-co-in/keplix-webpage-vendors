@@ -1,5 +1,9 @@
 /** Hindi for the fixes of 2026-12-21. */
 export const HI_FIXES: Record<string, string> = {
+  "KEPLIX changed your plan": "KEPLIX ने आपका प्लान बदला",
+  "KEPLIX extended your trial": "KEPLIX ने आपका ट्रायल बढ़ाया",
+  "Plan": "प्लान",
+  "Trial ends": "ट्रायल ख़त्म",
   "Enter the item name.": "चीज़ का नाम लिखें।",
   "Quantity must be more than 0.": "मात्रा 0 से ज़्यादा होनी चाहिए।",
   "Enter a price of 0 or more.": "0 या उससे ज़्यादा कीमत लिखें।",
