@@ -18,6 +18,7 @@ export const HI_REST: Record<string, string> = {
   "{a} vs {b}": "{b} के मुकाबले {a}", "Bar chart of the amount billed each day from {a} to {b}.": "{a} से {b} तक हर दिन के बिल का चार्ट।",
   "Owners change their password from the sign-in page (Forgot password). Staff PINs are reset by the owner from the Staff page.": "मालिक अपना पासवर्ड साइन-इन पेज से बदलते हैं (पासवर्ड भूल गए)। स्टाफ़ का PIN मालिक स्टाफ़ पेज से रीसेट करते हैं।",
   "Data copy downloaded. This was saved in the audit log.": "डेटा की कॉपी डाउनलोड हुई। यह ऑडिट लॉग में दर्ज है।", "Details erased.": "जानकारी मिटा दी गई।",
+  "Bills and jobs are kept for tax. The number plate, job photos and any buyer name or GSTIN printed on a bill stay with them.": "टैक्स के लिए बिल और जॉब रखे जाते हैं। गाड़ी का नंबर, जॉब की फ़ोटो और बिल पर छपा खरीदार का नाम या GSTIN उनके साथ रहते हैं।",
   "Why you hold the details of {a} customers": "{a} ग्राहकों की जानकारी आप क्यों रखते हैं", "The last bill was {a}.": "पिछला बिल {a} था।",
   "{a} was added, but the invite could not be made. {b} Press Send invite again to retry. They will not be added twice.": "{a} जुड़ गए, पर इनवाइट नहीं बन पाया। {b} दोबारा कोशिश के लिए इनवाइट भेजें दबाएँ। वे दो बार नहीं जुड़ेंगे।",
   "{a} has {b} job{c} in hand ({d}). Give them to someone first.": "{a} के पास {b} जॉब हैं ({d})। पहले इन्हें किसी और को दें।",

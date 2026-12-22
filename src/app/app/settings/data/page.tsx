@@ -23,7 +23,7 @@ function PrivacySection() {
   const copy = useMutation({ mutationFn: (id: string) => team2.exportCustomer(id), onSuccess: (r) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = `customer-data-${r.exportedOn}.json`; a.click(); URL.revokeObjectURL(url); setDone(tr("Data copy downloaded. This was saved in the audit log."));
   } });
-  const erase = useMutation({ mutationFn: (id: string) => team2.eraseCustomer(id), onSuccess: (r) => { setSure(null); setDone(`${tr("Details erased.")} ${r.kept}`); void qc.invalidateQueries({ queryKey: ["privacy-find"] }); void qc.invalidateQueries({ queryKey: ["privacy"] }); } });
+  const erase = useMutation({ mutationFn: (id: string) => team2.eraseCustomer(id), onSuccess: (r) => { setSure(null); setDone(`${tr("Details erased.")} ${tr(r.kept)}`); void qc.invalidateQueries({ queryKey: ["privacy-find"] }); void qc.invalidateQueries({ queryKey: ["privacy"] }); } });
   const c = info.data?.customers;
   return (
     <section className={SEC}><h2 className={H2}>{tr("Customer privacy")}</h2>
