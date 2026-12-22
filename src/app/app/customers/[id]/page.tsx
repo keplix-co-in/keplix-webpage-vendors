@@ -6,12 +6,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { apiC, apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, JOB_LABEL, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
 import { Back } from "@/components/work/crm";
 import { formatPaise } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { callablePhone, isPlaceholderPhone } from "@/lib/phone";
+import { serverText } from "@/lib/serverText";
 
 const VG = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]";
 const TABS = [tk("Jobs"), tk("Bills & Udhaar"), tk("Complaints"), tk("Reminders")] as const;
@@ -22,7 +24,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const tr = useT();
   const { id } = use(params);
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
-  const allowed = can("customers.view"); const edit = can("customers.edit");
+  const allowed = useSeesCustomers(); const edit = can("customers.edit");
   const q = useQuery({ queryKey: ["customers", "one", id], queryFn: () => apiE.customerFull(id), enabled: allowed });
   const rem = useQuery({ queryKey: ["crm", "reminders"], queryFn: apiC.reminders, enabled: allowed && can("appointments.manage") });
   const [tab, setTab] = useState<(typeof TABS)[number]>("Jobs");
@@ -46,12 +48,12 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, tr(JOB_LABEL[j.status] ?? j.status)])
     : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? tr("{a} left", { a: formatPaise(b.totalPaise - b.paidPaise) }) : tr("Not paid yet"), formatPaise(b.totalPaise)])
     : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, tr(x.status === "Resolved" ? "Solved" : x.status)])
-    : ((rem.data?.rows as { customerId: string; plate: string; svc: string; dueText: string; sentToday: boolean }[] | undefined) ?? []).filter((r) => r.customerId === id).map((r) => [r.dueText, r.plate, r.svc, r.sentToday ? tr("Sent today") : tr("Not yet")]);
+    : ((rem.data?.rows as { customerId: string; plate: string; svc: string; dueText: string; sentToday: boolean }[] | undefined) ?? []).filter((r) => r.customerId === id).map((r) => [serverText(tr, r.dueText), r.plate, serverText(tr, r.svc), r.sentToday ? tr("Sent today") : tr("Not yet")]);
   const heads = { Jobs: [tr("Date"), tr("Vehicle"), tr("Work"), tr("Status")], "Bills & Udhaar": [tr("Date"), tr("Bill"), tr("Note"), tr("Amount")], Complaints: [tr("Date"), tr("Job"), tr("What happened"), tr("Status")], Reminders: [tr("Due"), tr("Vehicle"), tr("Service"), tr("Sent")] }[tab];
   return (
     <Page>
       <Back href="/app/customers">{tr("Back to Customers")}</Back>
-      <TitleBlock title={c.type === "company" ? c.companyName ?? c.name : c.name} subtitle={`Customer since ${mon(c.since)} · ${cars.length} vehicle${cars.length === 1 ? "" : "s"} · ${jobs.length} job${jobs.length === 1 ? "" : "s"}${jobs[0] ? tr(" · last visit {a}", { a: fmtDate(jobs[0].createdAt) }) : ""}`}>
+      <TitleBlock title={c.type === "company" ? c.companyName ?? c.name : c.name} subtitle={`${tr("Customer since {a}", { a: mon(c.since) })} · ${tr("{a} vehicle{b}", { a: cars.length, b: cars.length === 1 ? "" : "s" })} · ${tr("{a} job{b}", { a: jobs.length, b: jobs.length === 1 ? "" : "s" })}${jobs[0] ? tr(" · last visit {a}", { a: fmtDate(jobs[0].createdAt) }) : ""}`}>
         {c.type === "company" && <Chip tone="estimate">{tr("Company")}</Chip>}{(c.udhaarPaise ?? 0) > 0 && can("money.view") && <Chip tone="bad">{tr("Udhaar {a}", { a: formatPaise(c.udhaarPaise!) })}</Chip>}
         {wa && <a href={`tel:+91${digits}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call")}</a>}
         {wa && edit && consent && <a href={`https://wa.me/91${digits}?text=${encodeURIComponent(`Hello ${first}, `)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("WhatsApp")}</a>}
@@ -85,7 +87,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               {cars.map((x) => { const lj = lastJob(x.id); const nd = due(x.id); return (
                 <Link key={x.id} role="row" href={`/app/vehicles/${x.id}`} className={`${TABLE_ROW} ${VG} text-ink no-underline hover:bg-paper`}>
                   <span role="cell"><Plate plate={x.plate} size="sm" /></span><span role="cell">{carName(x)}</span>
-                  <span role="cell">{lj ? `${fmtDate(lj.createdAt)} · ${lj.complaint}` : tr("No visit yet")}</span><span role="cell" className={nd ? "font-[650] text-[#7a4b05]" : "text-ink-2"}>{nd ? `${nd.svc} · ${nd.dueText}` : tr("Not set")}</span>
+                  <span role="cell">{lj ? `${fmtDate(lj.createdAt)} · ${lj.complaint}` : tr("No visit yet")}</span><span role="cell" className={nd ? "font-[650] text-[#7a4b05]" : "text-ink-2"}>{nd ? `${serverText(tr, nd.svc)} · ${serverText(tr, nd.dueText)}` : tr("Not set")}</span>
                 </Link>); })}
               {cars.length === 0 && <div className="px-4 py-6 text-center text-sm text-ink-2">{tr("No vehicles yet. Add one to start a job.")}</div>}
             </TableShell>

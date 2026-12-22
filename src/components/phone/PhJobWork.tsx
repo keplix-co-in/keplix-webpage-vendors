@@ -1,4 +1,5 @@
 "use client";
+import { JobPhoto } from "@/components/work/JobPhoto";
 import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
@@ -59,8 +60,7 @@ export function PhJobWork({ id }: { id: string }) {
       <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5"><h2 className="m-0 text-base font-[650]">{tr("Photos")}</h2>
         <div className="flex flex-wrap gap-2.5">
           {pics.map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={p.id} src={p.dataUrl} alt={p.label ?? tr("Job photo")} className="h-24 w-[104px] rounded-xl border border-line object-cover" />))}
+            <JobPhoto key={p.id} src={p.dataUrl} alt={p.label ?? tr("Job photo")} className="h-24 w-[104px] rounded-xl border border-line object-cover" />))}
           
         </div>
             <JobPhotos saved={(photos.data?.photos ?? []).length} onSave={(d) => addPhoto.mutateAsync(d)} /></section>

@@ -29,7 +29,7 @@ export function StaffAdvance({ rows, month }: { rows: PayRow[]; month: string })
         <label className="flex min-w-[160px] flex-1 flex-col gap-1 text-[13px] font-semibold text-ink-2">{tr("Note (optional)")}<input value={note} onChange={(e) => setNote(e.target.value)} className={input} /></label>
         <Button disabled={!who || paise === null || paise <= 0 || add.isPending} onClick={() => add.mutate()}>{add.isPending ? tr("Saving…") : tr("Give advance")}</Button>
       </div>
-      <span className="text-[13px] text-muted">It is cut from this month&apos;s salary and counted as money paid out.</span>
+      <span className="text-[13px] text-muted">{tr("It is cut from this month's salary and counted as money paid out.")}</span>
       {done && <span role="status" className="text-sm font-semibold text-ok">{done}</span>}
       <ErrorNote error={add.error} />
     </section>

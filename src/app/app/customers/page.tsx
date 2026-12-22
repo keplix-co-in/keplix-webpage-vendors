@@ -7,6 +7,7 @@ import { PhoneSplit } from "@/components/phone";
 import { PhCustomers } from "@/components/phone/PhCustomers";
 import { apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
 import { ALink, Chip, FIELD_INPUT, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock } from "@/components/work";
 import { formatPaise } from "@/lib/money";
@@ -21,7 +22,7 @@ function CustomersInner() {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe();
   const [q, setQ] = useState(""); const [filter, setFilter] = useState<"" | "udhaar" | "recent" | "company">("");
-  const allowed = can("customers.view"); const money = can("money.view"); // spend and udhaar are money: shown only with money.view
+  const allowed = useSeesCustomers(); const money = can("money.view"); // spend and udhaar are money: shown only with money.view
   const list = useQuery({ queryKey: ["customers", "list", q, filter], queryFn: () => apiE.customerList({ q: q || undefined, filter: filter || undefined }), enabled: allowed });
   if (!allowed) return <Page><NoAccess need={tr("View customers")} phone={tr("Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
   const rows = list.data?.customers ?? []; const counts = list.data?.counts; const total = list.data?.total ?? 0;

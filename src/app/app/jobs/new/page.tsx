@@ -111,12 +111,12 @@ function NewJob() {
       const attempt = async (what: string, run: () => Promise<unknown>) => { try { await run(); return true; } catch (x) { failed.push(`${what} (${x instanceof Error ? x.message : "failed"})`); return false; } };
       // Check-in details: marks, belongings, then photos and the signature (the signature needs the saved check-in).
       const saved = await attempt(tr("marks and belongings"), () => steps.saveCheckin(job.id, { marks, belongings: belong, complaintText: complaint || null }));
-      for (const [slot, dataUrl] of Object.entries(photos)) await attempt(`photo ${slot}`, () => steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl }));
+      for (const [slot, dataUrl] of Object.entries(photos)) await attempt(tr("photo {a}", { a: slot }), () => steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl }));
       if (sign) {
         if (saved) await attempt("signature", () => steps.sign(job.id, { ...sign, name: sign.name.trim() || custName?.trim() || "Customer" }));
         else failed.push("signature (check-in was not saved)");
       }
-      if (failed.length) sessionStorage.setItem(`job-warn-${job.id}`, `The job was created, but these were not saved: ${failed.join(", ")}.`);
+      if (failed.length) sessionStorage.setItem(`job-warn-${job.id}`, tr("The job was created, but these were not saved: {a}.", { a: failed.join(", ") }));
       if (apptId) void qc.invalidateQueries({ queryKey: ["appointments"] });
       router.push(`/app/jobs/${job.id}`);
     } catch (x) { setErr(x); } finally { setBusy(false); }

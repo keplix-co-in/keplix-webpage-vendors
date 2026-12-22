@@ -51,7 +51,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   return (
     <Page>
       <Link href="/app/appointments" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 no-underline">{IC("M15 6l-6 6 6 6")}{tr("Appointments")}</Link>
-      <TitleBlock title={tr("Appointment {a}", { a: code })} subtitle={`${a.customer?.name}, ${carName(a.vehicle)}, ${dt(a.startsAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} at ${dt(a.startsAt, { hour: "2-digit", minute: "2-digit", hour12: false })}.`}>
+      <TitleBlock title={tr("Appointment {a}", { a: code })} subtitle={`${a.customer?.name}, ${carName(a.vehicle)}, ${dt(a.startsAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${dt(a.startsAt, { hour: "2-digit", minute: "2-digit", hour12: false })}.`}>
         <span className="inline-block rounded-full px-3 py-1 text-xs font-[650]" style={{ background: st[1], color: st[2] }}>{tr(st[0])}</span>
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-5">
@@ -66,7 +66,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
             {a.customerNote && <div className="rounded-xl border border-[#efece5] bg-paper px-3.5 py-3 text-sm"><span className="font-[650]">{tr("Customer note.")}</span> {a.customerNote}</div>}
             <div className="flex flex-wrap items-center gap-2.5 text-sm text-ink-2">
               {a.remindDayBefore && a.status !== "cancelled" && <><span className="inline-flex items-center gap-1.5">{IC("M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z")}{tr("Send a reminder the day before")}</span><span>·</span></>}
-              <span>{tr("Booked")}{a.bookedBy ? ` by ${a.bookedBy}` : ""} {tr("on")} {dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+              <span>{tr("Booked")}{a.bookedBy ? tr(" by {a}", { a: a.bookedBy }) : ""} {tr("on")} {dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
             </div>
           </Card>
           <Card id="d2" title={tr("Progress")}>

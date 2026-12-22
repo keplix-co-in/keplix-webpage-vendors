@@ -63,7 +63,7 @@ export default function Catalogue() {
               <div role="row" key={r.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: "minmax(0,2fr) 110px 90px 90px", background: sel === r.id ? "#fff8f2" : "#ffffff" }}>
                 <span role="cell" className="flex flex-col"><span className="font-semibold">{r.name}</span><span className="text-[13px] text-muted">{r.note ?? ""}</span></span>
                 <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(r.pricePaise)}</span>
-                <span role="cell" className="text-right text-ink-2">{fmtTime(r.hours)}</span>
+                <span role="cell" className="text-right text-ink-2">{!r.hours ? "" : r.hours < 1 ? tr("{a} min", { a: Math.round(r.hours * 60) }) : tr("{a} hour{b}", { a: r.hours, b: r.hours === 1 ? "" : "s" })}</span>
                 <span role="cell" className="text-right"><button type="button" onClick={() => open(r)} className="min-h-10 cursor-pointer rounded-[10px] border border-line-strong bg-white px-3 text-sm font-semibold text-ink">{edit ? tr("Edit") : tr("Open")}</button></span>
               </div>))}
           </div></div>

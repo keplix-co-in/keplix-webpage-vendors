@@ -31,7 +31,7 @@ export default function Suppliers() {
   const part = Math.min(500000, owed ?? 0); const payAmt = full ? owed ?? 0 : part;
   const pay = useMutation({
     mutationFn: () => api.paySupplier(sel!.id, { amountPaise: payAmt, mode: method }),
-    onSuccess: async () => { setPayOpen(false); setPaidMsg(`Saved. ${formatPaise(payAmt)} paid to ${sel!.name}.`); for (const k of ["supplier", "suppliers", "purchases", "cash"]) await qc.invalidateQueries({ queryKey: [k] }); },
+    onSuccess: async () => { setPayOpen(false); setPaidMsg(tr("Saved. {a} paid to {b}.", { a: formatPaise(payAmt), b: sel!.name })); for (const k of ["supplier", "suppliers", "purchases", "cash"]) await qc.invalidateQueries({ queryKey: [k] }); },
   });
   if (!allowed) return <Page><NoAccess need={tr("View suppliers")} person={me?.user.name} role={me?.role.name} /></Page>;
   const s = summary.data; const showMoney = s?.payablePaise !== undefined;

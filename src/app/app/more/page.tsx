@@ -47,10 +47,10 @@ export default function More() {
         ))}
       </div>
       {!data?.permissions.includes("jobs.prices") && (
-        <p className="px-1 text-[13px] leading-normal text-ink-2">Prices, bills and customer phone numbers are only shown to roles that have them. Ask the owner if you need access.</p>
+        <p className="px-1 text-[13px] leading-normal text-ink-2">{tr("Prices, bills and customer phone numbers are only shown to roles that have them. Ask the owner if you need access.")}</p>
       )}
       <button type="button" onClick={async () => { await signOut(); qc.clear(); router.replace("/login"); }}
-        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#f0b8b0] bg-card text-[15px] font-semibold text-bad-ink">Sign out</button>
+        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#f0b8b0] bg-card text-[15px] font-semibold text-bad-ink">{tr("Sign out")}</button>
     </div>
   );
 }

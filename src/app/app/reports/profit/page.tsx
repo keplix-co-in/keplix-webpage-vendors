@@ -42,7 +42,7 @@ export default function ProfitPerJob() {
             { header: "Profit", right: true, w: "100px", cell: (r) => (r.costMissing ? "—" : <b>{formatPaise(r.profitPaise)}</b>) },
             { header: "Margin", right: true, w: "110px", cell: (r) => (r.costMissing ? "—" : <span className={r.low ? "font-semibold text-bad-ink" : ""}>{r.marginPct}%{r.low ? " · low" : ""}</span>) },
           ]} />
-        <span className="text-[13px] text-muted">Billed is before GST. Mechanic time is hours × the mechanic&apos;s hourly rate worked out from their salary on the staff page. Below {d.lowMarginPct}% margin is flagged. A job whose part has no buying price shows &ldquo;Cost missing&rdquo; and is left out of the totals: add the price in Stock.</span>
+        <span className="text-[13px] text-muted">{tr("Billed is before GST. Mechanic time is hours × the mechanic's hourly rate worked out from their salary on the staff page. Below {a}% margin is flagged. A job whose part has no buying price shows “Cost missing” and is left out of the totals: add the price in Stock.", { a: d.lowMarginPct })}</span>
       </RSection>
     </div>
   );

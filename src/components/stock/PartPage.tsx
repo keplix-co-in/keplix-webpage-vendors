@@ -18,11 +18,11 @@ const REASONS = [tk("Damaged or lost"), tk("Counted again"), tk("Used, not on a 
 const rupees = (paise?: number | null) => (paise == null ? "" : String(paise / 100));
 
 /** What happened, in plain words, from one stock movement. */
-function whatHappened(m: StockMovement) {
-  if (m.type === "in") return m.refLabel ? `Bought on ${m.refLabel}${m.refDetail ? `, ${m.refDetail}` : ""}` : "Stock added";
-  if (m.type === "out") return m.refLabel ? `Used on ${m.refDetail ? `${m.refLabel}, ${m.refDetail}` : m.refLabel}` : "Used";
-  if (m.type === "return") return m.note ?? "Returned to supplier";
-  return `Corrected: ${m.note ?? ""}`.trim();
+function whatHappened(m: StockMovement, tr: ReturnType<typeof useT>) {
+  if (m.type === "in") return m.refLabel ? tr("Bought on {a}", { a: `${m.refLabel}${m.refDetail ? `, ${m.refDetail}` : ""}` }) : tr("Stock added");
+  if (m.type === "out") return m.refLabel ? tr("Used on {a}", { a: m.refDetail ? `${m.refLabel}, ${m.refDetail}` : m.refLabel }) : tr("Used");
+  if (m.type === "return") return m.note ?? tr("Returned to supplier");
+  return `${tr("Corrected:")} ${m.note ? tr(m.note) : ""}`.trim();
 }
 
 /** Part board (canvas page 8): details, correct stock and stock history on one page. `id` null opens it with empty boxes (Add part). */
@@ -58,7 +58,7 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
   });
   const fix = useMutation({
     mutationFn: () => api.adjustPart(id!, { qty: delta, note: reason }),
-    onSuccess: async (r) => { setFixMsg(`Done. Count is now ${fmtQty(r.part.onHand)}. Reason kept: ${reason}.`); setDelta(0); setReason(""); await done(); },
+    onSuccess: async (r) => { setFixMsg(tr("Done. Count is now {a}. Reason kept: {b}.", { a: fmtQty(r.part.onHand), b: tr(reason) })); setDelta(0); setReason(""); await done(); },
   });
   const onHand = p?.onHand ?? 0;
   // never take out more than there is
@@ -124,7 +124,7 @@ function PartBody({ id, d }: { id: string | null; d?: PartDetail }) {
               <div role="row" key={m.id} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-[11px] text-[15px]" style={{ gridTemplateColumns: HISTORY_COLS }}>
                 <span role="cell" className="text-sm text-ink-2">{dShort(m.createdAt)}</span>
                 <span role="cell" className="font-semibold">{m.customerName ?? "—"}</span>
-                <span role="cell">{whatHappened(m)}{m.type !== "out" && m.by ? <span className="text-sm text-ink-2"> {tr("· by {a}", { a: m.by })}</span> : null}</span>
+                <span role="cell">{whatHappened(m, tr)}{m.type !== "out" && m.by ? <span className="text-sm text-ink-2"> {tr("· by {a}", { a: m.by })}</span> : null}</span>
                 <span role="cell" className="text-sm">{m.type === "out" ? m.by ?? "—" : "—"}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums" style={{ color: m.qty > 0 ? "#15803d" : "#b42318" }}>{m.qty > 0 ? "+" : "−"}{fmtQty(Math.abs(m.qty))}</span>
                 <span role="cell" className="text-right font-[650] tabular-nums">{fmtQty(m.balanceAfter)}</span>

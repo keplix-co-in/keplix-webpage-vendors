@@ -7,6 +7,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, HINT, LField } from "@/components/work";
 import { Toggle } from "@/components/work/Toggle";
 import { Card, Note, Pill } from "@/components/work/crm";
+import { serverText } from "@/lib/serverText";
 
 /** Reminder rules, folded into the Service reminders page: which reminders are on, and how the "Service due" rule works. Owner edits, Manager views. */
 export function ReminderRules() {
@@ -25,7 +26,7 @@ export function ReminderRules() {
         <Card title={tr("Reminder rules")} aside={!edit ? <Pill tone="grey">{tr("View only")}</Pill> : undefined} className="flex-[1_1_420px]">
           {rules.map((r) => (
             <div key={r.key} className={`flex items-start gap-3 border-t border-[#f0ece4] pt-3 ${r.key === "service" ? "rounded-xl bg-[#fff8f2] p-3" : ""}`}>
-              <div className="flex min-w-0 flex-1 flex-col gap-1"><div className="flex items-center gap-2"><span className="font-semibold">{r.name}</span><Pill tone={r.on ? "green" : "grey"}>{r.on ? "On" : "Off"}</Pill></div><span className="text-sm text-ink-2">{r.when}</span></div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1"><div className="flex items-center gap-2"><span className="font-semibold">{serverText(tr, r.name)}</span><Pill tone={r.on ? "green" : "grey"}>{r.on ? tr("On") : tr("Off")}</Pill></div><span className="text-sm text-ink-2">{serverText(tr, r.when)}</span></div>
               <Toggle on={r.on} label={tr("{a} on or off", { a: r.name })} disabled={!edit || save.isPending} onChange={(v) => save.mutate({ rules: [{ key: r.key, on: v }] })} />
             </div>
           ))}

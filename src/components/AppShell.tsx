@@ -7,7 +7,7 @@ import { useMe } from "@/hooks/useMe";
 import { can, groupedNav, visibleNav } from "@/lib/permissions";
 import { useT } from "@/lib/i18n";
 import { LangSwitch } from "@/components/LangSwitch";
-import { getToken, signOut } from "@/lib/session";
+import { getToken, isStaffSession, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
 import { Topbar } from "@/components/shell/Topbar";
@@ -34,7 +34,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401) {
       signOut().then(() => { qc.clear(); router.replace("/login"); });
-    } else if (error instanceof ApiError && error.code === NO_GARAGE) router.replace("/signup");
+    } else if (error instanceof ApiError && error.code === NO_GARAGE) {
+      // staff the owner switched off have no garage either: sign them out, never offer them "Start your garage"
+      if (isStaffSession()) signOut().then(() => { qc.clear(); router.replace("/login/staff?off=1"); });
+      else router.replace("/signup");
+    }
   }, [error, router, qc]);
 
   // a new owner who reloaded or left mid-setup goes back to it (GST details cannot be skipped this way)
@@ -70,7 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const daysLeft = Math.ceil((trialEnds - now) / 86_400_000);
   const planName = me.garage.plan ? PLAN_NAMES[me.garage.plan] ?? "" : "";
   const showTrial = me.role.key === "owner" && daysLeft > 0;
-  const planLine = [me.garage.city, showTrial && planName ? `${planName} trial` : planName].filter(Boolean).join(" · ");
+  const planLine = [me.garage.city, showTrial && planName ? tr("{a} trial", { a: planName }) : planName].filter(Boolean).join(" · ");
 
   return (
     <div className="min-h-screen bg-paper md:flex">
@@ -80,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <img src="/keplix-logo-light.png" alt="KEPLIX" width={64} height={19} className="h-5 w-auto shrink-0" />
           <div className="flex min-w-0 flex-col"><span className="truncate font-heading text-[15px] font-bold tracking-[-0.01em]">{me.garage.name}</span><span className="truncate text-xs text-night-muted">{planLine || "KEPLIX"}</span></div>
         </div>
-        <nav aria-label="Main" className="flex flex-col gap-4">
+        <nav aria-label={tr("Main menu")} className="flex flex-col gap-4">
           {groupedNav(me.permissions, isOwner).map((g) => (
             <div key={g.group} role="group" aria-label={g.group} className="flex flex-col gap-0.5">
               <span className="px-2.5 pb-1.5 text-[11px] font-[650] uppercase tracking-[0.1em] text-night-muted">{tr(g.group)}</span>
@@ -97,8 +101,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto flex flex-col gap-2.5">
           {showTrial && (
             <div className="flex flex-col gap-1.5 rounded-xl border border-night-line bg-night-2 p-3">
-              <span className="text-[13px] font-[650]">{planName} trial · {daysLeft} {daysLeft === 1 ? "day" : "days"} left</span>
-              <span className="text-xs text-night-muted">Pick a plan any time. No card needed.</span>
+              <span className="text-[13px] font-[650]">{tr("{a} trial · {b} day{c} left", { a: planName, b: daysLeft, c: daysLeft === 1 ? "" : "s" })}</span>
+              <span className="text-xs text-night-muted">{tr("Pick a plan any time. No card needed.")}</span>
             </div>
           )}
           <div className="flex items-center gap-2.5 rounded-[10px] px-2 py-1.5">
@@ -117,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {lock?.closed ? <PlanLocked module={lock.module} owner={isOwner} /> : children}
         </main>
       </div>
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr gap-0.5 border-t border-line bg-white px-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
+      <nav data-tabbar aria-label={tr("Bottom menu")} className="fixed inset-x-0 bottom-0 z-10 grid grid-flow-col auto-cols-fr gap-0.5 border-t border-line bg-white px-2 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
         {tabs.map((t) => {
           const on = tabOn(t);
           return (

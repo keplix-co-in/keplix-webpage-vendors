@@ -16,7 +16,7 @@ const smsTo = (p: string | null | undefined) => { const d = mobile10(p); return 
 export function InviteSend({ name, phone, invite, onClose }: { name: string; phone: string | null | undefined; invite: InviteResult; onClose: () => void }) {
   const tr = useT();
   const [note, setNote] = useState("");
-  const copy = async (text: string, what: string) => { try { await navigator.clipboard.writeText(text); setNote(`${what} copied.`); } catch { setNote(tr("Could not copy. Select the text and copy it yourself.")); } };
+  const copy = async (text: string, what: string) => { try { await navigator.clipboard.writeText(text); setNote(tr("{a} copied.", { a: what })); } catch { setNote(tr("Could not copy. Select the text and copy it yourself.")); } };
   const days = Math.max(1, Math.ceil(invite.expiresInHours / 24)); // 48h -> 2 days, 12h -> 1 day, never "0 days"
   const first = name.split(" ")[0] || name;
   return (

@@ -118,7 +118,7 @@ aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
 
   /* While a field is being typed in, the on-screen keyboard is up: the bottom tab bar steps aside so it never
      covers the field or the buttons under it. It comes back when the field loses focus. */
-  body:has(textarea:focus, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]):focus) nav[aria-label="Tabs"] { display: none; }
+  body:has(textarea:focus, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]):focus) nav[data-tabbar] { display: none; }
 }
 
 /* Staff login: keypad for touch, big button for mouse and keyboard */

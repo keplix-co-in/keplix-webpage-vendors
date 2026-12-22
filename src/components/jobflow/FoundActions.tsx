@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { formatPaise } from "@/lib/money";
 import { ErrorNote } from "@/components/ui";
 import { ALink, Btn, FIELD_INPUT } from "@/components/work";
+import { serverText } from "@/lib/serverText";
 
 export interface OpenJob { id: string; number: number; status: string; mechanic?: string | null }
 export interface LookupExtras {
@@ -108,7 +109,7 @@ export function FoundActions({ vehicle, ctx, separate, onSeparate, ownerSame, on
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-semibold text-ink-2">{tr("Service due")}</span>
               <div className="flex flex-wrap gap-2">
-                {vehicle.dueServices.map((d) => <button key={d.name} type="button" disabled={added.includes(d.name)} onClick={() => add(d.name)} className="min-h-10 cursor-pointer rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink disabled:opacity-60">{added.includes(d.name) ? tr("Added") : "Add"}: {d.name} ({d.dueText})</button>)}
+                {vehicle.dueServices.map((d) => <button key={d.name} type="button" disabled={added.includes(d.name)} onClick={() => add(d.name)} className="min-h-10 cursor-pointer rounded-full border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink disabled:opacity-60">{added.includes(d.name) ? tr("Added") : tr("Add")}: {serverText(tr, d.name)} ({serverText(tr, d.dueText)})</button>)}
               </div>
             </div>
           )}

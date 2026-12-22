@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiE } from "@/lib/groupE";
 import { useCan } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { Plate, carName } from "@/components/work";
 import { formatPaise } from "@/lib/money";
 import { PhDenied, PhEmpty, PhFilters, PhSearch } from "./index";
@@ -13,7 +14,7 @@ import { PhDenied, PhEmpty, PhFilters, PhSearch } from "./index";
 const FILTERS: Record<string, string> = { All: "", Owes: "udhaar", Recent: "recent", Companies: "company" };
 export function PhCustomers() {
   const tr = useT();
-  const can = useCan(); const allowed = can("customers.view"); const money = can("money.view");
+  const can = useCan(); const allowed = useSeesCustomers(); const money = can("money.view");
   const [q, setQ] = useState(""); const [f, setF] = useState("All");
   const list = useQuery({ queryKey: ["customers", "list", q, FILTERS[f]], queryFn: () => apiE.customerList({ q: q || undefined, filter: FILTERS[f] || undefined }), enabled: allowed });
   if (!allowed) return <PhDenied text={tr("Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles.")} />;
@@ -31,7 +32,7 @@ export function PhCustomers() {
           <Link key={c.id} href={`/app/customers/${c.id}`} className="flex min-h-11 flex-col gap-2 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
             <div className="flex items-baseline justify-between gap-2"><span className="text-base font-[650]">{c.name}</span>{money && !!c.udhaarPaise && <span className="text-[13px] font-[650] text-[#b42318]">{tr("Owes {a}", { a: formatPaise(c.udhaarPaise) })}</span>}</div>
             {v && <div className="flex items-center gap-2.5"><Plate plate={v.plate} size="sm" /><span className="text-sm text-ink-2">{carName(v)}</span></div>}
-            <span className="text-[13px] text-muted">{c.phone ? `${c.phone} ` : ""}{c.type === "company" ? tr("Company") : `${c.visitCount} visit${c.visitCount === 1 ? "" : "s"}`}</span>
+            <span className="text-[13px] text-muted">{c.phone ? `${c.phone} ` : ""}{c.type === "company" ? tr("Company") : tr("{a} visit{b}", { a: c.visitCount, b: c.visitCount === 1 ? "" : "s" })}</span>
           </Link>); })}
         {list.isSuccess && rows.length === 0 && <PhEmpty>{tr("No customers match.")}</PhEmpty>}
       </div>

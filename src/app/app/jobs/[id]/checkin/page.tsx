@@ -1,4 +1,5 @@
 "use client";
+import { JobPhoto } from "@/components/work/JobPhoto";
 import { useT } from "@/lib/i18n";
 import { use } from "react";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       <StepHeader job={job} active="new" />
       <Section id="ci-car" title={tr("Car when it came in")} className="gap-2.5">
         <p className="m-0 text-[15px]">{tr("Odometer:")} <b>{job.odometerKm != null ? `${Number(job.odometerKm).toLocaleString("en-IN")} km` : tr("not recorded")}</b></p>
-        <p className="m-0 text-[15px]">Customer&apos;s words: <b>{ci.complaintText || job.complaint || tr("not recorded")}</b></p>
+        <p className="m-0 text-[15px]">{tr("Customer's words:")} <b>{ci.complaintText || job.complaint || tr("not recorded")}</b></p>
       </Section>
       <Section id="ci-marks" title={tr("Marks on the body")} className="gap-2">
         {marks.length ? <ul className="m-0 flex list-none flex-col gap-1.5 p-0">{marks.map((m) => <li key={m.n} className="text-[15px]"><b>{m.n}. {m.place}</b> ({m.side}) · {m.note}</li>)}</ul> : none}
@@ -47,8 +48,7 @@ export default function CheckInPage({ params }: { params: Promise<{ id: string }
       <Section id="ci-photos" title={tr("Check-in photos")} className="gap-2">
         {photos.length ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {photos.map((p) => <figure key={p.id} className="m-0"><img src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="aspect-[4/3] w-full rounded-xl object-cover" /><figcaption className="text-xs text-muted">{p.label ?? p.slot}</figcaption></figure>)}
+            {photos.map((p) => <figure key={p.id} className="m-0"><JobPhoto src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="aspect-[4/3] w-full rounded-xl object-cover" /><figcaption className="text-xs text-muted">{p.label ?? p.slot}</figcaption></figure>)}
           </div>
         ) : none}
       </Section>

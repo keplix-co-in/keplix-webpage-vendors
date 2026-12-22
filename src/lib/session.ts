@@ -17,6 +17,9 @@ export function setStaffToken(t: string | null) {
   else localStorage.removeItem(STAFF_KEY);
 }
 
+/** Signed in with a staff phone + PIN (not the owner's Google/email login). */
+export const isStaffSession = () => typeof window !== "undefined" && !!localStorage.getItem(STAFF_KEY);
+
 /** Staff token wins if present; otherwise the Supabase session access token. */
 export async function getToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;

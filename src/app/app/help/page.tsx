@@ -18,7 +18,7 @@ export default function HelpPage() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const s = q.trim().toLowerCase();
-  const list = (s ? base.filter((a) => `${a.t} ${a.body} ${a.topic}`.toLowerCase().includes(s)) : base).slice(0, s ? 8 : 4);
+  const list = (s ? base.filter((a) => `${a.t} ${a.body} ${a.topic} ${tr(a.t)} ${tr(a.body)}`.toLowerCase().includes(s)) : base).slice(0, s ? 8 : 4);
   const wa = whatsappHref();
   const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold text-ink no-underline hover:bg-paper";
   return (
@@ -37,10 +37,10 @@ export default function HelpPage() {
           {list.map((a) => (
             <div key={a.t} className="border-t border-[#f0ece4]">
               <button type="button" aria-expanded={open === a.t} onClick={() => setOpen(open === a.t ? null : a.t)} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent py-2 text-left">
-                <span className="flex flex-col"><span className="text-[15px] font-semibold text-ink">{a.t}</span><span className="text-[13px] text-muted">{tr("{a} min read", { a: a.mins })}</span></span>
+                <span className="flex flex-col"><span className="text-[15px] font-semibold text-ink">{tr(a.t)}</span><span className="text-[13px] text-muted">{tr("{a} min read", { a: a.mins })}</span></span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`flex-none text-muted transition-transform ${open === a.t ? "rotate-90" : ""}`}><path d="M9 6l6 6-6 6" /></svg>
               </button>
-              {open === a.t && <p className="m-0 pb-3 text-sm leading-relaxed text-ink-2">{a.body}</p>}
+              {open === a.t && <p className="m-0 pb-3 text-sm leading-relaxed text-ink-2">{tr(a.body)}</p>}
             </div>
           ))}
           {list.length === 0 && <span className="border-t border-[#f0ece4] py-4 text-sm text-ink-2">{tr("No article matches. Try another word, or ask us below.")}</span>}
@@ -49,7 +49,7 @@ export default function HelpPage() {
           <div className="flex flex-col">
             <span className="pb-1.5 text-[13px] font-[650] text-ink-2">{tr("Video guides")}</span>
             {VIDEOS.slice(0, 2).map((v) => (
-              <Link key={v.t} href="/help" className="flex min-h-12 items-center justify-between gap-3 border-t border-[#f0ece4] text-[15px] font-semibold text-ink no-underline"><span>{v.t}</span><span className="text-[13px] font-normal text-muted">{v.len.startsWith("1") ? tr("1 min") : tr("3 min")}</span></Link>
+              <Link key={v.t} href="/help" className="flex min-h-12 items-center justify-between gap-3 border-t border-[#f0ece4] text-[15px] font-semibold text-ink no-underline"><span>{tr(v.t)}</span><span className="text-[13px] font-normal text-muted">{v.len.startsWith("1") ? tr("1 min") : tr("3 min")}</span></Link>
             ))}
           </div>
         )}

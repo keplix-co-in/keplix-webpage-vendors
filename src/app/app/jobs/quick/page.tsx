@@ -103,7 +103,7 @@ function QuickJob() {
             <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,2fr)_1fr_80px_1fr_auto] md:items-end">
               <label className="col-span-2 flex flex-col gap-1.5 md:col-span-1"><span className={FIELD_LABEL}>{tr("Item")}</span><input aria-label={tr("Item")} className={FIELD_INPUT} value={item} onChange={(e) => setItem(e.target.value)} placeholder={tr("e.g. Puncture repair")} /></label>
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Type")}</span><select aria-label={tr("Type")} className={FIELD_INPUT} value={kind} onChange={(e) => setKind(e.target.value as "labour" | "part")}><option value="labour">{tr("Labour")}</option><option value="part">{tr("Part")}</option></select></label>
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Qty")}</span><input aria-label="Qty" className={FIELD_INPUT} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Qty")}</span><input aria-label={tr("Qty")} className={FIELD_INPUT} value={qty} onChange={(e) => setQty(e.target.value)} /></label>
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Price (₹)")}</span><input aria-label={tr("Price")} inputMode="decimal" className={FIELD_INPUT} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
               <Btn type="button" kind="secondary" onClick={addLine}><Ico d={ICON.plus} />{tr("Add a line")}</Btn>
             </div>

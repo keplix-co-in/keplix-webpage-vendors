@@ -9,6 +9,7 @@ import { PhoneSplit } from "@/components/phone";
 import { PhSearchScreen } from "@/components/phone/PhSearchScreen";
 import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, Page, Plate, TitleBlock, carName } from "@/components/work";
 import { formatPaise } from "@/lib/money";
@@ -31,7 +32,7 @@ function Group({ title, count, children }: { title: string; count: number; child
 function SearchInner() {
   const tr = useT();
   const params = useSearchParams();
-  const can = useCan();
+  const can = useCan(); const sees = useSeesCustomers();
   const term = (params.get("q") ?? "").trim();
   const root = useRef<HTMLDivElement>(null);
   const r = useQuery({ queryKey: ["search", term], queryFn: () => api.search(term), enabled: term.length >= 2 });
@@ -67,10 +68,10 @@ function SearchInner() {
           {d && d.vehicles.length > 0 && (
             <Group title={tr("Vehicles")} count={d.vehicles.length}>
               {d.vehicles.map((v) => (
-                <Result key={v.id} to={can("customers.view") ? `/app/customers/${v.customerId}` : null} data-result className={ROW}>
+                <Result key={v.id} to={sees ? `/app/customers/${v.customerId}` : null} data-result className={ROW}>
                   <Plate plate={v.plate} size="sm" />
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{carName(v)}{v.fuel ? ` · ${v.fuel}` : ""}</span><span className="truncate text-[13px] text-muted">{[v.customerName, v.lastJob ? (v.lastJob.status === "delivered" ? "delivered" : v.lastJob.status === "ready" ? "ready for pickup" : "in the garage") : "no visit yet"].filter(Boolean).join(" · ")}</span></span>
-                  {can("customers.view") && chev}
+                  {sees && chev}
                 </Result>
               ))}
             </Group>
@@ -78,11 +79,11 @@ function SearchInner() {
           {d && d.customers.length > 0 && (
             <Group title={tr("Customers")} count={d.customers.length}>
               {d.customers.map((c) => (
-                <Result key={c.id} to={can("customers.view") ? `/app/customers/${c.id}` : null} data-result className={ROW}>
+                <Result key={c.id} to={sees ? `/app/customers/${c.id}` : null} data-result className={ROW}>
                   <span aria-hidden className="inline-grid size-9 flex-none place-items-center rounded-full bg-[#efece5] text-xs font-bold">{c.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{c.name}</span><span className="truncate text-[13px] text-muted">{c.vehicles.length} {c.vehicles.length === 1 ? "car" : "cars"}{c.vehicles[0] ? ` · ${c.vehicles.map((v) => v.model ?? v.plate).join(", ")}` : ""}</span></span>
                   <span className="text-sm tabular-nums text-ink-2">{showPhone(c.phone)}</span>
-                  {can("customers.view") && chev}
+                  {sees && chev}
                 </Result>
               ))}
             </Group>

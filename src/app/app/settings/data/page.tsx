@@ -21,14 +21,14 @@ function PrivacySection() {
   const found = useQuery({ queryKey: ["privacy-find", q], queryFn: () => api.customers(q), enabled: q.trim().length >= 2 });
   const [sure, setSure] = useState<string | null>(null);
   const copy = useMutation({ mutationFn: (id: string) => team2.exportCustomer(id), onSuccess: (r) => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = `customer-data-${r.exportedOn}.json`; a.click(); URL.revokeObjectURL(url); setDone("Data copy downloaded. This was saved in the audit log.");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = `customer-data-${r.exportedOn}.json`; a.click(); URL.revokeObjectURL(url); setDone(tr("Data copy downloaded. This was saved in the audit log."));
   } });
-  const erase = useMutation({ mutationFn: (id: string) => team2.eraseCustomer(id), onSuccess: (r) => { setSure(null); setDone(`Details erased. ${r.kept}`); void qc.invalidateQueries({ queryKey: ["privacy-find"] }); void qc.invalidateQueries({ queryKey: ["privacy"] }); } });
+  const erase = useMutation({ mutationFn: (id: string) => team2.eraseCustomer(id), onSuccess: (r) => { setSure(null); setDone(`${tr("Details erased.")} ${r.kept}`); void qc.invalidateQueries({ queryKey: ["privacy-find"] }); void qc.invalidateQueries({ queryKey: ["privacy"] }); } });
   const c = info.data?.customers;
   return (
     <section className={SEC}><h2 className={H2}>{tr("Customer privacy")}</h2>
       <p className={SUB}>{tr("Customers can ask for a copy of what you hold, or ask you to erase it. Both are done here and saved in the audit log.")}</p>
-      {c && <div className="flex flex-col gap-1 text-sm"><b>{tr("Why you hold")} {c.total} customers&apos; details</b>{BASIS.map(([k, l]) => <span key={k} className="text-ink-2">{tr(l)}: {c[k as keyof typeof c]}</span>)}{c.noBasisRecorded > 0 && <span className={FOOT}>{tr("Customers added by hand have no reason recorded. Importing a list asks for the reason.")}</span>}</div>}
+      {c && <div className="flex flex-col gap-1 text-sm"><b>{tr("Why you hold the details of {a} customers", { a: c.total })}</b>{BASIS.map(([k, l]) => <span key={k} className="text-ink-2">{tr(l)}: {c[k as keyof typeof c]}</span>)}{c.noBasisRecorded > 0 && <span className={FOOT}>{tr("Customers added by hand have no reason recorded. Importing a list asks for the reason.")}</span>}</div>}
       <Field label={tr("Find a customer")} hint={tr("Type a name or phone number.")}><Input value={q} onChange={(e) => { setQ(e.target.value); setDone(""); }} /></Field>
       {(found.data ?? []).slice(0, 6).map((x) => (
         <div key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-3 text-sm"><span><b>{x.name}</b> <span className="text-ink-2">{x.phone ?? ""}</span></span>

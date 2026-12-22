@@ -113,7 +113,7 @@ export default function GarageSettings() {
   const radio = (v: (typeof GST)[number]) => { const on = gst === v.v; return (
     <label key={v.v} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3.5 ${on ? "border-2 border-ink bg-paper" : "border border-line-strong bg-white"}`}>
       <input type="radio" name="gst" checked={on} disabled={!edit} onChange={() => set("gstType", v.v)} className="mt-1" />
-      <span className="flex flex-col"><span className="text-[15px] font-semibold">{v.name}</span><span className="text-sm text-ink-2">{v.note}</span></span>
+      <span className="flex flex-col"><span className="text-[15px] font-semibold">{tr(v.name)}</span><span className="text-sm text-ink-2">{tr(v.note)}</span></span>
     </label>); };
   // what the owner still has to give before the first bill / payment link; asked here only when it is missing
   const missing = [!f.address && tr("your address"), gst !== "unregistered" && !f.gstin && tr("your GSTIN"), !f.upiId && tr("a UPI ID")].filter(Boolean) as string[];
@@ -147,7 +147,7 @@ export default function GarageSettings() {
               <Field label={tr("City")}><Input value={f.city ?? ""} disabled={!edit} onChange={(e) => set("city", e.target.value)} /></Field>
             </div>
             <Field label={tr("Address")}><Input value={f.address ?? ""} disabled={!edit} onChange={(e) => set("address", e.target.value)} placeholder={tr("Plot 21, Sector 14, Gurugram, Haryana 122001")} /></Field>
-            <Field label={tr("Vehicles you work on")}><Select value={f.vehicleType ?? "both"} disabled={!edit} onChange={(e) => set("vehicleType", e.target.value as GarageProfile["vehicleType"])}>{VEHICLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            <Field label={tr("Vehicles you work on")}><Select value={f.vehicleType ?? "both"} disabled={!edit} onChange={(e) => set("vehicleType", e.target.value as GarageProfile["vehicleType"])}>{VEHICLES.map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}</Select></Field>
           </section>
           <section aria-labelledby="gs-h" className={SEC}>
             <h2 id="gs-h" className={H2}>{tr("Tax and bills")}</h2><p className={SUB}>{tr("Pick what your garage is registered as. Bills change to match.")}</p>
@@ -157,11 +157,11 @@ export default function GarageSettings() {
                 <Field label="GSTIN" hint={tr("15 characters. We check the format when you save.")} error={gstinBad ? tr("GSTIN must be 15 characters.") : null}><Input value={f.gstin ?? ""} disabled={!edit} invalid={gstinBad} onChange={(e) => set("gstin", e.target.value.toUpperCase())} maxLength={15} placeholder="06ABCDE1234F1Z5" /></Field>
               </div>
             )}
-            {gst !== "regular" && <p className={NOTE}>{GST_NOTE[gst]}</p>}
+            {gst !== "regular" && <p className={NOTE}>{tr(GST_NOTE[gst])}</p>}
             <p className="text-[13px] text-muted">{tr("Change the GST type only at the start of a financial year. Past bills never change.")}</p>
             <div className="grid gap-3.5 md:grid-cols-2">
               <Field label={tr("Bill prefix")} hint={tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
-              <Field label={tr("Next bill number")} hint={g.lastBill ? `The last bill was ${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}.` : tr("No bill made yet.")}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
+              <Field label={tr("Next bill number")} hint={g.lastBill ? tr("The last bill was {a}.", { a: `${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}` }) : tr("No bill made yet.")}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
             {gst !== "unregistered" && (
               <div className="grid gap-3.5 md:grid-cols-2">
@@ -192,8 +192,8 @@ export default function GarageSettings() {
             <p className="-mt-2 text-[13px] text-ink-2">{tr("Only these show when someone records a payment. At least one must stay on.")}</p>
             {MODES.map(([k, label, note]) => (
               <div key={k} className="flex items-start justify-between gap-4 border-t border-line-soft pt-3 first:border-0 first:pt-0">
-                <div className="flex flex-col"><span className="text-[15px] font-semibold">{label}</span><span className="text-[13px] text-ink-2">{note}</span></div>
-                <Switch on={modes[k] !== false} label={label} disabled={!money} onChange={() => setModeEdits({ ...modes, [k]: modes[k] === false })} />
+                <div className="flex flex-col"><span className="text-[15px] font-semibold">{tr(label)}</span><span className="text-[13px] text-ink-2">{tr(note)}</span></div>
+                <Switch on={modes[k] !== false} label={tr(label)} disabled={!money} onChange={() => setModeEdits({ ...modes, [k]: modes[k] === false })} />
               </div>
             ))}
           </section>
@@ -213,7 +213,7 @@ export default function GarageSettings() {
             {branches.map((b) => (
               <div key={b.id} className="flex flex-col gap-3 border-t border-line-soft pt-3 first:border-0 first:pt-0">
                 <div className="flex items-center justify-between gap-3"><b className="text-[15px]">{b.name || tr("Branch")}{b.main ? tr(" (main)") : ""}</b>
-                  {!b.main && <label className="flex items-center gap-2 text-sm">{tr("Open")}<Switch on={b.active} label={`${b.name} open`} disabled={!edit} onChange={() => upBranch(b.id, { active: !b.active })} /></label>}</div>
+                  {!b.main && <label className="flex items-center gap-2 text-sm">{tr("Open")}<Switch on={b.active} label={tr("{a} open", { a: b.name })} disabled={!edit} onChange={() => upBranch(b.id, { active: !b.active })} /></label>}</div>
                 <div className="grid gap-3.5 md:grid-cols-2">
                   <Field label={tr("Branch name")}><Input value={b.name} disabled={!edit} onChange={(e) => upBranch(b.id, { name: e.target.value })} /></Field>
                   <Field label={tr("Phone")}><Input inputMode="tel" value={b.phone} disabled={!edit} onChange={(e) => upBranch(b.id, { phone: e.target.value })} /></Field>
@@ -233,7 +233,7 @@ export default function GarageSettings() {
               {logo && <img src={logo} alt="" className="mb-1 h-10 w-10 object-contain" />}
               <span className="text-[15px] font-bold">{f.name}</span>
               {f.address && <span className="text-ink-2">{f.address}{f.city ? `, ${f.city}` : ""}</span>}
-              <span className="text-ink-2">{gst === "unregistered" ? tr("Unregistered") : f.gstin ? `GSTIN ${f.gstin}` : tr("GSTIN not added yet")} · {GST_PREVIEW[gst]}</span>
+              <span className="text-ink-2">{gst === "unregistered" ? tr("Unregistered") : f.gstin ? `GSTIN ${f.gstin}` : tr("GSTIN not added yet")} · {tr(GST_PREVIEW[gst])}</span>
               <span className="font-mono text-[13px]">{f.invoicePrefix ?? ""}{pad(nextNo || 1)}</span>
               {f.upiId && <span>{tr("Pay by UPI: {a}", { a: f.upiId })}</span>}
             </div>

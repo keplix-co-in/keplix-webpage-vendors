@@ -52,7 +52,7 @@ export default function StockReport() {
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="f-h" title={tr("Fast parts")}>
               <DataTable label={tr("Fast parts")} min={380} rows={r.fast} rowKey={(p) => p.id} empty={tr("Nothing sold in these dates.")}
-                cols={[{ header: "Part", w: "minmax(0,1.6fr)", cell: (p) => p.name }, { header: "Sold", right: true, w: "70px", cell: (p) => p.sold }, { header: "Stock lasts", right: true, w: "110px", cell: (p) => `${p.lastsDays} days` }]} />
+                cols={[{ header: "Part", w: "minmax(0,1.6fr)", cell: (p) => p.name }, { header: "Sold", right: true, w: "70px", cell: (p) => p.sold }, { header: "Stock lasts", right: true, w: "110px", cell: (p) => tr("{a} days", { a: p.lastsDays }) }]} />
               <span className="text-[13px] text-muted">{tr("Stock lasts is how many days it holds at this speed.")}</span>
             </RSection>
             <RSection id="s-h" title={tr("Slow parts")}>

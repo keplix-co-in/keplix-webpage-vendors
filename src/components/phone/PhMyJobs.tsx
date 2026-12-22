@@ -25,7 +25,7 @@ export function PhMyJobs() {
   if (!allowed) return <PhDenied text={tr("Jobs are for the garage counter and mechanics. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   return (
     <div className="flex flex-col gap-4">
-      <PhTitle title={isMech ? tr("My jobs") : tr("Jobs")} sub={isMech ? `${open.length} car${open.length === 1 ? " is" : tr("s are")} given to you today.` : tr("{a} car{b} in the garage. Tap one to open it.", { a: open.length, b: open.length === 1 ? "" : "s" })} />
+      <PhTitle title={isMech ? tr("My jobs") : tr("Jobs")} sub={isMech ? open.length === 1 ? tr("1 car is given to you today.") : tr("{a} cars are given to you today.", { a: open.length }) : tr("{a} car{b} in the garage. Tap one to open it.", { a: open.length, b: open.length === 1 ? "" : "s" })} />
       <div className="flex flex-col gap-3.5">
         <PhSearch label={tr("Search by plate")} placeholder={tr("Search by plate, e.g. HR 26")} value={s} onChange={setS} />
         <PhFilters label={tr("Filter by status")} options={[tk("All"), tk("Waiting"), tk("In work"), tk("Ready")]} value={f} onChange={setF} />

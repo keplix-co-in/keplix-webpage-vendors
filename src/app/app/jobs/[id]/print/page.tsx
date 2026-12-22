@@ -1,4 +1,5 @@
 "use client";
+import { JobPhoto } from "@/components/work/JobPhoto";
 import { useT, english } from "@/lib/i18n";
 /* eslint-disable @next/next/no-img-element */
 import { use, useState } from "react";
@@ -7,6 +8,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useMe } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { approvalOf, billTotals } from "@/lib/jobflow";
 import { Btn, NoAccess, Page } from "@/components/work";
 import { LoadGate } from "@/components/steps";
@@ -70,10 +72,10 @@ function EstimateSummary({ id }: { id: string }) {
 /** What else was taken down at check-in: address, second contact, the voice note and the photos. */
 function More({ id }: { id: string }) {
   const tr = english; // the paper is for the customer: always English
-  const can = useCan();
+  const sees = useSeesCustomers();
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const cid = job.data?.customer?.id;
-  const cust = useQuery({ queryKey: ["customer", cid], queryFn: () => api.customer(cid!), enabled: !!cid && can("customers.view"), retry: false });
+  const cust = useQuery({ queryKey: ["customer", cid], queryFn: () => api.customer(cid!), enabled: !!cid && sees, retry: false });
   const photos = useQuery({ queryKey: ["job-photos-ci", id], queryFn: () => steps.photos(id, "checkin"), retry: false });
   const c = cust.data as J | undefined;
   const address = [c?.street, c?.city, c?.pincode].filter(Boolean).join(", ");
@@ -84,7 +86,7 @@ function More({ id }: { id: string }) {
     <>
       {(address || second) && <Block title={tr("More about the customer")}>{address && <KV k={tr("Address")} v={address} />}{second && <KV k={tr("Second contact")} v={second} />}</Block>}
       {note && <Block title={tr("Note from the counter")}><span className="whitespace-pre-wrap text-[15px]">{note}</span></Block>}
-      {shots.length > 0 && <Block title={tr("Photos at check-in")}><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5"><img src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
+      {shots.length > 0 && <Block title={tr("Photos at check-in")}><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5"><JobPhoto src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
     </>
   );
 }

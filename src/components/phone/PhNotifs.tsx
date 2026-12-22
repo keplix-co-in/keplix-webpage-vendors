@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type FeedItem } from "@/lib/api";
+import { feedIcon } from "@/lib/feedIcons";
 import { PhFilters } from "./index";
+import { serverLine, serverText } from "@/lib/serverText";
 
 /** Ph-Notifications: All / Unread / Money, one row per event, "Mark all as read". Read state is the same one the desktop page keeps. */
 const KEY = "gos-notifications-read";
@@ -36,8 +38,8 @@ export function PhNotifs() {
       <div className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white">
         {shown.map((n, i) => { const [bg, fg] = TINT[n.tone]; return (
           <Link key={n.id} href={n.href} className={`flex min-h-[60px] items-center gap-3 px-3.5 py-2.5 text-ink no-underline ${i ? "border-t border-line-soft" : ""}`} style={{ background: read.has(n.id) ? "#fff" : "#fffaf3" }}>
-            <span aria-hidden className="grid size-9 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={n.icon} /></svg></span>
-            <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm" style={{ fontWeight: read.has(n.id) ? 500 : 650 }}>{n.title}</span><span className="text-[13px] text-ink-2">{n.note}</span></span>
+            <span aria-hidden className="grid size-9 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={feedIcon(n.icon)} /></svg></span>
+            <span className="flex min-w-0 flex-1 flex-col"><span className="text-sm" style={{ fontWeight: read.has(n.id) ? 500 : 650 }}>{serverText(tr, n.title)}</span><span className="text-[13px] text-ink-2">{serverLine(tr, n.note)}</span></span>
             <span className="flex-none text-xs text-muted">{tr(when(n.at))}</span>
           </Link>); })}
         {q.isSuccess && shown.length === 0 && <p className="m-0 p-4 text-sm text-ink-2">{tr("Nothing here.")}</p>}

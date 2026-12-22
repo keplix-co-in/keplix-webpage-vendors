@@ -60,7 +60,7 @@ function BuyParts() {
     },
     onSuccess: async () => {
       const n = lines.reduce((s, l) => s + l.qty, 0);
-      setMsg(isBuy ? `Saved. ${fmtQty(n)} parts added to stock. ${pay === "later" || !canPay ? `${formatPaise(total)} added to what you owe.` : "Paid."}` : `Saved. ${fmtQty(n)} parts taken off the shelf. Ask the supplier for a credit note.`);
+      setMsg(isBuy ? `${tr("Saved. {a} parts added to stock.", { a: fmtQty(n) })} ${pay === "later" || !canPay ? tr("{a} added to what you owe.", { a: formatPaise(total) }) : tr("Paid.")}` : tr("Saved. {a} parts taken off the shelf. Ask the supplier for a credit note.", { a: fmtQty(n) }));
       await reset();
     },
   });
@@ -120,7 +120,7 @@ function BuyParts() {
           {isBuy && <div className="flex flex-col items-end gap-1.5 border-t border-line pt-3 tabular-nums"><span className="text-sm text-ink-2">{tr("Before GST {a}", { a: formatPaise(sub) })}</span><span className="text-sm text-ink-2">{tr("GST {a}", { a: formatPaise(gst) })}</span><span className="font-heading text-[28px] font-bold">{tr("Total {a}", { a: formatPaise(total) })}</span></div>}
           {isBuy && canPay && <div className="flex flex-col gap-2"><span className={FIELD_LABEL}>{tr("Payment")}</span>
             <div className="flex flex-wrap gap-2">{([["later", tr("Pay later")], ["upi", tr("Paid now, UPI")], ["cash", tr("Paid now, cash")]] as [Pay, string][]).map(([k, l]) => <Pill key={k} on={pay === k} onClick={() => setPay(k)}>{l}</Pill>)}</div>
-            <span className="text-[13px] text-muted">{pay === "later" ? `The total is added to what you owe ${supList.find((s) => s.id === supId)?.name ?? tr("the supplier")}. Pay it under Suppliers, below.` : tr("Marked as paid. The payment is written in your daily hisab.")}</span></div>}
+            <span className="text-[13px] text-muted">{pay === "later" ? tr("The total is added to what you owe {a}. Pay it under Suppliers, below.", { a: supList.find((s) => s.id === supId)?.name ?? tr("the supplier") }) : tr("Marked as paid. The payment is written in your daily hisab.")}</span></div>}
           {!isBuy && <div className="flex flex-col gap-1.5"><label htmlFor="pe-why" className={FIELD_LABEL}>{tr("Why are you sending these back?")}</label><input id="pe-why" type="text" value={why} onChange={(e) => setWhy(e.target.value)} placeholder={tr("Wrong part supplied")} className={FIELD_INPUT} /><span className="text-[13px] text-muted">{tr("Stock goes down. Ask the supplier for a credit note; what you owe them is not changed here yet.")}</span></div>}
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" disabled={!ready} onClick={() => { setMsg(""); save.mutate(); }} className={btnClass("primary")}>{isBuy ? tr("Save bill and add stock") : tr("Save return and take stock out")}</button>

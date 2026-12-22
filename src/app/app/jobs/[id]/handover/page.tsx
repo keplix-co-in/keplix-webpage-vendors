@@ -43,8 +43,9 @@ const dMon = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "
 
 /** Step 4 of 4 (canvas JobHandover): bill and payment, handing over, next service due with a WhatsApp reminder, then Close job. */
 function Body({ id, d }: { id: string; d: J }) {
-  const tr = useT();
-  const me = useMe().data; const qc = useQueryClient(); const h = d.handover; const m = d.money; const b = d.bill; const closed = d.closed; const manage = d.can.close;
+  const tr = useT(); const can = useCan();
+  const me = useMe().data; const qc = useQueryClient(); const h = d.handover; const m = d.money; const b = d.bill; const showMoney: boolean = d.can.money && b?.totalPaise !== undefined; // no money role: the server leaves the amounts out, so never print them as ₹0
+  const closed = d.closed; const manage = d.can.close;
   const [parts, setParts] = useState<boolean | null>(h.oldPartsReturned); const [by, setBy] = useState<string>(h.deliveredBy ?? "");
   const [next, setNext] = useState(day(h.nextServiceDate)); const [km, setKm] = useState(String(h.nextServiceKm ?? ""));
   const [remind, setRemind] = useState<boolean>(h.reminder ?? h.remindNext ?? true); const [review, setReview] = useState<boolean>(h.askReview);
@@ -58,18 +59,18 @@ function Body({ id, d }: { id: string; d: J }) {
   const total: number = b?.totalPaise ?? 0;
   const split = { cash: m?.collectedPaise ?? b?.paidPaise ?? 0, upi: 0, card: 0, udhaar: m?.udhaarPaise ?? 0 };
   // udhaarPaise is only what the customer agreed to pay later; anything else is still unpaid and blocks Close
-  const unpaid = b && m && !closed ? Math.max(0, total - split.cash - split.udhaar) : 0;
+  const unpaid = showMoney && m && !closed ? Math.max(0, total - split.cash - split.udhaar) : 0;
   const remindOn = next ? new Date(new Date(next).getTime() - 3 * 86_400_000).toISOString() : null;
   const preview = `Namaste ${first} ji, your ${carName(d.job.vehicle)} (${formatPlate(d.job.vehicle?.plate)}) is due for its next service${next ? ` on ${dMon(next)}` : km ? ` at ${Number(km.replace(/\D/g, "")).toLocaleString("en-IN")} km` : ""}. Book a slot with ${me?.garage.name ?? "us"}.`;
   return (
     <>
       <StepHeader job={d.job} title={tr("Handover")} active="handover" chip={closed || !d.job.status ? <Chip tone="done">{closed ? tr("Delivered") : tr("Ready")}</Chip> : <Chip status={d.job.status} />}
         sub={tr("Step 4 of 4")} actions={!manage && <Chip tone="received">{tr("View only")}</Chip>} />
-      {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">{tr("Job closed")}{h.closedAt ? ` at ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}{tr(". Car delivered to")} {cust?.name}.</b><span className="text-sm">{remind && next ? tr("Next service reminder is set. ") : ""}</span>{review && <AskReview jobId={id} />}</div></div>}
+      {closed && <div role="status" className="flex items-center gap-3.5 rounded-2xl border border-[#a6dbb9] bg-[#e8f7ee] px-5 py-3.5 text-[#135c32]"><Ico d={ICON.check} s={22} /><div className="flex flex-col gap-0.5"><b className="text-base">{tr("Job closed")}{h.closedAt ? `, ${new Date(h.closedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : ""}{tr(". Car delivered to")} {cust?.name}.</b><span className="text-sm">{remind && next ? tr("Next service reminder is set. ") : ""}</span>{review && <AskReview jobId={id} />}</div></div>}
       <ErrorNote error={save.error ?? close.error ?? pass.error} />
       <JobColumns rail={<>
-          <RailCard next={closed ? tr("Delivered. Nothing left to do.") : !b ? tr("Make the bill first.") : unpaid > 0 ? tr("Take the payment first.") : h.gatePassNo ? tr("Hand the car over, then close the job.") : tr("Create the gate pass.")}>
-            {b && <div className="flex justify-between gap-3 border-b border-line pb-3 text-[17px] font-bold"><span>{tr("Bill total")}</span><span className="tabular-nums">{rupees(total)}</span></div>}
+          <RailCard next={closed ? tr("Delivered. Nothing left to do.") : !manage ? tr("The owner or manager closes this job.") : !b ? tr("Make the bill first.") : unpaid > 0 ? tr("Take the payment first.") : h.gatePassNo ? tr("Hand the car over, then close the job.") : tr("Create the gate pass.")}>
+            {showMoney && <div className="flex justify-between gap-3 border-b border-line pb-3 text-[17px] font-bold"><span>{tr("Bill total")}</span><span className="tabular-nums">{rupees(total)}</span></div>}
           <div className="flex flex-col gap-2.5">
             {manage && !closed && <><Btn kind="secondary" disabled={save.isPending} onClick={() => save.mutate()}>{tr("Save details")}</Btn><CloseJob total={total} split={split} hasBill={!!b} busy={close.isPending} onClose={() => close.mutate()} /></>}
             {h.gatePassNo
@@ -82,20 +83,20 @@ function Body({ id, d }: { id: string; d: J }) {
           <Section id="h-bill" title={tr("1. Bill and payment")}>
             {b ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3.5">
-                <span className="flex flex-col"><span className="font-mono text-[15px] font-semibold">{tr("Bill #{a}", { a: b.number })}</span><span className="text-sm text-ink-2">{b.taxInvoice ? tr("Tax invoice") : tr("Bill")} · {MONEY_LINE(split, total)}</span></span>
-                <span className="flex items-center gap-3"><b className="text-xl tabular-nums">{rupees(total)}</b></span>
+                <span className="flex flex-col"><span className="font-mono text-[15px] font-semibold">{tr("Bill #{a}", { a: b.number })}</span><span className="text-sm text-ink-2">{b.taxInvoice ? tr("Tax invoice") : tr("Bill")}{showMoney && <> · {MONEY_LINE(split, total)}</>}</span></span>
+                {showMoney && <span className="flex items-center gap-3"><b className="text-xl tabular-nums">{rupees(total)}</b></span>}
               </div>
             ) : <div className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{tr("There is no bill yet. Make the bill first, then come back to close the job.")}</div>}
             {unpaid > 0 && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{rupees(unpaid)} {tr("is not paid and not on Udhaar. Record the payment or put it on Udhaar on the bill, then close the job.")}{m.pendingPaise > 0 ? tr(" {a} is waiting to be confirmed.", { a: rupees(m.pendingPaise) }) : ""}</div>}
-            <div className="flex flex-wrap gap-2.5">{b ? <><Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>{tr("Open bill")}</Link><Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>{tr("Record payment")}</Link></> : <Link href={`/app/jobs/${id}/bill`} className={btnClass("primary")}>{tr("Go to the bill step")}</Link>}</div>
+            <div className="flex flex-wrap gap-2.5">{b ? <>{can("bills.view") && <Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>{tr("Open bill")}</Link>}{can("bills.view") && can("payments.record") && <Link href={`/app/bills/${b.id}?pay=1`} className={btnClass("secondary")}>{tr("Record payment")}</Link>}</> : can("bills.create") && <Link href={`/app/jobs/${id}/bill`} className={btnClass("primary")}>{tr("Go to the bill step")}</Link>}</div>
           </Section>
           <Section id="h-hand" title={tr("2. Handing over")}>
             <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Old parts returned to the customer?")}</span>
               <div role="radiogroup" aria-label={tr("Old parts")} className="flex flex-wrap gap-2.5">{[[true, tr("Yes, returned")], [false, tr("No, customer left them")]].map(([v, l]) => <label key={String(v)} className={`flex min-h-11 min-w-[120px] flex-1 items-center gap-2.5 rounded-xl border px-3.5 text-[15px] ${parts === v ? "border-accent bg-[#fff0e6]" : "border-line"}`}><input type="radio" name="parts" className="size-[18px]" checked={parts === v} disabled={!manage || closed} onChange={() => setParts(v as boolean)} />{l as string}</label>)}</div></div>
             <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))]">
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Gate pass number")}</span><input className={`${FIELD_INPUT} font-mono`} value={h.gatePassNo || "Made when you press Create gate pass"} readOnly disabled /><span className={HINT}>{tr("Numbered by the app. Guard checks it at the gate.")}</span></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Gate pass number")}</span><input className={`${FIELD_INPUT} font-mono`} value={h.gatePassNo || tr("Made when you press Create gate pass")} readOnly disabled /><span className={HINT}>{tr("Numbered by the app. Guard checks it at the gate.")}</span></label>
               <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Delivered by")}</span><input className={FIELD_INPUT} value={by} disabled={!manage || closed} onChange={(e) => setBy(e.target.value)} /></label>
-              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Delivered at")}</span><input className={FIELD_INPUT} readOnly disabled value={h.closedAt ? new Date(h.closedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "When you close the job"} /></label>
+              <label className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Delivered at")}</span><input className={FIELD_INPUT} readOnly disabled value={h.closedAt ? new Date(h.closedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : tr("When you close the job")} /></label>
             </div>
           </Section>
           <Section id="h-next" title={tr("Next service due")}>

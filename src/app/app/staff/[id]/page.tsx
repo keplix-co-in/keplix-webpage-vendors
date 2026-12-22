@@ -158,7 +158,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
               <span className="text-sm text-ink-2">{tr("Deactivate when someone leaves. They cannot sign in, but old jobs, attendance and pay records stay.")}</span>
               {askDx && (
                 <div role="alertdialog" className="flex flex-col gap-2.5 rounded-xl bg-bad-soft p-3.5 text-sm text-bad-ink">
-                  <span>{tr("Deactivate")} {s.name}?{openJobs && openJobs.length > 0 ? ` ${first} has ${openJobs.length} job${openJobs.length > 1 ? "s" : ""} in hand (${openJobs.map((j) => `J-${j.number}`).join(", ")}). Give them to someone first.` : ""}</span>
+                  <span>{tr("Deactivate")} {s.name}?{openJobs && openJobs.length > 0 ? ` ${tr("{a} has {b} job{c} in hand ({d}). Give them to someone first.", { a: first, b: openJobs.length, c: openJobs.length > 1 ? "s" : "", d: openJobs.map((j) => `J-${j.number}`).join(", ") })}` : ""}</span>
                   <div className="flex gap-2.5"><Button variant="danger" disabled={patch.isPending} onClick={() => patch.mutate({ active: false })}>{tr("Yes, deactivate")}</Button><Button variant="ghost" onClick={() => setAskDx(false)}>{tr("Keep active")}</Button></div>
                 </div>
               )}

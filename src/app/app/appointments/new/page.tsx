@@ -15,11 +15,12 @@ import { waLink } from "@/lib/wa";
 import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { istLocalToIso, todayIST } from "@/lib/dates";
+import { serverText } from "@/lib/serverText";
 
 const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const dayOf = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", ...o });
 const pick = (on: boolean) => `rounded-xl border-[1.5px] px-3.5 text-sm font-semibold ${on ? "border-accent bg-[#fff0e6] text-[#9a3412]" : "border-line-strong bg-white text-ink"}`;
-const places = (n: number) => `${n} ${n === 1 ? "place" : "places"} free`;
+const places = (n: number, tr: ReturnType<typeof useT>) => tr("{a} place{b} free", { a: n, b: n === 1 ? "" : "s" });
 const Card = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section aria-labelledby={id} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4"><h2 id={id} className="m-0 font-sans text-[17px] font-[650] tracking-normal">{title}</h2>{children}</section>
 );
@@ -122,7 +123,7 @@ export default function NewAppointmentPage() {
   const link = done && wa ? waLink(done.who.phone, message) : null;
 
   if (done) {
-    const rows = [[tr("Customer"), done.who.name], ["Car", done.car ? [formatPlate(done.car.plate), done.car.make, done.car.model].filter(Boolean).join(" ") : tr("Not set")], [tr("Service"), service], [tr("When"), when]] as const;
+    const rows = [[tr("Customer"), done.who.name], [tr("Car"), done.car ? [formatPlate(done.car.plate), done.car.make, done.car.model].filter(Boolean).join(" ") : tr("Not set")], [tr("Service"), serverText(tr, service)], [tr("When"), when]] as const;
     return (
       <Page>
         <div role="status" className="mx-auto flex w-full max-w-[440px] flex-col items-center gap-4 rounded-2xl border border-line bg-white p-6 text-center">
@@ -203,7 +204,7 @@ export default function NewAppointmentPage() {
         </Card>
         <Card id="s2" title={tr("Service")}>
           <div role="group" aria-label={tr("Pick a service")} className="flex flex-wrap gap-2">
-            {services.map((s) => <button key={s.name} type="button" aria-pressed={svc === s.name && !other} onClick={() => { setSvc(s.name); setOther(""); }} className={`min-h-11 ${pick(svc === s.name && !other)}`}>{s.name}{s.time && <span className="font-normal text-ink-2"> {s.time}</span>}</button>)}
+            {services.map((s) => <button key={s.name} type="button" aria-pressed={svc === s.name && !other} onClick={() => { setSvc(s.name); setOther(""); }} className={`min-h-11 ${pick(svc === s.name && !other)}`}>{serverText(tr, s.name)}{s.time && <span className="font-normal text-ink-2"> {serverText(tr, s.time)}</span>}</button>)}
           </div>
           <ErrorNote error={names.error} />
           <LField id="an-other" label={tr("Or type another service")}><input id="an-other" value={other} onChange={(e) => setOther(e.target.value)} className={FIELD_INPUT} /></LField>
@@ -217,7 +218,7 @@ export default function NewAppointmentPage() {
           <ErrorNote error={slots.error} />
           {slots.isLoading && <p role="status" className="m-0 text-sm text-ink-2">{tr("Loading times…")}</p>}
           <div role="group" aria-label={tr("Pick a time slot")} className="flex flex-wrap gap-2">
-            {slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free)}</span></button>)}
+            {slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free, tr)}</span></button>)}
           </div>
           {sl && sl.free === 0 && <span className="text-sm font-semibold text-[#9b1c1c]">{tr("This time is full. Pick another, or book it anyway as an extra.")}</span>}
         </Card>

@@ -46,7 +46,7 @@ export default function Team() {
             { header: "Person", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
             { header: "Jobs done", right: true, w: "90px", cell: (r) => r.jobs },
             { header: "Hours on jobs", right: true, w: "110px", cell: (r) => `${r.hours} h` },
-            { header: "Quick jobs", right: true, w: "100px", cell: (r) => `${r.quick} quick` },
+            { header: "Quick jobs", right: true, w: "100px", cell: (r) => tr("{a} quick", { a: r.quick }) },
             { header: "Now working on", w: "minmax(0,1.6fr)", cell: (r) => (r.now ? <Link href="/app/jobs" className="underline">J-{r.now.number} {r.now.title}</Link> : <span className="text-muted">{tr("Free")}</span>) },
           ]} />
         <span className="text-[13px] text-muted">{tr("A quick job is one screen for small work (puncture, bulb). Full jobs go through New job, Estimate, Bill and Handover. A mechanic can be picked for either kind on New job.")}</span>

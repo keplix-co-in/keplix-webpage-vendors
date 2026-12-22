@@ -8,6 +8,7 @@ import { useLocked } from "@/hooks/useLocked";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, NoAccess, Page, TitleBlock } from "@/components/work";
 import { Bar, Card, Pill, SendList, Stars } from "@/components/work/crm";
+import { serverText } from "@/lib/serverText";
 
 type Review = { id: string; name: string; car: string; at: string; rating: number; text: string; googleOpened?: boolean; followedUp?: boolean };
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
@@ -52,7 +53,7 @@ export default function ReviewsPage() {
             {toAsk.length === 0 && <span className="text-sm text-ink-2">{tr("Nobody to ask right now. Customers show here after delivery.")}</span>}
           </Card>
           <Card title={tr("All reviews")}>
-            <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Stars")}</span>{[0, 5, 4, 3, 2, 1].map((n) => <button key={n} type="button" aria-pressed={stars === n} onClick={() => setStars(n)} className={chip(stars === n)}>{n === 0 ? "All" : `${n} ★`}</button>)}</div>
+            <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Stars")}</span>{[0, 5, 4, 3, 2, 1].map((n) => <button key={n} type="button" aria-pressed={stars === n} onClick={() => setStars(n)} className={chip(stars === n)}>{n === 0 ? tr("All") : `${n} ★`}</button>)}</div>
             {shown.map((r) => <article key={r.id} className="flex flex-col gap-1 border-t border-[#f0ece4] pt-2.5 text-sm"><div className="flex items-center justify-between gap-3"><span><b>{r.name}</b> <span className="text-muted">· {r.car} · {when(r.at)}</span></span><Stars n={r.rating} /></div><p className="m-0 text-ink-2">{r.text}</p><span className="text-xs text-muted">{r.googleOpened ? tr("Opened Google link") : tr("Google link not opened")}</span></article>)}
             {shown.length === 0 && <span className="text-sm text-ink-2">{recent.length ? tr("No review matches these filters.") : tr("No reviews yet. Ask after a car is delivered.")}</span>}
           </Card>
@@ -64,7 +65,7 @@ export default function ReviewsPage() {
             {low.every((l) => l.followedUp) && <span className="text-sm">{tr("All low ratings followed up. Nice.")}</span>}
           </Card>
           <Card title={tr("Reply templates")}>
-            <div className="flex flex-wrap gap-2">{templates.map((m, i) => <button key={m.label} type="button" aria-pressed={tpl === i} onClick={() => setTpl(i)} className={chip(tpl === i)}>{m.label}</button>)}</div>
+            <div className="flex flex-wrap gap-2">{templates.map((m, i) => <button key={m.label} type="button" aria-pressed={tpl === i} onClick={() => setTpl(i)} className={chip(tpl === i)}>{serverText(tr, m.label)}</button>)}</div>
             <div className="rounded-xl bg-[#e7f3df] p-3 text-sm leading-relaxed">{templates[tpl]?.text}</div>
             <span className="text-[13px] text-muted">{tr("Name and car fill in when you reply.")}</span>
           </Card>

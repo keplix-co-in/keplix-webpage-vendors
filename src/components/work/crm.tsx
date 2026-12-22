@@ -25,7 +25,7 @@ export const Bar = ({ pct, color = "#15803d" }: { pct: number; color?: string })
 export const TONE: Record<string, [string, string]> = { grey: ["#efece5", "#4a443b"], amber: ["#fdf0c8", "#7a4b05"], blue: ["#dde8fd", "#1d3f99"], green: ["#d8f3e1", "#135c32"], red: ["#fde0dc", "#9b1c1c"] };
 export const FLEET_TONE: Record<string, "green" | "amber" | "blue" | "red"> = { OK: "green", "Due soon": "amber", "In garage": "blue", Overdue: "red" };
 export const Pill = ({ tone, children }: { tone: keyof typeof TONE; children: ReactNode }) => <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: TONE[tone]![0], color: TONE[tone]![1] }}>{children}</span>;
-export const Stars = ({ n }: { n: number }) => <span aria-label={`${n} of 5`} className="text-[#c2810a]">{"★".repeat(n)}<span className="text-[#d4cec2]">{"★".repeat(5 - n)}</span></span>;
+export const Stars = ({ n }: { n: number }) => <span role="img" aria-label={`${n}/5`} className="text-[#c2810a]">{"★".repeat(n)}<span className="text-[#d4cec2]">{"★".repeat(5 - n)}</span></span>;
 
 /**
  * Preview and edit before sending. Nothing is sent by KEPLIX: each person opens in the garage's own WhatsApp with the message ready.

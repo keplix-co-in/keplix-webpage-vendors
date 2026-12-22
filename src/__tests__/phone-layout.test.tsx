@@ -19,8 +19,8 @@ describe("phone layout rules", () => {
     const css = src("app/globals.css");
     const phone = css.slice(css.indexOf("Phone tap targets"));
     expect(phone).toMatch(/@media \(max-width: 767px\) \{[\s\S]*min-height: 44px/);
-    expect(phone).toMatch(/body:has\(textarea:focus[\s\S]*nav\[aria-label="Tabs"\] \{ display: none; \}/);
-    expect(src("components/AppShell.tsx")).toContain('aria-label="Tabs"');
+    expect(phone).toMatch(/body:has\(textarea:focus[\s\S]*nav\[data-tabbar\] \{ display: none; \}/);
+    expect(src("components/AppShell.tsx")).toContain("<nav data-tabbar");
     expect(src("app/layout.tsx")).toContain('interactiveWidget: "resizes-content"');
   });
   it("viewport covers the notch so safe-area insets are real", () => {

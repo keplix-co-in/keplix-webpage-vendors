@@ -5,6 +5,7 @@ import { use, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiC, apiE } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading } from "@/components/ui";
 import { Btn, FIELD_INPUT, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TitleBlock } from "@/components/work";
 import { formatPaise } from "@/lib/money";
@@ -19,7 +20,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
   const tr = useT();
   const { id } = use(params);
   const can = useCan(); const { data: me } = useMe(); const qc = useQueryClient();
-  const allowed = can("customers.view");
+  const allowed = useSeesCustomers();
   const q = useQuery({ queryKey: ["crm", "vehicle", id], queryFn: () => apiC.vehicle(id), enabled: allowed });
   const [docs, setDocs] = useState<{ name: string; expiresOn: string | null }[] | null>(null);
   const ownerFull = useQuery({ queryKey: ["customers", "one", q.data?.owner?.id], queryFn: () => apiE.customerFull(q.data!.owner!.id), enabled: !!q.data?.owner }).data;
@@ -39,7 +40,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
   return (
     <Page>
       {d.owner && <Back href={`/app/customers/${d.owner.id}`}>{d.owner.name}</Back>}
-      <TitleBlock title={name} subtitle={[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && `${v.odometerKm.toLocaleString("en-IN")} km at last visit`].filter(Boolean).join(" · ") || tr("Everything done on this car, and what is due next.")}>
+      <TitleBlock title={name} subtitle={[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && tr("{a} km at last visit", { a: v.odometerKm.toLocaleString("en-IN") })].filter(Boolean).join(" · ") || tr("Everything done on this car, and what is due next.")}>
         {ownerFull?.phone && !/x/i.test(ownerFull.phone) && <a href={`tel:+91${ownerFull.phone.replace(/\D/g, "").slice(-10)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call owner")}</a>}
         {can("jobs.create") && <Link href={`/app/jobs/new?q=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">{tr("New job for this vehicle")}</Link>}
         {!can("jobs.create") && <Pill tone="grey">{tr("View only")}</Pill>}
@@ -47,7 +48,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
       <div className="flex flex-wrap items-center gap-3"><Plate plate={v.plate} /></div>
       <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
         {d.owner && <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Owner")}</span>}><Link href={`/app/customers/${d.owner.id}`} className="text-lg font-[650]">{ownerFull?.type === "company" ? ownerFull.companyName : d.owner.name}</Link><span className="text-sm text-ink-2">{ownerFull?.type === "company" && ownerFull.contactName ? `${ownerFull.contactName} · ` : ""}{ownerFull?.phone ?? ""}</span></Card>}
-        <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Next service due")}</span>}><span className="text-lg font-[650]">{d.nextServiceOn ? fmtDate(d.nextServiceOn) : tr("Not set")}</span><span className="text-sm text-ink-2">{d.nextServiceKm ? `or at ${d.nextServiceKm.toLocaleString("en-IN")} km` : tr("No service yet")}</span></Card>
+        <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Next service due")}</span>}><span className="text-lg font-[650]">{d.nextServiceOn ? fmtDate(d.nextServiceOn) : tr("Not set")}</span><span className="text-sm text-ink-2">{d.nextServiceKm ? tr("or at {a} km", { a: d.nextServiceKm.toLocaleString("en-IN") }) : tr("No service yet")}</span></Card>
         {spent !== null && <Card title={<span className="text-xs font-[650] uppercase tracking-wide text-ink-2">{tr("Total spent here")}</span>}><span className="text-lg font-[650] tabular-nums">{formatPaise(spent)}</span><span className="text-sm text-ink-2">{tr("{a} job{b}", { a: d.history.length, b: d.history.length === 1 ? "" : "s" })}</span></Card>}
       </div>
       <div className="flex flex-wrap items-start gap-5">

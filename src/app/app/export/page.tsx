@@ -37,7 +37,7 @@ export default function ExportForCa() {
   const [fmt, setFmt] = useState<FormatKey>("Tally XML"); const [email, setEmail] = useState(""); const [draft, setDraft] = useState<Record<string, string> | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState<unknown>(null); const [problems, setProblems] = useState<string[]>([]);
   const months = per === "Month" ? [month] : [shiftMonth(month, -2), shiftMonth(month, -1), month];
   const from = `${months[0]}-01`; const to = lastDay(months[months.length - 1]!);
-  const label = per === "Month" ? mLong(month) : `${mLong(months[0]!)} to ${mLong(month)}`;
+  const label = per === "Month" ? mLong(month) : `${mLong(months[0]!)} – ${mLong(month)}`;
   const gstQ = useQuery({ queryKey: ["gst", ...months], queryFn: () => Promise.all(months.map((m) => api.gstReport(m))), enabled: allowed });
   const hist = useQuery({ queryKey: ["export", "history"], queryFn: () => api.exportHistory(), enabled: allowed });
   const ledgersQ = useQuery({ queryKey: ["tally-ledgers"], queryFn: () => api.tallyLedgers(), enabled: allowed });
@@ -94,7 +94,7 @@ export default function ExportForCa() {
       {(gstQ.isLoading || ledgersQ.isLoading) && <Loading />}<ErrorNote error={err ?? gstQ.error ?? log.error ?? saveNames.error} />
       {tab === "GST summary" && <>
         <div className={TILE_GRID}>
-          <Tile label={tr("Taxable sales")} value={formatPaise(sum((r) => r.taxableSalesPaise))} note={`After credit notes · ${sum((r) => r.invoiceCount)} invoices`} />
+          <Tile label={tr("Taxable sales")} value={formatPaise(sum((r) => r.taxableSalesPaise))} note={tr("After credit notes · {a} invoices", { a: sum((r) => r.invoiceCount) })} />
           <Tile label={tr("GST collected")} value={formatPaise(sum((r) => r.gstCollectedPaise))} note={`CGST ${formatPaise(sum((r) => r.cgstPaise))} + SGST ${formatPaise(sum((r) => r.sgstPaise))}${sum((r) => r.igstPaise ?? 0) ? ` + IGST ${formatPaise(sum((r) => r.igstPaise ?? 0))}` : ""}`} />
           <Tile label={tr("Input credit")} value={formatPaise(sum((r) => r.inputCreditPaise))} note={tr("From purchases")} />
           <Tile label={tr("To pay")} value={formatPaise(sum((r) => r.toPayPaise))} note={tr("Collected minus input credit")} />

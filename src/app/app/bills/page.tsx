@@ -1,8 +1,8 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, type BillRow } from "@/lib/api";
 import { FIELD_INPUT, FIELD_LABEL } from "@/components/work";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -37,16 +37,18 @@ function Bills() {
     const [y, mo] = mm.split("-").map(Number) as [number, number];
     return { from: `${mm}-01`, to: `${mm}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}` };
   };
-  const sp = span(range);
-  const bq = useInfiniteQuery({ queryKey: ["bills", "page", sp.from, sp.to], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api.billsPage({ ...sp, cursor: pageParam }), getNextPageParam: (l) => l.nextCursor ?? undefined, enabled: allowed });
-  const cq = useQuery({ queryKey: ["bills", "counts", sp.from, sp.to], queryFn: () => api.billCounts(sp), enabled: allowed });
+  // the search is asked of the server too (after a short pause in typing), so it finds bills that are not loaded yet
+  const [find, setFind] = useState("");
+  useEffect(() => { const t = setTimeout(() => setFind(q.trim()), 300); return () => clearTimeout(t); }, [q]);
+  const sp = { ...span(range), ...(find ? { q: find } : {}) };
+  const bq = useInfiniteQuery({ queryKey: ["bills", "page", sp.from, sp.to, find], placeholderData: keepPreviousData, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api.billsPage({ ...sp, cursor: pageParam }), getNextPageParam: (l) => l.nextCursor ?? undefined, enabled: allowed });
+  const cq = useQuery({ queryKey: ["bills", "counts", sp.from, sp.to, find], placeholderData: keepPreviousData, queryFn: () => api.billCounts(sp), enabled: allowed });
   const totals = useQuery({ queryKey: ["bills", "summary"], queryFn: () => api.billsSummary(), enabled: allowed });
   if (!allowed) return <Page><NoAccess need={tr("View bills")} role={me?.role.name} person={me?.user.name} /></Page>;
   const bills = (bq.data?.pages ?? []).flatMap((p) => p.bills);
-  const needle = q.trim().toLowerCase();
-  const found = bills.filter((b) => (!needle || [billNo(b.number, b.issuedAt, b.invoiceNo), b.customer?.name, b.vehicle?.plate].some((x) => x?.toLowerCase().includes(needle))));
+  const found = bills;
   const names: Tab[] = ["all", "paid", "part", "udhaar", "cancelled"];
-  const label: Record<Tab, string> = { all: "All", paid: tr("Paid"), part: tr("Part paid"), udhaar: tr("Udhaar"), cancelled: tr("Cancelled") };
+  const label: Record<Tab, string> = { all: tr("All"), paid: tr("Paid"), part: tr("Part paid"), udhaar: tr("Udhaar"), cancelled: tr("Cancelled") };
   const inTab = (b: BillRow, t: Tab) => t === "all" || kindOf(b) === t;
   const rows = found.filter((b) => inTab(b, tab));
   const t = totals.data;
@@ -76,7 +78,7 @@ function Bills() {
       <div className={TILE_GRID}>
         <Tile label={tr("Billed today")} value={money(t?.todayBilledPaise)} note={t?.todayCount === 1 ? tr("1 bill made today") : tr("{a} bills made today", { a: t?.todayCount ?? 0 })} />
         <Tile label={tr("Collected today")} value={money(t?.collectedTodayPaise)} note={tr("Money received today, advances too")} color="#15803d" />
-        <Tile label={tr("Udhaar outstanding")} value={money(t?.udhaarPaise)} note={`${t?.unpaidCount ?? 0} bills still to be paid${t?.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(t.pendingPaise) }) : ""}`} color="#b42318" />
+        <Tile label={tr("Udhaar outstanding")} value={money(t?.udhaarPaise)} note={`${tr("{a} bills still to be paid", { a: t?.unpaidCount ?? 0 })}${t?.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(t.pendingPaise) }) : ""}`} color="#b42318" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={tr("Status")} className="flex flex-wrap gap-0.5 rounded-full border border-line bg-[#f2efe8] p-[3px]">
@@ -87,7 +89,7 @@ function Bills() {
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white px-4 py-3.5">
-        <div className="flex min-w-[240px] flex-[2_1_240px] flex-col gap-1.5"><label htmlFor="bp-search" className={FIELD_LABEL}>{tr("Search")}</label><input id="bp-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Customer, bill number or vehicle")} className={FIELD_INPUT} /></div>
+        <div className="flex min-w-[240px] flex-[2_1_240px] flex-col gap-1.5"><label htmlFor="bp-search" className={FIELD_LABEL}>{tr("Search")}</label><input id="bp-search" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} placeholder={tr("Customer, bill number or vehicle")} className={FIELD_INPUT} /></div>
         <div className="flex min-w-[150px] flex-[1_1_150px] flex-col gap-1.5"><label htmlFor="bp-date" className={FIELD_LABEL}>{tr("Date")}</label><select id="bp-date" value={range} onChange={(e) => setRange(e.target.value as (typeof DATES)[number])} className={FIELD_INPUT}>{DATES.map((d) => <option key={d} value={d}>{tr(d)}</option>)}</select></div>
       </div>
       {bq.isLoading && <Loading />}<ErrorNote error={bq.error} />
@@ -101,7 +103,7 @@ function Bills() {
         <div className="flex flex-col gap-3">
           {groups.map((g) => { const isOpen = open[g.name] ?? false; const live2 = g.list.filter((b) => b.status !== "cancelled"); return (
             <section key={g.name} aria-label={g.name} className="overflow-hidden rounded-2xl border border-line bg-white">
-              <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? tr("Hide") : tr("Show")} bills of ${g.name}`} onClick={() => setOpen({ ...open, [g.name]: !isOpen })} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 border-0 bg-white px-4 py-3.5 text-left">
+              <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? tr("Hide") : tr("Show")} · ${tr("Bills of {a}", { a: g.name })}`} onClick={() => setOpen({ ...open, [g.name]: !isOpen })} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 border-0 bg-white px-4 py-3.5 text-left">
                 <span className="flex flex-col"><span className="text-base font-bold">{g.name}</span><span className="text-[13px] text-muted">{(g.list.length === 1 ? tr("1 bill") : tr("{a} bills", { a: g.list.length }))}</span></span>
                 <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm tabular-nums"><span>{tr("Billed")} <b>{formatPaise(sum(live2, (b) => b.totalPaise))}</b></span><span>{tr("Paid")} <b>{formatPaise(sum(g.list, (b) => b.paidPaise))}</b></span><span className={sum(live2, (b) => b.balancePaise) > 0 ? "text-bad" : ""}>{tr("Balance")} <b>{formatPaise(sum(live2, (b) => b.balancePaise))}</b></span><span aria-hidden className="text-lg font-bold">{isOpen ? "−" : "+"}</span></span>
               </button>

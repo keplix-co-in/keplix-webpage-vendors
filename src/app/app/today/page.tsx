@@ -102,7 +102,7 @@ export default function Today() {
     tiles.push({ label: "Parts I asked for", phoneLabel: "Parts I asked for", value: asks.length, note: asks[0] ? tr("{part} · waiting", { part: asks[0].part }) : tr("No part waiting"), phoneNote: asks[0]?.part, href: "/app/jobs", color: "#7a4b05" });
     if (d?.doneThisWeek !== undefined) tiles.push({ label: "Done this week", phoneLabel: "Done this week", value: d.doneThisWeek, note: tr("Jobs marked done"), href: "/app/jobs", color: "#135c32" });
   }
-  if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }), phoneNote: counter ? tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }) : "UPI + cash", href: "/app/cash", color: "#15803d" });
+  if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }), phoneNote: counter ? tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }) : tr("UPI + cash"), href: "/app/cash", color: "#15803d" });
   if (!counter && !isMech) {
     if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: tr("Customers typed a UTR"), phoneNote: tr("Customers typed it"), href: "/app/bills", color: "#7a4b05" });
     if (ud) tiles.push({ label: "Udhaar outstanding", phoneLabel: "Udhaar due", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
@@ -118,7 +118,7 @@ export default function Today() {
       const total = j.estimateTotalPaise ? ` of ${formatPaise(j.estimateTotalPaise)}` : "";
       const ask = j.estimateToken ? `See it and approve here: ${window.location.origin}/e/${j.estimateToken}` : "Please reply to approve.";
       const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate${total} for ${carName(j)} is ready at ${garage}. ${ask}`);
-      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} ${j.complaint.toLowerCase().slice(0, 24)} estimate, ${hText(h, tr)} ago`, phoneCta: "Remind" });
+      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, phoneCta: "Remind" });
     }
   }
   if (counter && pays.length) {
@@ -127,7 +127,7 @@ export default function Today() {
   if (counter) {
     // only someone who may price a part can approve it
     for (const a of (can("jobs.prices") ? d?.partAsks ?? [] : []).slice(0, 2)) {
-      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `${tr("For {a}", { a: jobNo(a.number) })} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
+      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `${tr("For {a}", { a: jobNo(a.number) })} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
     }
     // one row per car, so each WhatsApp message goes to that car's customer
     for (const j of ready.slice(0, 5)) {
@@ -137,7 +137,7 @@ export default function Today() {
   }
   if (!counter && !isMech) {
     for (const p of pays.slice(0, 3)) {
-      needs.push({ key: `p${p.id}`, title: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), note: `UTR ${p.utr ?? "—"} · ${p.car ?? `Bill #${p.billNumber ?? ""}`} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
+      needs.push({ key: `p${p.id}`, title: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), note: `UTR ${p.utr ?? "—"} · ${p.car ?? tr("Bill #{a}", { a: p.billNumber ?? "" })} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
     }
     const old = ud?.rows.slice().sort((a, b) => a.oldestIssuedAt.localeCompare(b.oldestIssuedAt))[0];
     if (old) needs.push({ key: "old", title: tr("{name} has owed {amount} for {time}", { name: old.customer.name, amount: formatPaise(old.balancePaise), time: ago(dayAge(old.oldestIssuedAt), tr) }), note: old.lastReminderAt ? tr("Last reminder: {time}", { time: ago(dayAge(old.lastReminderAt), tr) }) : tr("No reminder sent yet"), cta: "Open ledger", href: `/app/customers/${old.customer.id}`, icon: "book", tone: "red", phoneCta: "Open" });
@@ -156,7 +156,7 @@ export default function Today() {
   const udhaarCard = ud && ud.rows.length > 0 && (
     <Section id="udhaar-h" title={<>{tr("Udhaar due")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all udhaar")}</Link>} className="gap-1">
       {!!ud.pendingPaise && <p className="m-0 text-[13px] text-muted">{tr("{amount} waiting for check", { amount: formatPaise(ud.pendingPaise) })}</p>}
-      <div role="table" aria-label="Udhaar due" className="flex flex-col">
+      <div role="table" aria-label={tr("Udhaar due")} className="flex flex-col">
         <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Action")}</span></div>
         {ud.rows.map((u) => {
           const age = dayAge(u.oldestIssuedAt);

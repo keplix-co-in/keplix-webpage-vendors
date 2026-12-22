@@ -51,17 +51,17 @@ export default function SalesReport() {
       {r && p && (
         <>
           <RTiles>
-            <RTile k={tr("Billed")} v={formatPaise(r.billedPaise)} note={`${change(r.billedPaise, p.billedPaise)} vs ${prevName}`} tone={delta(r.billedPaise, p.billedPaise)} />
+            <RTile k={tr("Billed")} v={formatPaise(r.billedPaise)} note={tr("{a} vs {b}", { a: change(r.billedPaise, p.billedPaise), b: prevName })} tone={delta(r.billedPaise, p.billedPaise)} />
             <RTile k={tr("Collected")} v={formatPaise(r.collectedPaise)} note={r.billedPaise ? tr("{a} of billed", { a: pct(r.collectedPaise, r.billedPaise) }) : undefined} />
-            <RTile k={tr("Jobs done")} v={r.jobs} note={`${r.jobs >= p.jobs ? "+" : "−"}${Math.abs(r.jobs - p.jobs)} vs ${prevName}`} tone={delta(r.jobs, p.jobs)} />
-            <RTile k={tr("Average bill")} v={formatPaise(r.avgBillPaise)} note={`${change(r.avgBillPaise, p.avgBillPaise)} vs ${prevName}`} tone={delta(r.avgBillPaise, p.avgBillPaise)} />
+            <RTile k={tr("Jobs done")} v={r.jobs} note={tr("{a} vs {b}", { a: `${r.jobs >= p.jobs ? "+" : "−"}${Math.abs(r.jobs - p.jobs)}`, b: prevName })} tone={delta(r.jobs, p.jobs)} />
+            <RTile k={tr("Average bill")} v={formatPaise(r.avgBillPaise)} note={tr("{a} vs {b}", { a: change(r.avgBillPaise, p.avgBillPaise), b: prevName })} tone={delta(r.avgBillPaise, p.avgBillPaise)} />
             <RTile k={tr("GST collected")} v={formatPaise(r.taxPaise)} note={tr("CGST and SGST together")} />
             <RTile k={tr("Udhaar given")} v={formatPaise(r.unpaidPaise)} note={r.billedPaise ? tr("{a} of billed", { a: pct(r.unpaidPaise, r.billedPaise) }) : undefined} tone={r.unpaidPaise > 0 ? "bad" : undefined} />
           </RTiles>
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="d-h" title={tr("Billed each day")}>
               {r.perDay.length === 0 ? <p className="text-sm text-ink-2">{tr("No bills in these dates.")}</p> : (
-                <div role="img" aria-label={`Bar chart of the amount billed each day from ${fmtDate(from)} to ${fmtDate(to)}.${peak ? tr(" Best day {a}.", { a: fmtDate(peak.date) }) : ""}`} className="flex h-[190px] items-end gap-1 overflow-x-auto pt-2">
+                <div role="img" aria-label={`${tr("Bar chart of the amount billed each day from {a} to {b}.", { a: fmtDate(from), b: fmtDate(to) })}${peak ? tr(" Best day {a}.", { a: fmtDate(peak.date) }) : ""}`} className="flex h-[190px] items-end gap-1 overflow-x-auto pt-2">
                   {r.perDay.map((d) => (
                     <div key={d.date} title={`${fmtDate(d.date)}: ${formatPaise(d.billedPaise)}`} className="flex min-w-3 flex-1 flex-col items-center gap-1">
                       <div className="w-full rounded-t" style={{ height: `${Math.max(2, (d.billedPaise / maxDay) * 150)}px`, background: d === peak ? "#c2410c" : "#d4cec2" }} />

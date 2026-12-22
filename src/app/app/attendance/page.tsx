@@ -47,7 +47,7 @@ export default function Attendance() {
   const sundays = days.slice(0, upto).filter((d) => dow(d) === "Su").length;
   const workDays = upto - sundays;
   const sundayDates = days.slice(0, upto).filter((d) => dow(d) === "Su").map((d) => Number(d.slice(8)));
-  const sundayList = sundayDates.length > 1 ? `${sundayDates.slice(0, -1).join(", ")} and ${sundayDates[sundayDates.length - 1]}` : sundayDates.join("");
+  const sundayList = sundayDates.length > 1 ? `${sundayDates.slice(0, -1).join(", ")} ${tr("and")} ${sundayDates[sundayDates.length - 1]}` : sundayDates.join("");
   const otTotal = Object.values(q.data?.overtime ?? {}).reduce((a, b) => a + b, 0);
   const otNote = staff.filter((m) => (q.data?.overtime[m.membershipId] ?? 0) > 0).map((m) => `${m.name.split(" ")[0]} ${Math.round(((q.data?.overtime[m.membershipId] ?? 0) / 60) * 10) / 10} h`).join(", ") || tr("None this month");
   const fmtH = (mins: number) => `${Math.round((mins / 60) * 10) / 10} h`;
@@ -76,7 +76,7 @@ export default function Attendance() {
       {q.data && staff.length > 0 && (
         <>
           <TileGrid>
-            {isThisMonth && <StatTile label={tr("Present today")} value={`${todayCount(["present", "half"])} of ${staff.length}`} note={unmarked.length === 0 ? tr("Everyone is marked") : unmarked.length === 1 ? tr("{a} not marked yet", { a: firstName(unmarked[0]!) }) : tr("{a} not marked yet", { a: unmarked.length })} tone={unmarked.length ? undefined : "in"} />}
+            {isThisMonth && <StatTile label={tr("Present today")} value={tr("{a} of {b}", { a: todayCount(["present", "half"]), b: staff.length })} note={unmarked.length === 0 ? tr("Everyone is marked") : unmarked.length === 1 ? tr("{a} not marked yet", { a: firstName(unmarked[0]!) }) : tr("{a} not marked yet", { a: unmarked.length })} tone={unmarked.length ? undefined : "in"} />}
             {isThisMonth && <StatTile label={tr("Absent or on leave today")} value={todayCount(["absent", "leave"])} note={todayCount(["absent", "leave"]) ? tr("See the register below") : tr("Nobody off today")} />}
             <StatTile label={tr("Overtime this month")} value={fmtH(otTotal)} note={otNote} />
             <StatTile label={tr("Working days so far")} value={workDays} note={tr("1 to {a} {b}, Sunday{c} {d} off", { a: upto, b: mon, c: sundays === 1 ? "" : "s", d: sundayList })} />

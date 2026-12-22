@@ -3,21 +3,23 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { setStaffToken } from "@/lib/session";
 import { OfflineGuard } from "./kit";
 import { StaffScene } from "./StaffScene";
 
 const KEY = "h-12 rounded-2xl border border-line-strong bg-white font-mono text-2xl font-semibold shadow-[0_3px_0_#d4cec2] active:translate-y-[3px] active:shadow-none disabled:opacity-50";
 
+const OFF = "Your login is switched off. Ask the garage owner to switch it on.";
+
 /**
  * Staff login: mobile number + 6-digit PIN. Laptop: type and press Enter. Phone: the on-screen keypad
  * (hidden where there is a mouse, see .kx-pad in globals.css). The server counts wrong PINs and locks for 15 minutes.
  */
-export function StaffLoginForm() {
+export function StaffLoginForm({ off = false }: { off?: boolean }) {
   const router = useRouter();
   const [phone, setPhone] = useState(""); const [pin, setPin] = useState("");
-  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false); const [inside, setInside] = useState(false);
+  const [msg, setMsg] = useState(off ? OFF : ""); const [busy, setBusy] = useState(false); const [inside, setInside] = useState(false);
 
   const type = (v: string) => { setPin(v.replace(/\D/g, "").slice(0, 6)); setMsg(""); };
 
@@ -27,7 +29,7 @@ export function StaffLoginForm() {
     if (pin.length !== 6) return setMsg("Enter your 6-digit PIN.");
     setBusy(true); setMsg("");
     try { const { token } = await api.staffLogin({ phone: phone.trim(), pin }); setStaffToken(token); setInside(true); router.push("/app/today"); }
-    catch (err) { setMsg(err instanceof Error ? err.message : "Could not log in. Try again."); setPin(""); setBusy(false); }
+    catch (err) { setMsg(err instanceof ApiError && err.code === "ACCOUNT_DISABLED" ? OFF : err instanceof Error ? err.message : "Could not log in. Try again."); setPin(""); setBusy(false); }
   }
 
   const go = (cls: string) => <button type="submit" disabled={busy} className={`rounded-2xl bg-[#c2410c] font-bold text-white shadow-[0_3px_0_#8a2d08] active:translate-y-[3px] active:shadow-none disabled:opacity-60 ${cls}`}>{busy ? "Opening…" : "Log in"}</button>;

@@ -49,7 +49,7 @@ export default function AddStaff() {
         s = { id: r.id, name: r.name }; setCreated(s);
       }
       try { return { s, inv: await api.inviteStaff(s.id) }; }
-      catch (e) { throw new Error(`${s.name} was added, but the invite could not be made${e instanceof Error && e.message ? ` (${e.message})` : ""}. Press Send invite again to retry. They will not be added twice.`); }
+      catch (e) { throw new Error(tr("{a} was added, but the invite could not be made. {b} Press Send invite again to retry. They will not be added twice.", { a: s.name, b: e instanceof Error && e.message ? e.message : "" })); }
     },
     onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, invite: inv }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
   });

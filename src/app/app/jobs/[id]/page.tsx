@@ -1,4 +1,5 @@
 "use client";
+import { JobPhoto } from "@/components/work/JobPhoto";
 import { useT, tk } from "@/lib/i18n";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, NoAccess, Page, Section, btnClass, carName } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
@@ -40,7 +42,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
 function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const tr = useT();
   const { id } = use(params);
-  const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const me = useMe().data;
+  const router = useRouter(); const qc = useQueryClient(); const can = useCan(); const sees = useSeesCustomers(); const me = useMe().data;
   // RBAC: ask the server for nothing until the role is known to be allowed on this page (the guard further down shows NoAccess)
   const allowed = can(["jobs.view_all", "jobs.view_own"]);
   const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id), enabled: allowed });
@@ -195,7 +197,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
               <ALink href={`/app/jobs/${id}/print`}>{tr("Print job card")}</ALink>
           </RailCard>
           <Section id="cust-h" title={tr("Customer and mechanic")} className="gap-2.5">
-            {j.customer && can("customers.view") && <Link href={`/app/customers/${j.customer.id}`} className="text-sm font-semibold">{tr("Open customer page")}</Link>}
+            {j.customer && sees && <Link href={`/app/customers/${j.customer.id}`} className="text-sm font-semibold">{tr("Open customer page")}</Link>}
             {sd?.earlierVisits?.count > 0 && <span className="text-[13px] text-ink-2">{sd.earlierVisits.count} {tr("earlier visit")}{sd.earlierVisits.count > 1 ? "s" : ""} {tr("· last on")} {new Date(sd.earlierVisits.lastAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>}
             {isMech && !wa && <span className="text-[13px] text-muted">{tr("Customer number is kept with the counter.")}</span>}
             <div className="flex flex-col gap-1.5">
@@ -293,8 +295,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           <Section id="photos-h" title={tr("Photos and notes")} aside={<span className="font-normal text-ink-2">{(photos.data?.photos?.length ?? 0) + (checkinPhotos.data?.photos?.length ?? 0)} {tr("photos")}</span>}>
             <div className="flex flex-wrap gap-3">
               {[...(checkinPhotos.data?.photos ?? []), ...(photos.data?.photos ?? [])].map((p: { id: string; slot?: string; label?: string; dataUrl: string }) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Job photo")} className="h-28 w-[148px] rounded-xl border border-line bg-[#f2efe8] object-cover" />
+                <JobPhoto key={p.id} src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Job photo")} className="h-28 w-[148px] rounded-xl border border-line bg-[#f2efe8] object-cover" />
               ))}
               
             </div>

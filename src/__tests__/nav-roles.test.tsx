@@ -30,7 +30,7 @@ const without = (...x: string[]) => ALL_PERMISSIONS.filter((p) => !x.includes(p)
 const PRESETS: Record<string, string[]> = {
   owner: [...ALL_PERMISSIONS],
   manager: without("roles.manage", "staff.manage", "garage.edit", "garage.payments", "bills.cancel", "audit.view", "money.view", "stock.costs", "suppliers.pay", "cash.close", "reports.view"),
-  mechanic: ["jobs.view_own", "jobs.edit", "customers.view", "stock.view", "appointments.view", "attendance.view"],
+  mechanic: ["jobs.view_own", "jobs.edit", "jobs.create", "appointments.create", "customers.view", "stock.view", "appointments.view", "attendance.view"],
   accountant: ["garage.view", "customers.view", "customers.phone", "bills.view", "payments.view", "payments.record", "payments.confirm", "udhaar.view", "udhaar.manage", "money.view", "audit.view", "stock.view", "stock.costs", "suppliers.view", "suppliers.pay", "expenses.view", "expenses.create", "cash.close", "reports.view", "attendance.view"],
   receptionist: ["customers.view", "customers.edit", "customers.phone", "jobs.view_all", "jobs.create", "jobs.edit", "appointments.view", "appointments.manage", "stock.view", "attendance.view"],
 };

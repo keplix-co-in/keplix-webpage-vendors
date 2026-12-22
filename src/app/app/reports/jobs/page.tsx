@@ -39,11 +39,11 @@ export default function JobsReport() {
             <RTile k={tr("Still open")} v={r.open} note={tr("Not closed yet")} />
             <RTile k={tr("Full jobs")} v={r.full} note={tr("{a} of jobs done", { a: pct(r.full, r.done) })} />
             <RTile k={tr("Quick jobs")} v={r.quick} note={tr("{a} of jobs done", { a: pct(r.quick, r.done) })} />
-            <RTile k={tr("Average time")} v={r.full ? dur(r.avgFullDays, r.avgFullMins) : "—"} note={r.quick ? tr("Full job. Quick job: {a}", { a: dur(0, r.avgQuickMins) }) : tr("Full job")} />
+            <RTile k={tr("Average time")} v={r.full ? dur(r.avgFullDays, r.avgFullMins, tr) : "—"} note={r.quick ? tr("Full job. Quick job: {a}", { a: dur(0, r.avgQuickMins, tr) }) : tr("Full job")} />
           </RTiles>
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="w-h" title={tr("Jobs done each week")}>
-              <div role="img" aria-label={`Jobs done each week. ${r.weeks.map((w) => `${w.label}: ${w.jobs}`).join(", ")}`} className="flex h-[170px] items-end gap-2">
+              <div role="img" aria-label={`${tr("Jobs done each week.")} ${r.weeks.map((w) => `${w.label}: ${w.jobs}`).join(", ")}`} className="flex h-[170px] items-end gap-2">
                 {r.weeks.map((w) => <div key={w.label} className="flex flex-1 flex-col items-center gap-1"><span className="text-[13px] font-semibold">{w.jobs}</span><div className="w-full rounded-t" style={{ height: `${Math.max(2, (w.jobs / maxWeek) * 120)}px`, background: w === r.bestWeek ? "#c2410c" : "#d4cec2" }} /><span className="text-[11px] text-muted">{w.label}</span></div>)}
               </div>
               {r.bestWeek && r.bestWeek.jobs > 0 && <span className="text-[13px] text-muted">{tr("Best week was {a} with {b} jobs.", { a: r.bestWeek.label, b: r.bestWeek.jobs })}</span>}
@@ -54,13 +54,13 @@ export default function JobsReport() {
             </RSection>
           </div>
           <RSection id="k-h" title={tr("Quick job and full job")}>
-            <DataTable label={tr("Quick and full")} min={520} rows={[{ k: tk("Full job (4 steps)"), n: r.full, avg: dur(r.avgFullDays, r.avgFullMins), top: dur(r.longestFullDays, r.longestFullMins) }, { k: tk("Quick job (1 screen)"), n: r.quick, avg: dur(0, r.avgQuickMins), top: dur(0, r.longestQuickMins) }]} rowKey={(x) => x.k}
+            <DataTable label={tr("Quick and full")} min={520} rows={[{ k: tk("Full job (4 steps)"), n: r.full, avg: dur(r.avgFullDays, r.avgFullMins, tr), top: dur(r.longestFullDays, r.longestFullMins, tr) }, { k: tk("Quick job (1 screen)"), n: r.quick, avg: dur(0, r.avgQuickMins, tr), top: dur(0, r.longestQuickMins, tr) }]} rowKey={(x) => x.k}
               cols={[{ header: "Kind", cell: (x) => tr(x.k) }, { header: "Jobs", right: true, w: "80px", cell: (x) => x.n }, { header: "Average time", right: true, w: "130px", cell: (x) => (x.n ? x.avg : "—") }, { header: "Longest", right: true, w: "120px", cell: (x) => (x.n ? x.top : "—") }]} />
             <span className="text-[13px] text-muted">{tr("A quick job is one screen for small work such as a puncture or a bulb. Time runs from opening the job to its bill.")}</span>
           </RSection>
           <RSection id="m-h" title={tr("By mechanic")}>
             <DataTable label={tr("By mechanic")} min={680} rows={r.mechanics} rowKey={(m) => m.membershipId} empty={tr("No jobs closed in these dates.")}
-              cols={[{ header: "Mechanic", w: "minmax(0,1.4fr)", cell: (m) => m.name }, { header: "Full", right: true, w: "70px", cell: (m) => m.full }, { header: "Quick", right: true, w: "70px", cell: (m) => m.quick }, { header: "Total", right: true, w: "70px", cell: (m) => <b>{m.total}</b> }, { header: "Avg full job", right: true, w: "120px", cell: (m) => (m.full ? dur(m.avgFullDays, m.avgFullMins) : "—") }, { header: "Days present", right: true, w: "120px", cell: (m) => (m.daysMarked ? tr("{a} of {b}", { a: m.daysPresent, b: m.daysMarked }) : "—") }]} />
+              cols={[{ header: "Mechanic", w: "minmax(0,1.4fr)", cell: (m) => m.name }, { header: "Full", right: true, w: "70px", cell: (m) => m.full }, { header: "Quick", right: true, w: "70px", cell: (m) => m.quick }, { header: "Total", right: true, w: "70px", cell: (m) => <b>{m.total}</b> }, { header: "Avg full job", right: true, w: "120px", cell: (m) => (m.full ? dur(m.avgFullDays, m.avgFullMins, tr) : "—") }, { header: "Days present", right: true, w: "120px", cell: (m) => (m.daysMarked ? tr("{a} of {b}", { a: m.daysPresent, b: m.daysMarked }) : "—") }]} />
             <span className="text-[13px] text-muted">{tr("The mechanic is the one picked on New job. Days present come from the")} <Link href="/app/attendance" className="underline">{tr("Attendance")}</Link> {tr("register. Jobs are counted on the day they close.")}</span>
           </RSection>
         </>

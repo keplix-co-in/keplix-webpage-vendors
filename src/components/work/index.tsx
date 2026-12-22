@@ -129,7 +129,7 @@ export function NoAccess({ need, person, role, phone }: { need: string; person?:
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>
       </span>
       <h2 className="m-0 font-heading text-2xl font-bold tracking-[-0.02em]">{tr("This page is not part of your role")}</h2>
-      <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person ?? "You"} {person ? "is" : "are"} {tr("set up as")} <strong>{role ?? tr("this role")}</strong>{tr(". Seeing this needs the “")}{need}{tr("” permission. Only the owner can change roles.")}</p>
+      <p className="m-0 max-w-[460px] text-[15px] leading-relaxed text-ink-2">{role ? <>{person ?? "You"} {person ? "is" : "are"} {tr("set up as")} <strong>{role}</strong>{tr(". Seeing this needs the “")}{need}{tr("” permission. Only the owner can change roles.")}</> : tr("Your role does not have the “{a}” permission. Only the owner can change roles.", { a: need })}</p>
       <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><ALink kind="primary" href="/app/today">{tr("Back to Today")}</ALink></div>
     </section>
     </>

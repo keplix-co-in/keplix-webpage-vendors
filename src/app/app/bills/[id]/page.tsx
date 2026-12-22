@@ -33,7 +33,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can("bills.view");
   const q = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id), enabled: allowed });
-  const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
+  const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && !!me?.garage.upiId && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
   const [reason, setReason] = useState("");
   const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
   const [reverseId, setReverseId] = useState<string | null>(null); const [why, setWhy] = useState("");
@@ -58,7 +58,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const icon = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
   return (
     <Page>
-      <TitleBlock title={`${title} ${no}`} subtitle={`${b.customer?.name ?? tr("Customer")}${car ? ` · ${car}` : ""} · made ${fmtDate(b.issuedAt)}. This is what the customer gets.`}>
+      <TitleBlock title={`${title} ${no}`} subtitle={`${b.customer?.name ?? tr("Customer")}${car ? ` · ${car}` : ""} · ${tr("made {a}. This is what the customer gets.", { a: fmtDate(b.issuedAt) })}`}>
         <ALink href="/app/bills">{icon("M15 6l-6 6 6 6")}{tr("All bills")}</ALink>
       </TitleBlock>
       <div className="flex flex-wrap items-start gap-6">
@@ -104,7 +104,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
                   <div className="flex justify-between"><dt>{tr("SGST")} {taxLabel ? `${taxLabel / 2}%` : ""}</dt><dd className="m-0 tabular-nums">{money2(b.sgstPaise)}</dd></div>
                 </> : b.taxPaise > 0 && <div className="flex justify-between"><dt>{tr("Tax")}</dt><dd className="m-0 tabular-nums">{money2(b.taxPaise)}</dd></div>}
                 <div className="flex justify-between border-t border-line pt-1.5 font-bold"><dt>{tr("Total")}</dt><dd className="m-0 tabular-nums">{money2(b.totalPaise)}</dd></div>
-                <div className={`flex justify-between font-bold ${paid ? "text-ok-bright" : "text-bad"}`}><dt>{paid ? `Paid by ${lastPay?.method?.toUpperCase() ?? "UPI"}` : tr("Balance due")}</dt><dd className="m-0 tabular-nums">{money2(paid ? b.paidPaise : bal)}</dd></div>
+                <div className={`flex justify-between font-bold ${paid ? "text-ok-bright" : "text-bad"}`}><dt>{paid ? tr("Paid by {a}", { a: lastPay?.method?.toUpperCase() ?? "UPI" }) : tr("Balance due")}</dt><dd className="m-0 tabular-nums">{money2(paid ? b.paidPaise : bal)}</dd></div>
               </dl>
             </div>
             {b.cancelReason && <p className="m-0 text-sm text-bad">{tr("Cancelled: {a}", { a: b.cancelReason })}</p>}
@@ -117,8 +117,8 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <section aria-label={tr("Bill status")} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
             <div className="flex items-center justify-between"><span className="text-[13px] font-semibold text-ink-2">{tr("Status")}</span><Chip tone={st[1]}>{st[0]}</Chip></div>
-            <span className="font-heading text-[32px] font-bold tabular-nums">{paid ? `${formatPaise(b.paidPaise)} received` : `${formatPaise(bal)} due`}</span>
-            <span className="text-sm text-ink-2">{paid && lastPay ? `Paid by ${lastPay.method.toUpperCase()}${lastPay.createdAt ? ` at ${fmtTime(lastPay.createdAt)}` : ""}.${lastPay.utr ? tr(" UTR {a},", { a: lastPay.utr }) : ""} confirmed${lastPay.confirmedByName ? ` by ${lastPay.confirmedByName}` : ""}.` : open ? (b.paidPaise > 0 ? tr("{a} received so far.", { a: formatPaise(b.paidPaise) }) : tr("Nothing received yet. Send the bill, the customer can pay by UPI from the link.")) : tr("This bill was cancelled.")}</span>
+            <span className="font-heading text-[32px] font-bold tabular-nums">{paid ? tr("{a} received", { a: formatPaise(b.paidPaise) }) : tr("{a} due", { a: formatPaise(bal) })}</span>
+            <span className="text-sm text-ink-2">{paid && lastPay ? `${tr("Paid by {a}", { a: lastPay.method.toUpperCase() })}${lastPay.createdAt ? `, ${fmtTime(lastPay.createdAt)}` : ""}.${lastPay.utr ? ` UTR ${lastPay.utr}.` : ""} ${lastPay.confirmedByName ? tr("Confirmed by {a}.", { a: lastPay.confirmedByName }) : tr("Confirmed.")}` : open ? (b.paidPaise > 0 ? tr("{a} received so far.", { a: formatPaise(b.paidPaise) }) : tr("Nothing received yet. Send the bill, the customer can pay by UPI from the link.")) : tr("This bill was cancelled.")}</span>
             {open && b.payUrl && !paid && roleKey !== "accountant" && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(waText)}`}>{icon("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Send on WhatsApp")}</a>}
             {open && !paid && can("payments.record") && <button type="button" onClick={() => setPanel(true)} className={btnClass("secondary")}>{icon("M3 7h18v10H3zM12 10v4")}{tr("Record payment")}</button>}
             <button type="button" onClick={() => window.print()} className={btnClass("secondary")}>{icon("M12 3v12M7 10l5 5 5-5M4 21h16")}{tr("Download PDF")}</button>

@@ -39,7 +39,7 @@ function CreditNote() {
       {made && (
         <div role="status" className="flex flex-col gap-2 rounded-xl bg-[#d8f3e1] px-4 py-3 text-[#135c32]">
           <b>{made.status === "created" ? tr("Created") : tr("Sent to the owner to approve")} · {made.no}</b>
-          <span className="text-sm">{tr("Against invoice")} {b ? billNo(b.number, b.issuedAt, b.invoiceNo) : ""} · {formatPaise(made.totalPaise)} {made.mode === "udhaar" ? tr("taken off what they owe") : tr("refunded by {a}", { a: made.mode.toUpperCase() })} {tr("to")} {made.customerName}{b ? ` · bill now ${formatPaise(b.totalPaise - (made.status === "created" ? made.totalPaise : 0))}` : ""}</span>
+          <span className="text-sm">{tr("Against invoice")} {b ? billNo(b.number, b.issuedAt, b.invoiceNo) : ""} · {formatPaise(made.totalPaise)} {made.mode === "udhaar" ? tr("taken off what they owe") : tr("refunded by {a}", { a: made.mode.toUpperCase() })} {tr("to")} {made.customerName}{b ? tr(" · bill now {a}", { a: formatPaise(b.totalPaise - (made.status === "created" ? made.totalPaise : 0)) }) : ""}</span>
           <span className="flex gap-3 text-sm font-semibold"><button type="button" className="font-semibold underline" onClick={() => window.print()}>{tr("Print credit note")}</button>{b?.customer?.phone && <a href={waLink(b.customer.phone, `Credit note ${made.no} for ${formatPaise(made.totalPaise)} against invoice ${billNo(b.number, b.issuedAt, b.invoiceNo)}.`)} target="_blank" rel="noreferrer">{tr("Send on WhatsApp")}</a>}</span>
         </div>
       )}
