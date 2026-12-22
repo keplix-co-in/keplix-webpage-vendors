@@ -61,6 +61,9 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
     setBusy(true);
     try { await api.submitUtr(billId, sig, utr); setSent(true); setFix(false); await q.refetch(); } catch (x) { setErr(x instanceof Error ? x.message : "Could not send. Try again."); } finally { setBusy(false); }
   }
+  // The whole amount is already reported as paid and waiting for the garage: asking for it again could make the customer pay twice.
+  const reported = !paid && (sent || (d.pendingPayment?.amountPaise ?? 0) >= due);
+  const showForm = !sent && (!d.pendingPayment || fix);
   const payAmount = formatPaise(d.upiAmountPaise ?? due);
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col bg-paper text-ink">
@@ -98,17 +101,17 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
           {(d.declined ?? []).length > 0 && <span className="text-[13px] text-muted">You said no to {d.declined!.join(", ")}. Not charged.</span>}
           {b.paidPaise > 0 && !paid && <div className="flex justify-between text-sm text-ink-2"><span>Paid so far</span><span className="tabular-nums">{formatPaise(b.paidPaise)}</span></div>}
         </section>
-        {!paid && b.status !== "cancelled" && (
+        {!paid && b.status !== "cancelled" && (!reported || showForm) && (
           <section className={`${card} gap-3.5`} aria-label="Pay">
-            {d.upiUri ? <>
+            {reported ? null : d.upiUri ? <>
               <a href={d.upiUri} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-[18px] text-base font-semibold text-white no-underline hover:bg-accent-dark">{t(`Pay ${payAmount} with any UPI app`, `किसी भी UPI ऐप से ${payAmount} दें`)}</a>
               <div className="flex items-center gap-3.5">
                 <UpiQr uri={d.upiUri} />
                 <div className="flex flex-col gap-1 text-sm text-ink-2"><span className="font-semibold text-ink">Or scan from another phone</span><span>No fee. Money goes straight to the garage.</span></div>
               </div>
             </> : <p className="m-0 rounded-lg bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]">Online UPI payment is not set up for this garage yet. Please pay at the counter, or pay the garage by UPI directly and enter the UTR below.</p>}
-            {(!sent && (!d.pendingPayment || fix)) && (
-              <form onSubmit={submit} className="flex flex-col gap-1.5 border-t border-[#f0ece4] pt-3">
+            {showForm && (
+              <form onSubmit={submit} className={`flex flex-col gap-1.5 ${reported ? "" : "border-t border-[#f0ece4] pt-3"}`}>
                 <label htmlFor="utr" className="text-sm font-semibold text-ink-2">{t("Already paid? Enter the 12-digit UTR", "पहले ही दे दिया? 12 अंकों का UTR डालें")}</label>
                 <div className="flex gap-2">
                   <input id="utr" inputMode="numeric" maxLength={12} placeholder="e.g. 412345670281" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} aria-invalid={err ? true : undefined}

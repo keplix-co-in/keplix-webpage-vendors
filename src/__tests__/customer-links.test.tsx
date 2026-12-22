@@ -55,6 +55,20 @@ it("a reported UTR shows Waiting, never Paid, and keeps the fix link", async () 
   fireEvent.click(screen.getByText("I typed the wrong UTR. Fix it"));
   expect(await screen.findByLabelText(/12-digit UTR/)).toBeTruthy();
 });
+it("a bill already paid by UPI does not ask for the same money again while the garage checks", async () => {
+  publicBill.mockResolvedValue({ ...bill, pendingPayment: { utrLast4: "0281", amountPaise: 118, at: "2026-12-09T11:32:00Z" } });
+  wrap(<PayView billId="b1" sig="s" />);
+  await screen.findByText("Waiting for the garage to confirm");
+  expect(screen.queryByText(/with any UPI app/)).toBeNull();
+  fireEvent.click(screen.getByText("I typed the wrong UTR. Fix it"));
+  expect(await screen.findByLabelText(/12-digit UTR/)).toBeTruthy();
+  expect(screen.queryByText(/with any UPI app/)).toBeNull();
+});
+it("a part payment being checked still lets the customer pay the rest", async () => {
+  publicBill.mockResolvedValue({ ...bill, pendingPayment: { utrLast4: "0281", amountPaise: 50, at: "2026-12-09T11:32:00Z" } });
+  wrap(<PayView billId="b1" sig="s" />);
+  expect(await screen.findByText(/with any UPI app/)).toBeTruthy();
+});
 it("a confirmed bill shows the receipt card", async () => {
   publicBill.mockResolvedValue({ ...bill, bill: { ...bill.bill, paidPaise: 118, balancePaise: 0 }, lastPayment: { utrLast4: "0281", method: "upi", at: "2026-12-09T11:42:00Z" } });
   wrap(<PayView billId="b1" sig="s" />);
