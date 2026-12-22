@@ -48,7 +48,7 @@ function CustomersInner() {
         {chip("recent", tr("Visited in last 90 days"), counts?.recent)}
         {chip("company", tr("Companies"), counts?.company)}
       </div>
-      {(edit || can("appointments.manage")) && <p className="m-0 flex flex-wrap gap-x-3 text-sm text-ink-2">{edit && <Link href="/app/customers/duplicates" className="font-semibold">{tr("Duplicate customers")}</Link>}{can("appointments.manage") && <><Link href="/app/customers/groups" className="font-semibold">{tr("Customer groups")}</Link><Link href="/app/complaints" className="font-semibold">{tr("Complaints")}</Link><Link href="/app/reminders" className="font-semibold">{tr("Service reminders")}</Link><Link href="/app/reviews" className="font-semibold">{tr("Reviews")}</Link></>}</p>}
+      {(can("roles.manage") || can("appointments.manage")) && <p className="m-0 flex flex-wrap gap-x-3 text-sm text-ink-2">{can("roles.manage") && <Link href="/app/customers/duplicates" className="font-semibold">{tr("Duplicate customers")}</Link>}{can("appointments.manage") && <><Link href="/app/customers/groups" className="font-semibold">{tr("Customer groups")}</Link><Link href="/app/complaints" className="font-semibold">{tr("Complaints")}</Link><Link href="/app/reminders" className="font-semibold">{tr("Service reminders")}</Link><Link href="/app/reviews" className="font-semibold">{tr("Reviews")}</Link></>}</p>}
       {list.isLoading && <Loading />}
       <ErrorNote error={list.error} />
       {empty ? (
@@ -77,7 +77,7 @@ function CustomersInner() {
             })}
             {rows.length === 0 && <div className="px-4 py-8 text-center text-sm text-ink-2">{tr("No customers found.")}</div>}
           </div></div>
-          <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0ece4] px-3.5 py-3 text-[13px] text-muted"><span>{tr("Showing {a} of {b}", { a: rows.length, b: total })}</span><span>{tr("Sorted by last visit")}{edit && <> · <Link href="/app/customers/duplicates" className="font-[650] text-ink">{tr("Find duplicate customers")}</Link></>}</span></div>
+          <div className="flex flex-wrap justify-between gap-2 border-t border-[#f0ece4] px-3.5 py-3 text-[13px] text-muted"><span>{tr("Showing {a} of {b}", { a: rows.length, b: total })}</span><span>{tr("Sorted by last visit")}{can("roles.manage") && <> · <Link href="/app/customers/duplicates" className="font-[650] text-ink">{tr("Find duplicate customers")}</Link></>}</span></div>
         </section>
       )}
       <div className="flex flex-wrap gap-4">

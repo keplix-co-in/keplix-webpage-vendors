@@ -61,29 +61,29 @@ function SearchInner() {
             <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
               <span className="text-base font-[650]">{tr("Nothing found")}</span>
               <span className="text-sm text-ink-2">{tr("No match for “{a}”. Check the spelling or plate, or add this car as new.", { a: term })}</span>
-              {can("jobs.create") && <div><ALink href="/app/customers/new">{tr("Add as a new customer")}</ALink></div>}
+              {can("customers.edit") && <div><ALink href="/app/customers/new">{tr("Add as a new customer")}</ALink></div>}
             </section>
           )}
           {d && d.vehicles.length > 0 && (
             <Group title={tr("Vehicles")} count={d.vehicles.length}>
               {d.vehicles.map((v) => (
-                <Link key={v.id} href={`/app/customers/${v.customerId}`} data-result className={ROW}>
+                <Result key={v.id} to={can("customers.view") ? `/app/customers/${v.customerId}` : null} data-result className={ROW}>
                   <Plate plate={v.plate} size="sm" />
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{carName(v)}{v.fuel ? ` · ${v.fuel}` : ""}</span><span className="truncate text-[13px] text-muted">{[v.customerName, v.lastJob ? (v.lastJob.status === "delivered" ? "delivered" : v.lastJob.status === "ready" ? "ready for pickup" : "in the garage") : "no visit yet"].filter(Boolean).join(" · ")}</span></span>
-                  {chev}
-                </Link>
+                  {can("customers.view") && chev}
+                </Result>
               ))}
             </Group>
           )}
           {d && d.customers.length > 0 && (
             <Group title={tr("Customers")} count={d.customers.length}>
               {d.customers.map((c) => (
-                <Link key={c.id} href={`/app/customers/${c.id}`} data-result className={ROW}>
+                <Result key={c.id} to={can("customers.view") ? `/app/customers/${c.id}` : null} data-result className={ROW}>
                   <span aria-hidden className="inline-grid size-9 flex-none place-items-center rounded-full bg-[#efece5] text-xs font-bold">{c.name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}</span>
                   <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{c.name}</span><span className="truncate text-[13px] text-muted">{c.vehicles.length} {c.vehicles.length === 1 ? "car" : "cars"}{c.vehicles[0] ? ` · ${c.vehicles.map((v) => v.model ?? v.plate).join(", ")}` : ""}</span></span>
                   <span className="text-sm tabular-nums text-ink-2">{showPhone(c.phone)}</span>
-                  {chev}
-                </Link>
+                  {can("customers.view") && chev}
+                </Result>
               ))}
             </Group>
           )}
@@ -122,4 +122,8 @@ function SearchInner() {
   );
 }
 function Keyed() { const p = useSearchParams(); return <SearchInner key={p.get("q") ?? ""} />; }
+function Result({ to, className, children }: { to: string | null; className: string; children: React.ReactNode; "data-result"?: boolean }) {
+  return to ? <Link href={to} data-result className={className}>{children}</Link> : <div className={className}>{children}</div>;
+}
+
 export default function SearchPage() { return <PhoneSplit phone={<PhSearchScreen />}><Suspense fallback={<Loading />}><Keyed /></Suspense></PhoneSplit>; }

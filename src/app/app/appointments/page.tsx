@@ -48,6 +48,11 @@ function TodayRow({ a, onChange }: { a: ApptFull; onChange: () => void }) {
   );
 }
 
+/** A calendar row: a link only for those who may open the appointment. */
+function Row({ to, className, children }: { to: string | null; className: string; children: React.ReactNode }) {
+  return to ? <Link href={to} className={className}>{children}</Link> : <div className={className}>{children}</div>;
+}
+
 export default function Appointments() {
   const tr = useT();
   const fmtDay = fmtDayIn(useLang() === "hi" ? "hi-IN" : "en-IN");
@@ -97,13 +102,13 @@ export default function Appointments() {
                   <span className="font-normal text-ink-2">{items.length ? tr("{a} booked", { a: items.length }) : tr("Nothing booked")}</span>
                 </h2>
                 {items.map((a) => (
-                  <Link key={a.id} href={`/app/appointments/${a.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[#f0ece4] px-3 py-3 text-ink no-underline hover:bg-paper">
+                  <Row key={a.id} to={can("appointments.manage") ? `/app/appointments/${a.id}` : null} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[#f0ece4] px-3 py-3 text-ink no-underline hover:bg-paper">
                     <span className="w-[76px] flex-none whitespace-nowrap text-sm font-[650] tabular-nums">{fmtTime(a.startsAt)}</span>
                     <span className="flex min-w-[180px] flex-1 flex-col"><span className="text-[15px] font-semibold">{a.customer?.name ?? "—"}</span><span className="text-[13px] text-ink-2">{a.serviceNote}</span></span>
                     <span className="min-w-[150px]">{a.vehicle && <Plate plate={a.vehicle.plate} size="sm" />}</span>
                     <Pill s={KIND[a.kind ?? "drop_in"] ?? KIND.drop_in!} />
                     <Pill s={ST[a.status] ?? ST.booked!} />
-                  </Link>
+                  </Row>
                 ))}
               </li>
             ); })}
@@ -125,7 +130,7 @@ export default function Appointments() {
           {pickups.map((a, i) => (
             <div role="row" key={a.id} className="grid grid-cols-[50px_90px_minmax(0,2fr)_110px_110px] items-center gap-3 border-t border-[#f0ece4] py-2.5 text-[15px] max-md:grid-cols-2">
               <span role="cell" className="font-[650] tabular-nums">{i + 1}</span><span role="cell">{tr("Pickup")}</span>
-              <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/appointments/${a.id}`} className="font-semibold text-ink no-underline">{a.customer?.name ?? "—"}</Link><span className="text-[13px] text-muted">{a.pickupAddress ?? ""}</span></span>
+              <span role="cell" className="flex min-w-0 flex-col">{can("appointments.manage") ? <Link href={`/app/appointments/${a.id}`} className="font-semibold text-ink no-underline">{a.customer?.name ?? "—"}</Link> : <span className="font-semibold">{a.customer?.name ?? "—"}</span>}<span className="text-[13px] text-muted">{a.pickupAddress ?? ""}</span></span>
               <span role="cell" className="tabular-nums">{fmtTime(a.startsAt)}</span><span role="cell"><Pill s={ST[a.status] ?? ST.booked!} /></span>
             </div>
           ))}

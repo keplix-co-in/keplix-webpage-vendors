@@ -125,7 +125,8 @@ export default function Today() {
     needs.push({ key: "pays", title: tr("{payments} to check", { payments: plural(pays.length, "UPI payment") }), note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/bills", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
   }
   if (counter) {
-    for (const a of (d?.partAsks ?? []).slice(0, 2)) {
+    // only someone who may price a part can approve it
+    for (const a of (can("jobs.prices") ? d?.partAsks ?? [] : []).slice(0, 2)) {
       needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `${tr("For {a}", { a: jobNo(a.number) })} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: `${a.by ? firstName(a.by) : "A mechanic"} asked for ${a.part.toLowerCase()}`, phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
     }
     // one row per car, so each WhatsApp message goes to that car's customer

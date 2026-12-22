@@ -65,7 +65,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
             </div>
             {a.customerNote && <div className="rounded-xl border border-[#efece5] bg-paper px-3.5 py-3 text-sm"><span className="font-[650]">{tr("Customer note.")}</span> {a.customerNote}</div>}
             <div className="flex flex-wrap items-center gap-2.5 text-sm text-ink-2">
-              {a.remindDayBefore && a.status !== "cancelled" && <><span className="inline-flex items-center gap-1.5">{IC("M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z")}{tr("Reminder goes out the day before, 6 pm")}</span><span>·</span></>}
+              {a.remindDayBefore && a.status !== "cancelled" && <><span className="inline-flex items-center gap-1.5">{IC("M12 8v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z")}{tr("Send a reminder the day before")}</span><span>·</span></>}
               <span>{tr("Booked")}{a.bookedBy ? ` by ${a.bookedBy}` : ""} {tr("on")} {dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
             </div>
           </Card>
@@ -77,7 +77,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
           <Card id="d3" title={tr("Messages")}>
             <div className="flex flex-col gap-2.5">
               {a.sendWhatsapp !== false && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{confirmText}<br /><span className="text-xs text-ink-2">{tr("Confirmation text for {a}", { a: first })}</span></div>}
-              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{tr("Reminder: kal aapki")} {carName(a.vehicle)} {tr("ki service hai.")}<br /><span className="text-xs text-ink-2">{tr("Scheduled for 6 pm the day before")}</span></div>}
+              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{tr("Reminder: kal aapki")} {carName(a.vehicle)} {tr("ki service hai.")}<br /><span className="text-xs text-ink-2">{tr("Send this yourself the day before")}</span>{a.customer?.phone && sendWa && <a href={waLink(a.customer.phone, `${tr("Reminder: kal aapki")} ${carName(a.vehicle)} ${tr("ki service hai.")}`) ?? undefined} target="_blank" rel="noreferrer" className="ml-2 text-xs font-semibold">{tr("Send reminder")}</a>}</div>}
             </div>
             <div className="flex flex-wrap items-end gap-2.5">
               <div className="flex min-w-[220px] flex-1 flex-col gap-1.5"><label htmlFor="ad-msg" className="text-[13px] font-semibold text-ink-2">{tr("Send a message")}</label><input id="ad-msg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={tr("Type in Hindi or English")} className={FIELD_INPUT} /></div>
@@ -90,7 +90,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-day" className="text-[13px] font-semibold text-ink-2">{tr("New day")}</label><input id="ad-day" type="date" min={todayIST()} value={rDay} onChange={(e) => { setRDay(e.target.value); setRSlot(""); }} className={FIELD_INPUT} /></div>
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-slot" className="text-[13px] font-semibold text-ink-2">{tr("New slot")}</label>
                   <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? tr("Closed") : tr("Choose…")}</option>{slots.data?.slots.map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} {tr("free")}</option>)}</select>
-                  <span className="text-[13px] text-muted">{tr("The customer is told on WhatsApp.")}</span></div>
+                  <span className="text-[13px] text-muted">{tr("After moving it, tap Send on WhatsApp to tell the customer.")}</span></div>
               </div>
               <div className="flex gap-2.5"><Btn disabled={!rSlot || patch.isPending} onClick={() => patch.mutate({ startsAt: istLocalToIso(`${rDay}T${rSlot}`), status: "booked" })}>{IC("M5 12l5 5 9-10")}{tr("Move appointment")}</Btn><Btn kind="secondary" onClick={() => setPanel("")}>{tr("Keep as it is")}</Btn></div>
             </Card>

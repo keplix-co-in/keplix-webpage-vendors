@@ -1,4 +1,5 @@
 "use client";
+import { csvCell } from "@/lib/exportFiles";
 import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
@@ -67,10 +68,9 @@ export default function AllJobs() {
   const picked: JobsListRow[] = rows.filter((r) => sel.has(r.id));
 
   function exportCsv(list: JobsListRow[]) {
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const head = ["Job", "Date in", "Vehicle", "Customer", "Work", "Mechanic", "Status", ...(canMoney ? ["Amount", "Paid"] : [])];
-    const lines = list.map((r) => [jobNo(r.number), dateIn(r.createdAt), r.plate ?? "", r.customerName ?? "", r.complaint, r.assignedTo?.name ?? "Not given", r.status, ...(canMoney ? [r.amountPaise !== undefined ? String(r.amountPaise / 100) : "", r.payment ?? ""] : [])].map((x) => esc(String(x))).join(","));
-    const url = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...lines].join("\n")], { type: "text/csv" }));
+    const lines = list.map((r) => [jobNo(r.number), dateIn(r.createdAt), r.plate ?? "", r.customerName ?? "", r.complaint, r.assignedTo?.name ?? "Not given", r.status, ...(canMoney ? [r.amountPaise !== undefined ? String(r.amountPaise / 100) : "", r.payment ?? ""] : [])].map((x) => csvCell(String(x))).join(","));
+    const url = URL.createObjectURL(new Blob([[head.map(csvCell).join(","), ...lines].join("\n")], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = "jobs.csv"; a.click(); URL.revokeObjectURL(url);
   }
 

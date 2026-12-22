@@ -68,4 +68,11 @@ export const HI_FIXES: Record<string, string> = {
   "Fluids": "तरल पदार्थ",
   "Lubricants": "लुब्रिकेंट",
   "Your own name, shown on jobs and in the audit log.": "आपका अपना नाम, जो जॉब और ऑडिट लॉग में दिखता है।",
+  "Send the link again": "लिंक फिर भेजें",
+  "Change the estimate": "एस्टीमेट बदलें",
+  "Sent. Waiting for the customer's answer.": "भेज दिया। ग्राहक के जवाब का इंतज़ार है।",
+  "You send it with one tap from the appointment page.": "आप अपॉइंटमेंट पेज से एक टैप में भेजते हैं।",
+  "Send a reminder the day before": "एक दिन पहले रिमाइंडर भेजें",
+  "Send this yourself the day before": "यह एक दिन पहले आप खुद भेजें",
+  "After moving it, tap Send on WhatsApp to tell the customer.": "बदलने के बाद ग्राहक को बताने के लिए WhatsApp पर भेजें दबाएँ।",
 };

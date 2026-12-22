@@ -25,6 +25,8 @@ export const steps = {
   setMechanic: (id: string, mechanicId: string | null) => send("PATCH", `/jobs/${id}`, { mechanicId }),
   /** The discount lives on the estimate (the estimate is now part of the job card). */
   estimate: (id: string) => get(`/jobs/${id}/estimate`),
+  sendEstimate: (id: string) => send("POST", `/jobs/${id}/estimate/send`),
+  newEstimateVersion: (id: string) => send("POST", `/jobs/${id}/estimate/new-version`),
   setDiscount: (id: string, discountPaise: number) => send("PATCH", `/jobs/${id}/estimate`, { discountPaise }),
   handover: (id: string) => get(`/jobs/${id}/handover`),
   saveHandover: (id: string, b: J) => send("PUT", `/jobs/${id}/handover`, b),

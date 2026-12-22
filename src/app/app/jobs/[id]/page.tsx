@@ -16,7 +16,9 @@ import { RemoveReason } from "@/components/jobflow/RemoveReason";
 import { ItemCard } from "@/components/jobflow/ItemCard";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PhJobWork } from "@/components/phone/PhJobWork";
-import { steps, waLink } from "@/lib/steps";
+import { steps } from "@/lib/steps";
+import { AskPart } from "@/components/jobflow/AskPart";
+import { SendEstimate } from "@/components/jobflow/SendEstimate";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, pairLabour, type Approval } from "@/lib/jobflow";
 import { WorkDoneActions } from "@/components/jobflow/Actions";
 import { PartAsks } from "@/components/jobflow/PartAsks";
@@ -180,7 +182,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             )}
           {j.status === "delivered" || j.bill ? (
             <>
-              {j.bill && !isMech && <ALink href={`/app/bills/${j.bill.id}`}>{tr("Open bill")}</ALink>}
+              {j.bill && !isMech && can("bills.view") && <ALink href={`/app/bills/${j.bill.id}`}>{tr("Open bill")}</ALink>}
               {j.bill && j.status !== "delivered" && canBill && <ALink kind="primary" href={`/app/jobs/${id}/handover`}>{tr("Go to handover")}</ALink>}
             </>
           ) : j.status === "ready" ? (
@@ -189,7 +191,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions blocked={workDoneBlocked(j.status, lines) ? tr("Nothing is approved yet. Get the customer's yes first.") : undefined} canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
           )}
           {!isMech && j.status === "delivered" && !j.bill && !!j.cancelledBills?.length && canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill again")}</ALink>}
-          {!isMech && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">{tr("Bill #")}{c.number} {tr("was cancelled")}{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
+          {!isMech && can("bills.view") && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">{tr("Bill #")}{c.number} {tr("was cancelled")}{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
               <ALink href={`/app/jobs/${id}/print`}>{tr("Print job card")}</ALink>
           </RailCard>
           <Section id="cust-h" title={tr("Customer and mechanic")} className="gap-2.5">
@@ -212,6 +214,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
             </div>
           </Section>
       </>}>
+          {isMech && !locked && j.status !== "ready" && <AskPart jobId={id} onSent={refresh} />}
           <TimeNeeded jobId={id} value={j.estHours} canEdit={!locked && can("jobs.edit") && can("jobs.view_all")} />
           {!locked && showMoney && !isMech && can(["jobs.prices", "jobs.edit"]) && (
             <section aria-labelledby="est-h" className={`${started ? "order-last " : ""}flex flex-col gap-3.5 rounded-2xl border-2 border-[#c2410c] bg-white p-5`}>
@@ -226,7 +229,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
                 </ul>
               )}
                   <div className="flex flex-wrap gap-2">
-                    {can("jobs.edit") && toSend.length > 0 && <a className={btnClass("secondary")} target="_blank" rel="noreferrer" href={waLink(j.customer?.phone, `Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${toSend.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}. Please reply YES to approve.`)}><Ico d={ICON.send} />{started ? tr("Send new lines for approval") : tr("Send estimate on WhatsApp")}</a>}
+                    {can("jobs.edit") && <SendEstimate jobId={id} hasNew={toSend.length > 0} label={started ? tr("Send new lines for approval") : tr("Send estimate on WhatsApp")} phone={j.customer?.phone}
+                      text={`Namaste ${(j.customer?.name ?? "").split(" ")[0]} ji, ${started ? "more work is needed on" : "here is the estimate for"} your ${carName(j.vehicle)}: ${toSend.map((l) => `${l.name} ${formatPaise(l.totalPaise)}`).join(", ")}.`} onSent={refresh} />}
                     {can("jobs.edit") && toSend.length > 0 && <Btn kind="secondary" type="button" disabled={yesOnCall.isPending || priced.length === 0} onClick={() => { if (window.confirm(tr("Did {a} say yes to {b} on the phone?", { a: j.customer?.name ?? tr("the customer"), b: priced.length === 1 ? tr("1 line") : tr("{n} lines", { n: priced.length }) }))) yesOnCall.mutate(priced.map((l) => l.id)); }}><Ico d={ICON.check} />{tr("Customer said yes on call")}</Btn>}
                   </div>
               {toSend.length > priced.length && <span className="text-[13px] font-semibold text-[#7a4b05]">{tr("A line at ₹0 cannot be approved on call. Remove it and add it again with a price.")}</span>}

@@ -136,7 +136,7 @@ export default function NewAppointmentPage() {
           </dl>
           {link && <a href={link} target="_blank" rel="noreferrer" className={`${btnClass("primary")} w-full justify-center`}>{tr("Send confirmation on WhatsApp")}</a>}
           <div className="grid w-full grid-cols-2 gap-2.5">
-            <Link href={`/app/appointments/${done.a.id}`} className={`${btnClass("secondary")} justify-center`}>{tr("Open appointment")}</Link>
+            {can("appointments.manage") && <Link href={`/app/appointments/${done.a.id}`} className={`${btnClass("secondary")} justify-center`}>{tr("Open appointment")}</Link>}
             <button type="button" className={`${btnClass("secondary")} justify-center`} onClick={() => { save.reset(); reset(); setFind(""); setSvc(""); setOther(""); setSlot(""); setPickup(false); setAddr(""); setNote(""); }}>{tr("Book another")}</button>
           </div>
           <Link href="/app/appointments" className="text-sm font-semibold">{tr("Back to appointments")}</Link>
@@ -228,7 +228,7 @@ export default function NewAppointmentPage() {
             {pickup && <LField id="an-addr" label={tr("Pickup address")} hint={tr("The driver sees this and the customer phone number.")}><input id="an-addr" value={addr} onChange={(e) => setAddr(e.target.value)} className={FIELD_INPUT} /></LField>}
             <LField id="an-note" label={tr("Notes for the garage")}><textarea id="an-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} /></LField>
             <Row title={tr("Send confirmation on WhatsApp")} note={tr("A ready message you send with one tap.")} on={wa} set={setWa} />
-            <Row title={tr("Remind one day before")} note={tr("Goes out at 6 pm the day before.")} on={remind} set={setRemind} />
+            <Row title={tr("Remind one day before")} note={tr("You send it with one tap from the appointment page.")} on={remind} set={setRemind} />
           </div>
         </details>
         {err && <span role="alert" className="text-sm font-semibold text-bad">{err}</span>}
