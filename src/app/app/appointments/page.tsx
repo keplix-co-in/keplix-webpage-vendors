@@ -73,7 +73,7 @@ export default function Appointments() {
     <Page>
       <TitleBlock title={tr("Appointments")} subtitle={`${tr("Bookings for pick-up and drop, periodic services and walk-in slots.")} ${view === "week" ? tr("Week of ") : ""}${range}.`}>
         {can("appointments.manage") && <ALink href="/app/settings/booking">{tr("Booking settings")}</ALink>}
-        <ALink kind="primary" href="/app/appointments/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>{tr("New appointment")}</ALink>
+        {(can("appointments.manage") || can("appointments.create")) && <ALink kind="primary" href="/app/appointments/new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>{tr("New appointment")}</ALink>}
       </TitleBlock>
       <div className="flex flex-wrap items-center gap-3.5">
         <Segmented label={tr("Calendar view")} value={view} onChange={setView} options={[{ value: "day", label: tr("Day") }, { value: "week", label: tr("Week") }]} />

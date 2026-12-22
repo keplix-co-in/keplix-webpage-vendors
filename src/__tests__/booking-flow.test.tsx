@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-const perms = vi.hoisted(() => ({ list: [] as string[] }));
-vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useMe: () => ({ data: { permissions: perms.list, user: { name: "T" }, role: { name: "Manager", key: "manager" }, garage: { name: "Test garage" } } }) }));
+const perms = vi.hoisted(() => ({ list: [] as string[], role: "manager" }));
+const lookup = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/steps", async (orig) => { const m = await orig<typeof import("@/lib/steps")>(); return { ...m, steps: { ...m.steps, lookup } }; });
+vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useMe: () => ({ data: { permissions: perms.list, user: { name: "T" }, role: { name: "Manager", key: perms.role }, garage: { name: "Test garage" } } }) }));
 const mocks = vi.hoisted(() => ({ customers: vi.fn(), addCustomer: vi.fn(), addVehicle: vi.fn(), serviceNames: vi.fn(), slots: vi.fn(), book: vi.fn(), workload: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => {
   const m = await orig<typeof import("@/lib/api")>();
@@ -27,7 +29,7 @@ const manager = ["appointments.view", "appointments.manage", "customers.view", "
 
 beforeEach(() => {
   vi.clearAllMocks();
-  perms.list = manager;
+  perms.list = manager; perms.role = "manager";
   mocks.customers.mockResolvedValue([]);
   mocks.serviceNames.mockResolvedValue({ fromCatalogue: true, services: [{ id: "s1", name: "Brake job", time: "45 min", online: true }] });
   mocks.slots.mockResolvedValue({ open: true, reason: null, capacity: 4, slots: [{ time: "10:30", free: 3, capacity: 4 }] });
@@ -76,6 +78,39 @@ describe("one booking form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Book appointment" }));
     await waitFor(() => expect(mocks.book).toHaveBeenCalledWith(expect.objectContaining({ customerId: "c2", vehicleId: "v9", serviceNote: "Horn fix" })));
     expect(mocks.addCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe("mechanic booking", () => {
+  const mechanic = () => { perms.role = "mechanic"; perms.list = ["appointments.view", "appointments.create", "customers.view", "jobs.create"]; };
+  const slot = async () => { type("Or type another service", "Horn fix"); fireEvent.click(await screen.findByRole("button", { name: /10:30/ })); fireEvent.click(screen.getByRole("button", { name: "Book appointment" })); };
+  it("adds a new customer inside the booking and never touches the customer list", async () => {
+    mechanic();
+    lookup.mockResolvedValue({ customer: null, vehicles: [] });
+    mocks.book.mockResolvedValue({ id: "a3", number: 9, customer: { id: "c3" } });
+    wrap(<NewAppointment />);
+    type("Number plate", "HR26EB1092");
+    await screen.findByText("No customer found.");
+    type("Customer name", "Meera");
+    type("Phone (WhatsApp)", "98110 22457");
+    expect(screen.queryByLabelText("Make (optional)")).not.toBeInTheDocument();
+    await slot();
+    await screen.findByText(/Booked A-0009 for Meera/);
+    expect(mocks.book).toHaveBeenCalledWith(expect.objectContaining({ customer: { name: "Meera", phone: "9811022457" }, plate: "HR26EB1092" }));
+    expect(mocks.customers).not.toHaveBeenCalled();
+    expect(mocks.addCustomer).not.toHaveBeenCalled();
+    expect(mocks.addVehicle).not.toHaveBeenCalled();
+  });
+  it("finds a saved car by its number plate", async () => {
+    mechanic();
+    lookup.mockResolvedValue({ customer: { id: "c2", name: "Neha", phone: "98XXXXXX00" }, vehicles: [{ id: "v9", plate: "DL8CAF4421" }] });
+    mocks.book.mockResolvedValue({ id: "a2", number: 8 });
+    wrap(<NewAppointment />);
+    type("Number plate", "DL8CAF4421");
+    fireEvent.click(await screen.findByRole("button", { name: "Neha, DL8CAF4421" }));
+    await slot();
+    await waitFor(() => expect(mocks.book).toHaveBeenCalledWith(expect.objectContaining({ customerId: "c2", vehicleId: "v9" })));
+    expect(mocks.customers).not.toHaveBeenCalled();
   });
 });
 

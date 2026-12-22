@@ -6,7 +6,7 @@ export const ALL_PERMISSIONS = [
   "udhaar.manage","money.view",
   "stock.view","stock.edit","stock.costs","purchases.manage","suppliers.view","suppliers.pay",
   "expenses.view","expenses.create","cash.close","reports.view","attendance.view","attendance.manage",
-  "appointments.view","appointments.manage",
+  "appointments.view","appointments.manage","appointments.create",
 ] as const;
 export type Permission = (typeof ALL_PERMISSIONS)[number];
 

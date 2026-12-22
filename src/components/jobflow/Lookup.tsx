@@ -3,6 +3,7 @@ import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { steps } from "@/lib/steps";
+import { useCan, useMe } from "@/hooks/useMe";
 import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
 import { formatPlate } from "@/lib/plate";
 import { ALink, Btn, FIELD_INPUT, FIELD_LABEL, carName } from "@/components/work";
@@ -26,6 +27,8 @@ export interface LookupActions {
 
 export function Lookup({ onChange, initial = "", actions }: { onChange: (s: LookupState) => void; initial?: string; actions?: LookupActions }) {
   const tr = useT();
+  const can = useCan(); const mechanic = useMe().data?.role.key === "mechanic";
+  const canQuick = can("bills.create");
   const qc = useQueryClient();
   const [q, setQ] = useState(initial);
   const [pick, setPick] = useState<string | "new" | null>(null);
@@ -80,16 +83,16 @@ export function Lookup({ onChange, initial = "", actions }: { onChange: (s: Look
               {actions && vehicle && (!(vehicle as { openJob?: unknown }).openJob || separate) && (
                 <>
                   <Btn onClick={actions.onStart} className="min-h-[52px] px-6 text-base">{tr("Start new job for this car")}</Btn>
-                  <ALink href={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`}>{tr("Quick job")}</ALink>
+                  {canQuick && <ALink href={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`}>{tr("Quick job")}</ALink>}
                 </>
               )}
-              <ALink href={`/app/customers/${customer.id}`}>{tr("View history")}</ALink>
+              {!mechanic && <ALink href={`/app/customers/${customer.id}`}>{tr("View history")}</ALink>}
             </div>
           </div>
           {actions && (
             <FoundActions vehicle={vehicle} ctx={ctx} separate={separate} onSeparate={setSeparate} ownerSame={ownerSame} onOwnerSame={() => setOwnerSame(true)}
               typedPhone={phoneKey} onMoved={() => { setOwnerSame(false); setTyped(""); void qc.invalidateQueries({ queryKey: ["lookup"] }); }}
-              onAddText={actions.onAddText} onStart={actions.onStart} quickHref={actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}`} hideStart />
+              onAddText={actions.onAddText} onStart={actions.onStart} quickHref={canQuick ? actions.quickHref ?? `/app/jobs/quick?q=${encodeURIComponent(key)}` : undefined} hideStart />
           )}
           {(vehicles.length > 1 || pick === "new" || vehicles.length === 0) && (
             <div className="flex flex-col gap-2">

@@ -12,7 +12,8 @@ import { ALink, Btn, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate,
 import { formatPlate } from "@/lib/plate";
 import { Toggle } from "@/components/work/Toggle";
 import { waLink } from "@/lib/wa";
-import { lookupKind, lookupQuery } from "@/lib/jobflow";
+import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
+import { steps } from "@/lib/steps";
 import { istLocalToIso, todayIST } from "@/lib/dates";
 
 const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -42,16 +43,27 @@ export default function NewAppointmentPage() {
   const [svc, setSvc] = useState(""); const [other, setOther] = useState(""); const [day, setDay] = useState(today); const [slot, setSlot] = useState("");
   const [pickup, setPickup] = useState(false); const [addr, setAddr] = useState(""); const [note, setNote] = useState("");
   const [wa, setWa] = useState(true); const [remind, setRemind] = useState(true); const [err, setErr] = useState("");
-  // booking needs manage (POST) and view (the slot list is GET /appointments/slots)
-  const manage = can("appointments.manage") && can("appointments.view"); const canSee = can("customers.view"); const canAdd = can("customers.edit");
+  // booking needs create or manage (POST) and view (the slot list is GET /appointments/slots)
+  const manage = (can("appointments.manage") || can("appointments.create")) && can("appointments.view");
+  // the customer list is closed to mechanics: without it we look up one number plate, and the server adds a new customer while booking
+  const browse = can("customers.view") && me?.role.key !== "mechanic";
+  const direct = browse && can("customers.edit"); const canAdd = can("customers.edit") || can("appointments.create");
   // search only after typing pauses, so one phone number is not ten requests
   const [q, setQ] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(find.trim()), 300); return () => clearTimeout(t); }, [find]);
-  const found = useQuery({ queryKey: ["customers", q], queryFn: () => api.customers(q), enabled: manage && canSee && !cust && q.length >= 3 });
+  const ready = browse ? q.length >= 3 : lookupKind(q) === "plate" && lookupReady(q);
+  const found = useQuery({
+    queryKey: ["customers", browse, q], enabled: manage && !cust && ready,
+    queryFn: async () => {
+      if (browse) return api.customers(q);
+      const r = await steps.lookup(lookupQuery(q));
+      return r.customer ? [{ ...r.customer, vehicles: r.vehicles }] as Awaited<ReturnType<typeof api.customers>> : [];
+    },
+  });
   const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: manage, staleTime: 5 * 60_000 });
   const slots = useQuery({ queryKey: ["slots", day], queryFn: () => apiE.slots(day), enabled: manage });
 
-  const nothing = !cust && q.length >= 4 && found.data?.length === 0;
+  const nothing = !cust && ready && q.length >= 4 && found.data?.length === 0;
   const newCustomer = !cust && (nothing || fresh);
   const carForm = newCustomer || (!!cust && (addingCar || cust.vehicles.length === 0));
   const phoneVal = phone ?? (lookupKind(q) === "phone" ? lookupQuery(q) : "");
@@ -66,22 +78,24 @@ export default function NewAppointmentPage() {
     // Customer, then car, then booking. Each saved step is kept in state, so pressing Book again never makes a second copy.
     mutationFn: async () => {
       let c = cust; let vehicleId = car?.id;
-      if (!c) {
+      if (!c && direct) {
         const made = await api.addCustomer({ name: name.trim(), phone: phoneVal.replace(/\s/g, "") });
         c = { id: made.id, name: made.name, phone: made.phone, vehicles: [] };
         setCust(c);
       }
-      if (carForm && canAdd && plateVal.trim()) {
+      if (c && direct && carForm && plateVal.trim()) {
         const v = await api.addVehicle(c.id, { plate: plateVal.trim(), ...(make.trim() ? { make: make.trim() } : {}), ...(model.trim() ? { model: model.trim() } : {}) });
         c = { ...c, vehicles: [...c.vehicles, v] };
         setCust(c); setVehId(v.id); setAddingCar(false); vehicleId = v.id;
       }
+      const typed = { name: name.trim(), phone: phoneVal.replace(/\s/g, "") };
       const a = await apiE.bookAppointment({
-        customerId: c.id, ...(vehicleId ? { vehicleId } : {}), serviceNote: service,
+        ...(c ? { customerId: c.id } : { customer: typed }), ...(vehicleId ? { vehicleId } : !direct && carForm && plateVal.trim() ? { plate: plateVal.trim() } : {}), serviceNote: service,
         startsAt: istLocalToIso(`${day}T${slot}`), kind: pickup ? "pickup_drop" : /periodic|service/i.test(service) ? "periodic" : "drop_in",
         pickupNeeded: pickup, ...(pickup ? { pickupAddress: addr.trim() } : {}), ...(note.trim() ? { customerNote: note.trim() } : {}), sendWhatsapp: wa, remindDayBefore: remind,
       });
-      return { a, who: c, car: c.vehicles.find((v) => v.id === vehicleId) };
+      const who: Who = c ?? { id: a.customer?.id ?? "", name: typed.name, phone: typed.phone, vehicles: [] };
+      return { a, who, car: who.vehicles.find((v) => v.id === vehicleId) ?? a.vehicle ?? undefined };
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); },
     onSettled: () => { void qc.invalidateQueries({ queryKey: ["customers"] }); },
@@ -136,12 +150,12 @@ export default function NewAppointmentPage() {
       <TitleBlock title={tr("New appointment")} subtitle={tr("Customer, service, day and time.")} />
       <form aria-label={tr("New appointment form")} noValidate className="flex w-full max-w-[720px] flex-col gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Card id="s1" title={tr("Customer and car")}>
-          {!cust && canSee && (
-            <LField id="an-find" label={tr("Phone number or number plate")}>
-              <input id="an-find" type="text" autoComplete="off" value={find} onChange={(e) => { setFind(e.target.value); setFresh(false); setPhone(null); setPlate(null); }} placeholder="98730 55120 or DL 8C AF 4421" className={FIELD_INPUT} />
+          {!cust && (
+            <LField id="an-find" label={browse ? tr("Phone number or number plate") : tr("Number plate")}>
+              <input id="an-find" type="text" autoComplete="off" value={find} onChange={(e) => { setFind(e.target.value); setFresh(false); setPhone(null); setPlate(null); }} placeholder={browse ? "98730 55120 or DL 8C AF 4421" : "DL 8C AF 4421"} className={FIELD_INPUT} />
             </LField>
           )}
-          {!canSee && <p className="m-0 text-sm text-ink-2">{tr("Your role cannot look up customers. Ask the owner or manager.")}</p>}
+          {!cust && !browse && !newCustomer && canAdd && <button type="button" onClick={() => setFresh(true)} className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm font-semibold underline">{tr("Add a new customer")}</button>}
           <ErrorNote error={found.error} />
           {!cust && found.isFetching && <p role="status" className="m-0 text-sm text-ink-2">{tr("Looking…")}</p>}
           {!cust && !fresh && !!found.data?.length && (
@@ -181,8 +195,8 @@ export default function NewAppointmentPage() {
           {carForm && canAdd && (
             <div className="grid gap-3 md:grid-cols-3">
               <LField id="an-plate" label={tr("Number plate")}><input id="an-plate" value={plateVal} onChange={(e) => setPlate(e.target.value)} className={`${FIELD_INPUT} uppercase`} /></LField>
-              <LField id="an-make" label={tr("Make (optional)")}><input id="an-make" value={make} onChange={(e) => setMake(e.target.value)} placeholder={tr("Maruti")} className={FIELD_INPUT} /></LField>
-              <LField id="an-model" label={tr("Model (optional)")}><input id="an-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={tr("Baleno")} className={FIELD_INPUT} /></LField>
+              {direct && <LField id="an-make" label={tr("Make (optional)")}><input id="an-make" value={make} onChange={(e) => setMake(e.target.value)} placeholder={tr("Maruti")} className={FIELD_INPUT} /></LField>}
+              {direct && <LField id="an-model" label={tr("Model (optional)")}><input id="an-model" value={model} onChange={(e) => setModel(e.target.value)} placeholder={tr("Baleno")} className={FIELD_INPUT} /></LField>}
             </div>
           )}
           {newCustomer && canAdd && <p className="m-0 text-[13px] text-muted">{tr("The name, phone and car are saved to book and service this car.")}</p>}

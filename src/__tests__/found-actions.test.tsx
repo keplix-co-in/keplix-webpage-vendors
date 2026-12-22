@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 import { steps } from "@/lib/steps";
 
 const push = vi.fn();
+const who = vi.hoisted(() => ({ role: "manager", perms: ["bills.create"] }));
+vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string) => who.perms.includes(p), useMe: () => ({ data: { role: { key: who.role } } }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/link", () => ({ default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("@/lib/steps", async (orig) => ({ ...(await orig<typeof import("@/lib/steps")>()), steps: { lookup: vi.fn() } }));
@@ -19,7 +21,19 @@ const car = { id: "v1", plate: "HR26EB1092", make: "Hyundai", model: "Creta", fu
 const actions = { onAddText: vi.fn(), onStart: vi.fn(), phoneCheck: true };
 const type = (v = "HR 26 EB 1092") => fireEvent.change(screen.getByLabelText("Number plate or phone number"), { target: { value: v } });
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.clearAllMocks(); who.role = "manager"; who.perms = ["bills.create"]; });
+
+describe("found car: mechanic", () => {
+  it("can start a job but gets no quick job or customer history link", async () => {
+    who.role = "mechanic"; who.perms = ["jobs.create"];
+    vi.mocked(steps.lookup).mockResolvedValue({ customer: owner, vehicles: [car] });
+    wrap(<Lookup onChange={() => undefined} actions={actions} />);
+    type();
+    expect(await screen.findByRole("button", { name: "Start new job for this car" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Quick job" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View history" })).not.toBeInTheDocument();
+  });
+});
 
 describe("found car: open job", () => {
   it("shows the job and offers open, add work and a separate job; blocks a new job until a choice is made", async () => {

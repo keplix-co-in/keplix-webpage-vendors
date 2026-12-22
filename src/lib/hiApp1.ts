@@ -1,6 +1,6 @@
 /** Hindi for appointments, attendance, audit, cash, catalogue, complaints and customers. Keyed by the English text on screen (see hi.ts). */
 export const HI_APP1: Record<string, string> = {
-  "Book appointments": "अपॉइंटमेंट बुक करना", "Find the customer or add a new one.": "ग्राहक खोजें या नया जोड़ें।", "Your role cannot add new customers.": "आपका रोल नया ग्राहक नहीं जोड़ सकता।",
+  "Book appointments": "अपॉइंटमेंट बुक करना", "Add a new customer": "नया ग्राहक जोड़ें", "Find the customer or add a new one.": "ग्राहक खोजें या नया जोड़ें।", "Your role cannot add new customers.": "आपका रोल नया ग्राहक नहीं जोड़ सकता।",
   "Add the customer name and a 10-digit phone number.": "ग्राहक का नाम और 10 अंकों का फ़ोन नंबर डालें।", "Add the number plate.": "नंबर प्लेट डालें।", "Pick or type the service.": "सर्विस चुनें या लिखें।",
   "Pick a day and time.": "दिन और समय चुनें।", "Add the pickup address so the driver can find the car.": "पिकअप का पता डालें ताकि ड्राइवर गाड़ी ढूँढ सके।",
   "No internet connection. Check your connection and try again.": "इंटरनेट नहीं है। कनेक्शन देखें और फिर कोशिश करें।",

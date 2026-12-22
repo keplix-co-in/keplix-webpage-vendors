@@ -282,7 +282,7 @@ export const HI_BILLS: Record<string, string> = {
   "You see only your own jobs. Prices, payments and customer numbers stay with the counter.": "आपको सिर्फ़ अपने जॉब दिखते हैं। रेट, पेमेंट और ग्राहक के नंबर काउंटर के पास रहते हैं।",
   "Tick jobs to assign a mechanic or export them. Ready cars not yet delivered stay in the Ready view until the job is closed.": "मैकेनिक सौंपने या एक्सपोर्ट करने के लिए जॉब चुनें। तैयार पर डिलीवर न हुई गाड़ियाँ जॉब बंद होने तक तैयार वाले व्यू में रहती हैं।",
   "Create job": "जॉब बनाएँ",
-  "Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles.": "जॉब कार्ड सिर्फ़ मालिक और मैनेजर बनाते हैं। ज़रूरत हो तो मालिक से पूछें। रोल स्टाफ़ और रोल में तय होते हैं।",
+  "Your role cannot create job cards. Ask the owner if you need it. Roles are set in Staff and roles.": "आपके रोल से जॉब कार्ड नहीं बन सकता। ज़रूरत हो तो मालिक से पूछें। रोल स्टाफ़ और रोल में तय होते हैं।",
   "our garage": "हमारा गैराज",
   "marks and belongings": "निशान और सामान",
   "New job and check-in": "नया जॉब और चेक-इन",

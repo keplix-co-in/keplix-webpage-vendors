@@ -3,8 +3,8 @@ import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
-import { useCan } from "@/hooks/useMe";
+import { api, type Vehicle } from "@/lib/api";
+import { useCan, useMe } from "@/hooks/useMe";
 import { normalizePlate, formatPlate } from "@/lib/plate";
 import { ErrorNote } from "@/components/ui";
 import { FIELD_INPUT, FIELD_TEXTAREA, carName } from "@/components/work";
@@ -32,7 +32,15 @@ export function PhNewJob() {
   const own = !!names.data?.fromCatalogue; // the garage's own service names are shown as typed
   const options = own ? names.data!.services.map((s) => s.name) : COMPLAINTS;
   const norm = normalizePlate(plate);
-  const match = useQuery({ queryKey: ["plate", norm], queryFn: () => api.vehicles(norm), enabled: norm.length >= 6 });
+  const mechanic = useMe().data?.role.key === "mechanic";
+  const match = useQuery({
+    queryKey: ["plate", norm, mechanic], enabled: norm.length >= 6,
+    queryFn: async () => {
+      if (!mechanic) return api.vehicles(norm);
+      const r = await steps.lookup(norm);
+      return r.customer ? r.vehicles.map((v: Vehicle) => ({ ...v, customerId: r.customer.id, customer: r.customer })) as Vehicle[] : [];
+    },
+  });
   const staff = useQuery({ queryKey: ["staff"], queryFn: api.staff, enabled: can("jobs.assign") && can("staff.view") });
   const found = match.data?.[0];
   const phoneKey = can("customers.phone") && phoneTyped.replace(/\D/g, "").length === 10 ? phoneTyped.replace(/\D/g, "") : "";
@@ -41,7 +49,7 @@ export function PhNewJob() {
   const ctx: LookupContext = extra.data ?? {};
   const car = (extra.data?.vehicles ?? [])[0] as (LookupExtras & { id: string; plate: string }) | undefined;
   const isNew = norm.length >= 6 && !match.isLoading && !found;
-  if (!can("jobs.create")) return <PhDenied text={tr("Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
+  if (!can("jobs.create")) return <PhDenied text={tr("Your role cannot create job cards. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   const complaint = [...chips, more.trim()].filter(Boolean).join(". ");
   const blocked = (!!car?.openJob && !separate) || (!!ctx.ownerMismatch && !ownerSame);
   const ok = !blocked && complaint !== "" && (!!found || (isNew && name.trim() !== "" && validMobile(phone)));
@@ -76,7 +84,7 @@ export function PhNewJob() {
               <input id="ph-phone" type="tel" inputMode="numeric" value={phoneTyped} onChange={(e) => { setPhoneTyped(e.target.value); setOwnerSame(false); }} placeholder={tr("Optional")} className={FIELD_INPUT} /></div>}
             <FoundActions vehicle={car ?? null} ctx={ctx} separate={separate} onSeparate={setSeparate} ownerSame={ownerSame} onOwnerSame={() => setOwnerSame(true)} typedPhone={phoneKey}
               onMoved={() => { setOwnerSame(false); setPhoneTyped(""); void qc.invalidateQueries({ queryKey: ["lookup"] }); void qc.invalidateQueries({ queryKey: ["plate"] }); }}
-              onAddText={(t) => setMore((m) => (m.includes(t) ? m : m ? `${m}. ${t}` : t))} onStart={() => document.getElementById("ph-more")?.focus()} quickHref={`/app/jobs/quick?q=${encodeURIComponent(norm)}`} />
+              onAddText={(t) => setMore((m) => (m.includes(t) ? m : m ? `${m}. ${t}` : t))} onStart={() => document.getElementById("ph-more")?.focus()} quickHref={can("bills.create") ? `/app/jobs/quick?q=${encodeURIComponent(norm)}` : undefined} />
           </>
         )}
         {isNew && (<div className="flex flex-col gap-2.5 rounded-xl bg-[#fdf0c8] px-3.5 py-3"><span className="text-sm font-semibold text-[#7a4b05]">{tr("New car, not in your records yet. Add the customer.")}</span>

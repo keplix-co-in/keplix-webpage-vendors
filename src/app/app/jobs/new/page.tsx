@@ -68,7 +68,7 @@ function NewJob() {
   const jobsQ = useQuery({ queryKey: ["jobs", "load"], queryFn: () => api.jobs(), enabled: can("jobs.create") && can("jobs.view_all") });
   const load = (id: string) => (jobsQ.data ?? []).filter((j) => j.assignedTo?.id === id && !["delivered", "cancelled"].includes(j.status)).length;
 
-  if (!can("jobs.create")) return <Page><NoAccess need={tr("Create job")} phone={tr("Only the owner and manager create job cards. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!can("jobs.create")) return <Page><NoAccess need={tr("Create job")} phone={tr("Your role cannot create job cards. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
 
   // A customer opened from a customer page or an appointment arrives with the car already picked.
   const presetCtx: LookupContext = presetLookup.data ?? {};

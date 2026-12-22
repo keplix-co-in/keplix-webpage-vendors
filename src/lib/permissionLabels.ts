@@ -12,6 +12,7 @@ export const PERM_GROUPS: PermGroup[] = [
     { key: "jobs.assign", label: tk("Assign a mechanic") },
     { key: "jobs.prices", label: tk("See and set prices on jobs"), note: tk("Hidden on the server when off.") },
     { key: "appointments.view", label: tk("See appointments") },
+    { key: "appointments.create", label: tk("Book appointments") },
     { key: "appointments.manage", label: tk("Book and change appointments") },
   ] },
   { name: tk("Customers"), items: [
