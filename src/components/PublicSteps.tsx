@@ -7,7 +7,7 @@ import { Plate } from "@/components/work";
 import { btnAccent, btnLine, callHref, card, LinkFrame, LinkState } from "@/components/customer/LinkFrame";
 
 /* C-Estimate (390px): the customer says Approve or No to each line, then sends it. No login. */
-interface EstLine { id: string; name: string; kind: string; qty: number; unitPaise: number; gstRate: number; optional: boolean; rejected: boolean }
+interface EstLine { id: string; name: string; kind: string; qty: number; unitPaise: number; gstRate: number; optional: boolean; rejected: boolean; approved?: boolean }
 interface PubEstimate {
   garage: string; garageInfo: { city: string | null; address: string | null; phone: string | null }; jobNumber: number;
   vehicle: { plate: string; make?: string | null; model?: string | null }; customer: string; status: string; customerNote: string | null;
@@ -41,7 +41,9 @@ export function PublicEstimate({ token }: { token: string }) {
   const car = [d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ");
   const phone = callHref(d.garageInfo.phone);
   const g = { name: d.garage, city: d.garageInfo.city, phone: d.garageInfo.phone };
-  const all = d.lines.map((l) => l.id);
+  // Work already agreed (on the phone, or before a new version) is not asked again: the server refuses a No for it.
+  const all = d.lines.filter((l) => !l.approved).map((l) => l.id);
+  const no = all.filter((i) => off.has(i));
   return (
     <LinkFrame garage={g}>
       <header className="flex flex-col gap-1.5"><h1 className="m-0 font-heading text-[22px] font-bold">Estimate for your {car || "car"}</h1><div className="flex flex-wrap items-center gap-2"><Plate plate={d.vehicle?.plate} size="sm" /><span className="text-sm text-ink-2">J-{d.jobNumber} · {d.customer}</span></div></header>
@@ -49,11 +51,12 @@ export function PublicEstimate({ token }: { token: string }) {
       <section className={card} aria-label="What do we do?">
         <h2 className="m-0 text-base font-[650]">{open ? "What do we do?" : "Your estimate"}</h2>
         {d.lines.map((l) => {
-          const no = open ? off.has(l.id) : l.rejected;
+          const ask = open && !l.approved;
+          const no = open ? ask && off.has(l.id) : l.rejected;
           return (
             <div key={l.id} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-2.5 first-of-type:border-0 first-of-type:pt-0">
               <span className="flex min-w-0 flex-col"><span className={`text-[15px] font-semibold ${no ? "text-muted line-through" : ""}`}>{l.name}{l.qty !== 1 ? ` × ${l.qty}` : ""}</span><span className="text-sm tabular-nums text-ink-2">{formatPaise(Math.round(l.qty * l.unitPaise))}</span></span>
-              {open ? (
+              {ask ? (
                 <span className="flex flex-none gap-1.5" role="group" aria-label={`${l.name}: approve or no`}>
                   <button type="button" aria-pressed={!no} onClick={() => toggle(l.id, false)} className={`min-h-11 min-w-[72px] cursor-pointer rounded-[10px] border-[1.5px] px-3 text-sm font-semibold ${no ? "border-line-strong bg-white text-ink" : "border-[#135c32] bg-[#135c32] text-white"}`}>Approve</button>
                   <button type="button" aria-pressed={no} onClick={() => toggle(l.id, true)} className={`min-h-11 min-w-[52px] cursor-pointer rounded-[10px] border-[1.5px] px-3 text-sm font-semibold ${no ? "border-[#9b1c1c] bg-[#9b1c1c] text-white" : "border-line-strong bg-white text-ink"}`}>No</button>
@@ -72,8 +75,8 @@ export function PublicEstimate({ token }: { token: string }) {
       </section>
       {open ? (
         <>
-          <button type="button" className={btnAccent} disabled={send.isPending} onClick={() => send.mutate({ approvedLineIds: all.filter((i) => !off.has(i)), rejectedLineIds: all.filter((i) => off.has(i)) })}>
-            {send.isPending ? "Sending…" : off.size === all.length ? "Send: do none of these" : `Approve selected (${formatPaise(t.total)})`}
+          <button type="button" className={btnAccent} disabled={send.isPending} onClick={() => send.mutate({ approvedLineIds: all.filter((i) => !off.has(i)), rejectedLineIds: no })}>
+            {send.isPending ? "Sending…" : all.length === 0 ? "Send my OK" : no.length < all.length ? `Approve selected (${formatPaise(t.total)})` : all.length < d.lines.length ? "Send: no extra work" : "Send: do none of these"}
           </button>
           {phone ? <a className={btnLine} href={phone}>Call me first</a> : null}
           {send.error && <p role="alert" className="m-0 text-sm font-semibold text-bad">Could not send. Please try again.</p>}
