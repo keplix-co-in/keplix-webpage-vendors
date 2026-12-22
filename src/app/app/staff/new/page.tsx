@@ -113,7 +113,7 @@ export default function AddStaff() {
             <span className="text-sm text-ink-2">{tr("This is what {a} will get. It goes from the garage WhatsApp number once you press Send invite.", { a: first })}</span>
             <div className="rounded-xl bg-[#e7f6e4] p-3.5">
               <div className="rounded-lg rounded-tl-none bg-white p-3 text-sm leading-relaxed shadow-sm">
-                {tr("Namaste")} {first}, {me.data?.user.name ?? tr("Owner")} {tr("ne aapko")} {garage} {tr("ke KEPLIX mein")} {role?.name ?? "staff"} {tr("ki tarah add kiya hai.")}<br /><br />{tr("Apna 6-digit PIN banane ke liye yahan dabaiye:")}<br /><span className="font-mono text-[13px] text-[#1d3f99]">{tr("garageos.in/join/[invite link]")}</span><br /><br />{tr("Link 48 ghante tak chalega.")}
+                {tr("Namaste")} {first}, {me.data?.user.name ?? tr("Owner")} {tr("ne aapko")} {garage} {tr("ke KEPLIX mein")} {role?.name ?? "staff"} {tr("ki tarah add kiya hai.")}<br /><br />{tr("Apna 6-digit PIN banane ke liye yahan dabaiye:")}<br /><span className="font-mono text-[13px] text-[#1d3f99]">{tr("[their invite link]")}</span><br /><br />{tr("Link 48 ghante tak chalega.")}
               </div>
             </div>
             <span className="text-[13px] text-muted">{tr("The link works once, on one phone, for 48 hours. You can send it again from the staff page.")}</span>
