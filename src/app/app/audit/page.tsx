@@ -30,7 +30,7 @@ const english: Tr = (en, vars) => translate("en", en, vars);
 const val = (k: string, v: unknown, tr: Tr): string => {
   if (v === null || v === undefined || v === "") return tr("none");
   if (/paise$/i.test(k) && typeof v === "number") return formatPaise(v);
-  if (k === "plan" && typeof v === "string") return PLAN_NAMES[v] ?? v;
+  if (k === "plan" && typeof v === "string") return tr(PLAN_NAMES[v] ?? v);
   if (k === "trialEndsAt" && typeof v === "string") return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   if (typeof v === "boolean") return v ? tr("On") : tr("Off");
   if (Array.isArray(v)) return v.length === 1 ? tr("1 item") : tr("{a} items", { a: v.length });

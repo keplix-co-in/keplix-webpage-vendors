@@ -57,7 +57,7 @@ export default function AddStaff() {
   if (!owner) return <NoAccess need={tr("Add staff")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (roles.isLoading || staff.isLoading) return <Loading />;
   const logins = (staff.data ?? []).filter((s) => s.active && s.role.key !== "owner" && (s.hasPin || (!!s.invite && !s.invite.expired))).length;
-  const limit = loginLimit(me.data?.garage.plan);
+  const limit = loginLimit(me.data?.garage);
   const first = f.name.trim().split(/\s+/)[0] || tr("Mohit");
   const garage = me.data?.garage.name ?? tr("your garage");
   const on = role ? PERM_GROUPS.flatMap((g) => g.items).filter((i) => role.permissions.includes(i.key)).map((i) => i.label) : [];
@@ -102,7 +102,7 @@ export default function AddStaff() {
             </div>
             <div className="flex items-start gap-3 rounded-xl bg-sunken p-3.5">
               <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-paper">i</span>
-              <span className="text-sm leading-normal text-ink-2">{limit === null ? tr("Your plan has unlimited staff logins.") : tr("Your plan includes {a} staff logins. {b} are in use. You can still add staff; more logins need the Full plan.", { a: limit, b: logins })} {tr("Someone part-time still counts as a login.")}</span>
+              <span className="text-sm leading-normal text-ink-2">{limit === null ? tr("Your plan has unlimited staff logins.") : tr("Your plan includes {a} staff logins. {b} are in use. You can still add staff; more logins need the Workshop Pro plan.", { a: limit, b: logins })} {tr("Someone part-time still counts as a login.")}</span>
             </div>
           </section>
           <ErrorNote error={add.error} />

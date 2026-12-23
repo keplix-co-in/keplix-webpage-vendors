@@ -23,7 +23,7 @@ export const HI_REST: Record<string, string> = {
   "{a} was added, but the invite could not be made. {b} Press Send invite again to retry. They will not be added twice.": "{a} जुड़ गए, पर इनवाइट नहीं बन पाया। {b} दोबारा कोशिश के लिए इनवाइट भेजें दबाएँ। वे दो बार नहीं जुड़ेंगे।",
   "{a} has {b} job{c} in hand ({d}). Give them to someone first.": "{a} के पास {b} जॉब हैं ({d})। पहले इन्हें किसी और को दें।",
   "Saved. {a} paid to {b}.": "सेव हुआ। {b} को {a} दिए।", "{a} quick": "{a} क्विक", "{a} km at last visit": "पिछली बार {a} km", "or at {a} km": "या {a} km पर",
-  "{a} trial": "{a} ट्रायल", "{a} trial · {b} day{c} left": "{a} ट्रायल · {b} दिन बाकी", "Pick a plan any time. No card needed.": "प्लान कभी भी चुनें। कार्ड की ज़रूरत नहीं।",
+
   "Main menu": "मुख्य मेन्यू", "Bottom menu": "नीचे का मेन्यू",
   "It is cut from this month's salary and counted as money paid out.": "यह इस महीने की सैलरी से कटेगा और दिए हुए पैसे में गिना जाएगा।",
   "1 car is given to you today.": "आज आपको 1 गाड़ी मिली है।", "{a} cars are given to you today.": "आज आपको {a} गाड़ियाँ मिली हैं।",

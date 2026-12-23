@@ -20,7 +20,7 @@ export interface Monthly {
 export interface ProfitRow { jobId: string; number: number; plate: string; car: string; type: string; billedPaise: number; partsCostPaise: number; mechanicTimePaise: number; hours: number; profitPaise: number; marginPct: number; costMissing: boolean; low: boolean }
 export interface CustRow { customer: { id: string; name: string; phone?: string | null }; visits?: number; spentPaise: number; last: string; plate: string; car?: string; monthsAway?: number }
 export interface SettingsRes<T> { section: string; values: T; canEdit: boolean }
-export interface PlanInfo { plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; usage: { logins: number; loginsIncluded: number | null; jobsThisMonth: number; jobsIncluded: number | null }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number | null; modules?: import("./plans").Module[] }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
+export interface PlanInfo { plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; ended?: boolean; usage: { logins: number; loginsIncluded: number | null; jobsThisMonth: number; jobsIncluded: number | null }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number | null; modules?: import("./plans").Module[] }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
 
 export interface PrivacyInfo { customers: { total: number; ownCustomers: number; customerAgreed: number; legalDuty: number; noBasisRecorded: number }; retention: { what: string; keep: string; why: string }[]; deleteRequest: { requestedAt: string; finalOn: string } | null }
 

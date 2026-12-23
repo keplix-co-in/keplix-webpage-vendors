@@ -21,7 +21,7 @@ export const ARTICLES: Article[] = [
   { t: "Make your first job card", topic: "Getting started", mins: 2, body: "After sign up, add your garage name and UPI ID, then tap New job. The setup list on Today shows what is left to do." },
   { t: "Confirm a UPI payment with the UTR", topic: "UPI & dues", mins: 2, body: "When a customer types a UTR on the pay link it shows under Needs you now. Check the amount and UTR in your bank app, then tap Confirm payment. If it does not match, reject it with a reason." },
   { t: "Make a GST tax invoice", topic: "Bills & GST", mins: 3, body: "Choose your GST type in Settings, then the bill shows CGST and SGST by line, with HSN for parts and SAC for labour." },
-  { t: "Export your data as Excel", topic: "Account & plan", mins: 1, body: "Open any report, then tap Export. You get a file you can open in Excel. Your data stays yours, also on the Free plan." },
+  { t: "Export your data as Excel", topic: "Account & plan", mins: 1, body: "Open any report, then tap Export. You get a file you can open in Excel. Your data stays yours, also after a trial or plan ends." },
   { t: "Close the day and count the cash", topic: "Reports", mins: 2, body: "On Today tap Close today's hisab. Count the drawer, type the amount and save. Any difference is kept in the day book." },
   { t: "Update work status on your job", topic: "Job cards", mins: 1, body: "Open My jobs, pick the car and move it to the next step when your part of the work is done.", forMechanic: true },
   { t: "Add photos to a job", topic: "Job cards", mins: 2, body: "On the job tap Photos to record damage or finished work so the counter can show the customer.", forMechanic: true },

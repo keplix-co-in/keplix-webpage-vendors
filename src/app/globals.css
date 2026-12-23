@@ -15,6 +15,9 @@
   --color-muted: #5f594f;
   --color-accent: #c2410c;
   --color-accent-dark: #9a3412;
+  --color-brand: #c8102e; /* public website only: red and white. The workshop pages keep --color-accent. */
+  --color-brand-dark: #9d0c24;
+  --color-brand-soft: #fdecef;
   --color-ok: #135c32;
   --color-ok-bright: #15803d;
   --color-bad: #b42318;

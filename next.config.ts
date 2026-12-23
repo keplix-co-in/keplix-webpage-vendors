@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
-const MAIN = "https://keplix.co.in"; // main KEPLIX website (keplix-website SITE_URL)
-
 const origin = (u?: string) => { try { return u ? new URL(u).origin : ""; } catch { return ""; } };
 const DEV = process.env.NODE_ENV === "development";
 const SUPABASE = origin(process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -46,12 +44,10 @@ const nextConfig: NextConfig = {
       { source: "/app/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
-  // Legal pages live on the main website. Old links here keep working.
   async redirects() {
     return [
-      { source: "/terms", destination: `${MAIN}/terms`, permanent: true },
-      { source: "/privacy", destination: `${MAIN}/privacy-policy`, permanent: true },
-      { source: "/pricing", destination: MAIN, permanent: true },
+      { source: "/pricing", destination: "/#plans", permanent: false },
+      { source: "/privacy-policy", destination: "/privacy", permanent: true },
     ];
   },
 };

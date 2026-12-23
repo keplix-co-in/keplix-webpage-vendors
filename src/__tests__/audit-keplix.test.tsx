@@ -14,8 +14,8 @@ it("a change made by KEPLIX staff reads as KEPLIX, with plan names and dates", a
   ] }]] });
   expect(await screen.findByText("KEPLIX changed your plan")).toBeInTheDocument();
   expect(screen.getByText("KEPLIX extended your trial")).toBeInTheDocument();
-  expect(screen.getByText("Free")).toBeInTheDocument();
-  expect(screen.getByText("Basic")).toBeInTheDocument();
+  expect(screen.getByText("No plan")).toBeInTheDocument();
+  expect(screen.getByText("Workshop Starter")).toBeInTheDocument();
   expect(screen.getByText("9 Jan 2027")).toBeInTheDocument();
   expect(screen.getAllByText("KEPLIX")).toHaveLength(4); // who and role, on two rows
   expect(screen.getAllByText("System")).toHaveLength(2); // the ordinary row is unchanged

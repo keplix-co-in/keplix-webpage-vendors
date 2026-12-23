@@ -6,7 +6,8 @@ type Tr = (en: string, vars?: Record<string, string | number | null | undefined>
 export const SERVER_PATTERNS = [
   tk("{a} has not answered the {b} estimate"), tk("{a} asked for {b}"), tk("Your part request: {a}"), tk("{a} says they paid {b} by UPI"),
   tk("{a} has owed {b} for {c} days"), tk("{a} is given to you"), tk("{a} marked {b} as ready"), tk("{a} has not set a PIN yet"),
-  tk("Invite sent {a}"), tk("Your trial ends in {a} days"), tk("After that the Free plan allows {a} job cards a month"),
+  tk("Invite sent {a}"), tk("Your free trial ends in {a} days"), tk("Your free trial ends in {a} day"), tk("After that you can open your saved records but not add new work"),
+  tk("Your free trial or plan has ended. Choose a plan to add new work. Your saved records are safe."), tk("This is not in your plan. It comes with the Workshop Pro plan."),
   tk("For J-{a}"), tk("sent {a} h ago"), tk("by {a}"), tk("By {a}"),
   tk("Due in {a} days"), tk("Overdue {a} days"), tk("Every {a} months or {b} km"), tk("last {a}"), tk("now {a} km"), tk("Not visited in {a} months"),
 ];

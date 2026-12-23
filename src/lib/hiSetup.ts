@@ -75,7 +75,7 @@ export const HI_SETUP: Record<string, string> = {
   "Accountant": "अकाउंटेंट",
   "Enter each person's name.": "हर व्यक्ति का नाम लिखें।",
   "Enter a 10-digit mobile number for {a}.": "{a} का 10 अंकों का मोबाइल नंबर लिखें।",
-  "The Free plan allows {n} staff logins.": "Free प्लान में {n} स्टाफ़ लॉगिन मिलते हैं।",
+
   "That role is not available.": "यह रोल मौजूद नहीं है।",
   "Your team": "आपकी टीम",
   "Add the people who work with you. You can skip this and add them later.": "अपने साथ काम करने वालों को जोड़ें। इसे छोड़कर बाद में भी जोड़ सकते हैं।",

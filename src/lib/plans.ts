@@ -4,9 +4,15 @@ import { tk } from "@/lib/i18n";
 
 export type Module = "work" | "finance" | "stock" | "grow" | "reports" | "attendance" | "payroll";
 
-export const PLAN_NAMES: Record<string, string> = { free: "Free", starter: "Basic", business: "Full" };
+export const PLAN_NAMES: Record<string, string> = { free: "No plan", starter: "Workshop Starter", business: "Workshop Pro" };
+
+type PlanState = { plan?: string; trialEndsAt?: string | null };
+/** The free trial gives everything in Workshop Pro. */
+export const onTrial = (g: PlanState | undefined, now = Date.now()) => !!g?.trialEndsAt && new Date(g.trialEndsAt).getTime() > now;
+/** What the garage is on right now, in words. */
+export const planTitle = (g: PlanState | undefined, now = Date.now()) => (onTrial(g, now) ? tk("Free trial") : PLAN_NAMES[g?.plan ?? ""] ?? "");
 /** Staff logins besides the owner; null = no limit. */
-export const loginLimit = (plan: string | undefined): number | null => (plan === "business" ? null : 5);
+export const loginLimit = (g: PlanState | undefined, now = Date.now()): number | null => (g?.plan === "business" || onTrial(g, now) ? null : 5);
 
 const PAGES: [RegExp, Module][] = [
   [/^\/app\/(parts|purchases|suppliers)(\/|$)/, "stock"],
@@ -27,14 +33,14 @@ export function pageLock(path: string, modules: readonly string[] | undefined): 
 }
 
 /** The cheapest plan that has the module. */
-export const planFor = (m: Module) => (m === "work" || m === "finance" ? "Free" : m === "stock" ? "Basic" : "Full");
+export const planFor = (m: Module) => (m === "work" || m === "finance" || m === "attendance" ? "Workshop Starter" : "Workshop Pro");
 
 export const MODULE_LABEL: Record<Module, string> = {
   work: tk("Work: job cards, customers, appointments"),
-  finance: tk("Finance: bills, payments, dues, daily hisab"),
+  finance: tk("Finance: bills, payments, dues, closing the day"),
   stock: tk("Stock, purchases and suppliers"),
   grow: tk("Grow: service reminders, reviews, complaints"),
   reports: tk("Reports"),
-  attendance: tk("Attendance"),
-  payroll: tk("Salary"),
+  attendance: tk("Staff attendance"),
+  payroll: tk("Salary, advances, incentives"),
 };

@@ -21,6 +21,8 @@ export interface Me {
   permissions: string[];
   /** what the garage's plan includes (lib/plans.ts) */
   modules?: string[];
+  /** the free trial or plan is over: saved records open, nothing new can be added */
+  planEnded?: boolean;
 }
 export interface Garage {
   id: string; name: string; phone?: string; city?: string; address?: string | null; placeOfSupply?: string | null; vehicleType?: "car"|"bike"|"both"; languages?: string[]; bankAccountNo?: string | null; bankIfsc?: string | null;
@@ -330,8 +332,8 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload clears all cached app data
     window.location.href = "/session-expired";
   }
-  // Free plan used up (402 PLAN_LIMIT): show the full "Plan limit reached" screen instead of a small error.
-  if (res.status === 402 && data?.error?.code === "PLAN_LIMIT" && typeof window !== "undefined" && !window.location.pathname.startsWith("/app/settings/limit-reached")) {
+  // Trial or plan over (402 PLAN_ENDED): show the full "plan has ended" screen instead of a small error.
+  if (res.status === 402 && data?.error?.code === "PLAN_ENDED" && typeof window !== "undefined" && !window.location.pathname.startsWith("/app/settings/limit-reached")) {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the screen shows the fresh plan numbers
     window.location.href = "/app/settings/limit-reached";
   }

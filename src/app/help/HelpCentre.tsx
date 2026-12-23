@@ -60,7 +60,7 @@ export function HelpCentre() {
           </div>
           <div className="flex flex-col gap-3.5 rounded-[20px] bg-[#f2efe8] p-8">
             <h2 className="m-0 font-heading text-[28px] font-bold leading-[1.08] tracking-[-0.03em]">Cannot find it?</h2>
-            <p className="m-0 text-base leading-relaxed text-ink-2">Message us{wa ? " on WhatsApp" : ""} or write to <a href="mailto:support@keplix.co.in" className="font-semibold">support@keplix.co.in</a>. We usually reply the same day.</p>
+            <p className="m-0 text-base leading-relaxed text-ink-2">Message us{wa ? " on WhatsApp" : ""} or write to <a href="mailto:support@keplix.co.in" className="inline-flex min-h-11 items-center font-semibold">support@keplix.co.in</a>.</p>
             <div className="flex flex-wrap gap-3">
               {wa && <a href={wa} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-[15px] font-semibold text-white no-underline">WhatsApp us</a>}
               <a href="mailto:support@keplix.co.in" className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold no-underline ${wa ? "border border-line-strong bg-white text-ink" : "bg-accent text-white"}`}>Email us</a>

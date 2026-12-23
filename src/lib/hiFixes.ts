@@ -49,7 +49,7 @@ export const HI_FIXES: Record<string, string> = {
   "Who can log in to {a}, and what they can open.": "{a} में कौन लॉग इन कर सकता है और क्या खोल सकता है।",
   "PIN set": "PIN बना है",
   "Now": "अभी",
-  "{a} trial · {b} days left": "{a} ट्रायल · {b} दिन बाकी",
+
   "Paid {a} · Pay later {b} · balance {c}": "मिले {a} · उधार {b} · बाकी {c}",
   "A job can’t close until its bill is paid or marked pay later. If the balance is not ₹0, this button stays locked: “Close is locked until the bill is paid or marked pay later”.": "जब तक बिल का भुगतान न हो या उधार में न लिखा जाए, जॉब बंद नहीं होती। बाकी ₹0 न हो तो यह बटन बंद रहता है।",
   "1 bill made today": "आज 1 बिल बना",

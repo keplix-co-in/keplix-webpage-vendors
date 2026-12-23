@@ -11,8 +11,8 @@ import { getToken, isStaffSession, signOut } from "@/lib/session";
 import { ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
 import { Topbar } from "@/components/shell/Topbar";
-import { PlanLocked } from "@/components/PlanLocked";
-import { PLAN_NAMES, pageLock } from "@/lib/plans";
+import { PlanEnded, PlanLocked } from "@/components/PlanLocked";
+import { pageLock, planTitle } from "@/lib/plans";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -72,9 +72,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const trialEnds = me.garage.trialEndsAt ? new Date(me.garage.trialEndsAt).getTime() : 0;
   const daysLeft = Math.ceil((trialEnds - now) / 86_400_000);
-  const planName = me.garage.plan ? PLAN_NAMES[me.garage.plan] ?? "" : "";
+  const planName = planTitle(me.garage, now) && tr(planTitle(me.garage, now));
   const showTrial = me.role.key === "owner" && daysLeft > 0;
-  const planLine = [me.garage.city, showTrial && planName ? tr("{a} trial", { a: planName }) : planName].filter(Boolean).join(" · ");
+  const planLine = [me.garage.city, planName].filter(Boolean).join(" · ");
 
   return (
     <div className="min-h-screen bg-paper md:flex">
@@ -101,8 +101,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto flex flex-col gap-2.5">
           {showTrial && (
             <div className="flex flex-col gap-1.5 rounded-xl border border-night-line bg-night-2 p-3">
-              <span className="text-[13px] font-[650]">{tr("{a} trial · {b} day{c} left", { a: planName, b: daysLeft, c: daysLeft === 1 ? "" : "s" })}</span>
-              <span className="text-xs text-night-muted">{tr("Pick a plan any time. No card needed.")}</span>
+              <span className="text-[13px] font-[650]">{daysLeft === 1 ? tr("Free trial: 1 day left") : tr("Free trial: {a} days left", { a: daysLeft })}</span>
+              <span className="text-xs text-night-muted">{tr("Everything in Workshop Pro is open.")}</span>
             </div>
           )}
           <div className="flex items-center gap-2.5 rounded-[10px] px-2 py-1.5">
@@ -117,7 +117,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Topbar canNewJob={can(me.permissions, "jobs.create")}
           placeholder={mechanicOnly ? "Search my jobs by plate" : can(me.permissions, "jobs.view_all") ? "Search plate, phone, name or job no." : "Search bill no., name or phone"} />
         <div id="step-slot" /><main className="w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
-          {lock && !lock.closed && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}
+          {me.planEnded && !path.startsWith("/app/settings/plan") && !path.startsWith("/app/settings/limit-reached") && <PlanEnded owner={isOwner} />}
+          {lock && !lock.closed && !me.planEnded && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}
           {lock?.closed ? <PlanLocked module={lock.module} owner={isOwner} /> : children}
         </main>
       </div>

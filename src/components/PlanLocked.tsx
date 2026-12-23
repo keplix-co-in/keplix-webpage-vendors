@@ -3,6 +3,17 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { planFor, type Module } from "@/lib/plans";
 
+/** The trial or plan is over: a strip above every page. Saved records stay open; the server refuses anything new. */
+export function PlanEnded({ owner }: { owner: boolean }) {
+  const tr = useT();
+  return (
+    <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-sunken px-4 py-3 text-sm">
+      <b>{tr("Your free trial or plan has ended")}</b><span>{tr("Your saved records are safe and open. You cannot add new work until a plan is chosen.")}</span>
+      {owner ? <Link href="/app/settings/plan" className="font-semibold underline">{tr("See plans")}</Link> : <span>{tr("Ask the owner to choose a plan.")}</span>}
+    </p>
+  );
+}
+
 /** A locked module. `viewOnly`: a short strip above the saved data; otherwise the whole page. Only the owner gets the Plan link. */
 export function PlanLocked({ module, owner, viewOnly }: { module: Module; owner: boolean; viewOnly?: boolean }) {
   const tr = useT();

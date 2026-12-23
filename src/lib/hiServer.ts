@@ -9,8 +9,8 @@ export const HI_SERVER: Record<string, string> = {
   "{a} marked {b} as ready": "{a} ने {b} को तैयार बताया",
   "{a} has not set a PIN yet": "{a} ने अभी PIN नहीं बनाया",
   "Invite sent {a}": "इनवाइट भेजा: {a}",
-  "Your trial ends in {a} days": "आपका ट्रायल {a} दिन में खत्म होगा",
-  "After that the Free plan allows {a} job cards a month": "उसके बाद Free प्लान में महीने के {a} जॉब कार्ड मिलते हैं",
+
+
   "For J-{a}": "J-{a} के लिए",
   "sent {a} h ago": "{a} घंटे पहले भेजा",
   "by {a}": "{a} ने",
@@ -78,7 +78,7 @@ export const HI_SERVER: Record<string, string> = {
   "Make a GST tax invoice": "GST टैक्स इनवॉइस बनाएँ",
   "Choose your GST type in Settings, then the bill shows CGST and SGST by line, with HSN for parts and SAC for labour.": "सेटिंग में अपना GST प्रकार चुनें, फिर बिल की हर लाइन पर CGST और SGST दिखेगा, पार्ट के लिए HSN और लेबर के लिए SAC के साथ।",
   "Export your data as Excel": "अपना डेटा Excel में निकालें",
-  "Open any report, then tap Export. You get a file you can open in Excel. Your data stays yours, also on the Free plan.": "कोई भी रिपोर्ट खोलें और एक्सपोर्ट दबाएँ। आपको Excel में खुलने वाली फ़ाइल मिलेगी। आपका डेटा आपका ही रहता है, Free प्लान में भी।",
+
   "Close the day and count the cash": "दिन बंद करें और कैश गिनें",
   "On Today tap Close today's hisab. Count the drawer, type the amount and save. Any difference is kept in the day book.": "आज वाले पेज पर “आज का हिसाब बंद करें” दबाएँ। गल्ला गिनें, रकम लिखें और सेव करें। जो फ़र्क़ हो वह डे बुक में रहता है।",
   "Update work status on your job": "अपने जॉब पर काम की स्थिति बदलें",

@@ -25,6 +25,7 @@ const OPEN: Record<string, string> = {
   "/app/help": "static help text, tailored by role, no API calls",
   "/app/notifications": "member-level feed; the server filters the feed by role",
   "/app/search": "member-level search; the server filters results by role",
+  "/app/settings/limit-reached": "shown to any role when the trial or plan has ended; plans and prices load for the owner only",
   "/app/settings": "settings home: each tile checks its own permission; My account is for everyone",
   "/app/settings/account": "own name and language, for every member",
 };

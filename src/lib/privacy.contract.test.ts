@@ -16,8 +16,8 @@ it("customer data tools hit the owner-only privacy routes", async () => {
   reply({ customers: {}, retention: [], deleteRequest: null }); await team2.requestGarageDelete("G"); expect(call().url).toContain("/v1/privacy/garage-delete");
   reply({ customers: {}, retention: [], deleteRequest: null }); await team2.cancelGarageDelete(); expect(call().method).toBe("DELETE");
 });
-it("a 402 PLAN_LIMIT sends the user to the limit screen", async () => {
-  reply({ error: { code: "PLAN_LIMIT", message: "used" } }, 402);
-  await expect(team2.privacy()).rejects.toMatchObject({ code: "PLAN_LIMIT" });
+it("a 402 PLAN_ENDED sends the user to the plan-ended screen", async () => {
+  reply({ error: { code: "PLAN_ENDED", message: "used" } }, 402);
+  await expect(team2.privacy()).rejects.toMatchObject({ code: "PLAN_ENDED" });
   expect(assign).toHaveBeenCalledWith("/app/settings/limit-reached");
 });
