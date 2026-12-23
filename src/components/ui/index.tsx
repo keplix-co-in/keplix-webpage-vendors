@@ -2,6 +2,7 @@ import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
 import { ApiError } from "@/lib/api";
+import { errorText } from "@/lib/serverText";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { formatPlate } from "@/lib/plate";
 import { formatPaise } from "@/lib/money";
@@ -198,7 +199,7 @@ export function ErrorState({ what, error, onRetry }: { what: string; error?: unk
       <StateIcon d="M12 8v5M12 17h.01M12 3l10 18H2z" />
       <p className="text-[17px] font-[650]">{tr("Could not load {a}", { a: tr(what) })}</p>
       <p className="max-w-[300px] text-sm leading-normal text-ink-2">{tr("Something went wrong on our side. Your data is safe. Try again in a moment.")}</p>
-      {error instanceof Error && <p className="text-xs text-ink-2">{error.message}</p>}
+      {error instanceof Error && <p className="text-xs text-ink-2">{errorText(tr, error)}</p>}
       <div className="flex flex-wrap justify-center gap-2.5">{onRetry && <Button onClick={onRetry}>{tr("Try again")}</Button>}<LinkButton href="/app/help" variant="ghost">{tr("Get help")}</LinkButton></div>
       <span className="text-xs text-muted">{tr("Ref E-{a}", { a: refOf(error) })}</span>
     </div>
@@ -227,13 +228,10 @@ export function NoAccess({ need, person, role, owner = "the owner", phone }: { n
     </>
   );
 }
-/** A 403 reads as an access message, not a raw server sentence (the role may have just changed). */
-const GENERIC_403 = /^(forbidden|permission|you do not have permission|not allowed)/i;
-const friendly = (e: unknown) => (e instanceof ApiError && e.status === 403 && (!e.message || GENERIC_403.test(e.message)) ? "Your role does not allow this. Ask the owner if you need it." : e instanceof Error ? e.message : "Something went wrong");
 export function ErrorNote({ error }: { error: unknown }) {
   const tr = useT();
   if (!error) return null;
-  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{tr(friendly(error))}</p>;
+  return <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{errorText(tr, error)}</p>;
 }
 /** Skeleton while a page loads (canvas "Loading" state). */
 export function Loading() {

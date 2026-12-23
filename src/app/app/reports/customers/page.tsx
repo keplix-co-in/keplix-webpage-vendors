@@ -50,7 +50,7 @@ export default function CustomerReport() {
       </div>
       <RSection id="tc-h" title={tr("Top 10 customers by spend, last 12 months")}>
         <DataTable<CustRow & { n: number }> label={tr("Top customers")} min={720} rows={d.top.map((c, i) => ({ ...c, n: i + 1 }))} rowKey={(c) => c.customer.id} empty={tr("No bills in the last 12 months.")}
-          cols={[{ header: "#", w: "36px", cell: (c) => c.n }, { header: "Customer", w: "minmax(0,1.6fr)", cell: (c) => <Link href={`/app/customers/${c.customer.id}`} className="underline">{name(c)}</Link> }, { header: "Main vehicle", w: "140px", cell: (c) => <PlateChip plate={c.plate} /> }, { header: "Visits", right: true, w: "70px", cell: (c) => c.visits }, { header: "Spent", right: true, w: "110px", cell: (c) => formatPaise(c.spentPaise) }, { header: "Last visit", right: true, w: "120px", cell: (c) => fd(c.last) }]} />
+          cols={[{ header: "#", w: "36px", cell: (c) => c.n }, { header: "Customer", w: "minmax(0,1.6fr)", cell: (c) => <Link href={`/app/customers/${c.customer.id}`} className="kx-name underline">{name(c)}</Link> }, { header: "Main vehicle", w: "140px", cell: (c) => <PlateChip plate={c.plate} /> }, { header: "Visits", right: true, w: "70px", cell: (c) => c.visits }, { header: "Spent", right: true, w: "110px", cell: (c) => formatPaise(c.spentPaise) }, { header: "Last visit", right: true, w: "120px", cell: (c) => fd(c.last) }]} />
         <span className="text-[13px] text-muted">{tr("Spend includes GST.")}</span>
       </RSection>
       <RSection id="lq-h" title={tr("Not seen in 6 months")}>

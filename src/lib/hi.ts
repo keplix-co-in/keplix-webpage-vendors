@@ -10,6 +10,7 @@ import { HI_PLANS } from "./hiPlans";
 import { HI_SETUP } from "./hiSetup";
 import { HI_SERVER } from "@/lib/hiServer";
 import { HI_REST } from "./hiRest";
+import { HI_ERRORS } from "./hiErrors";
 /** Hindi wording, keyed by the English text on screen. Everyday Hindi; job card, bill, UPI stay as garages say them. */
 const HI_BASE: Record<string, string> = {
   "Work": "काम",
@@ -103,7 +104,7 @@ const HI_BASE: Record<string, string> = {
   "Save name": "नाम सेव करें",
   "Language": "भाषा",
   "App screens and messages to you.": "ऐप की स्क्रीन और आपके मैसेज।",
-  "Hindi is on the menu, Today and Settings for now. Your choice is saved on this device.": "अभी हिंदी मेन्यू, आज और सेटिंग पर है। आपकी पसंद इसी डिवाइस पर सेव होती है।",
+  "Your choice is saved on this device.": "आपकी पसंद इसी डिवाइस पर सेव होती है।",
   "Notifications": "नोटिफ़िकेशन",
   "What reaches your phone as a push.": "आपके फ़ोन पर क्या अलर्ट आए।",
   "New job assigned to me": "मुझे नया जॉब मिले",
@@ -226,4 +227,4 @@ const HI_BASE: Record<string, string> = {
   "UPI + cash": "UPI + कैश",
 };
 
-export const HI: Record<string, string> = { ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_SERVER };
+export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_SERVER };

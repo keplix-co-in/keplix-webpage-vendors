@@ -25,14 +25,14 @@ export function Topbar({ canNewJob, placeholder }: { canNewJob: boolean; placeho
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-line bg-white px-4 py-3 md:px-8">
+    <div className="flex items-center gap-2 border-b border-line bg-white px-4 md:flex-wrap md:gap-3 py-3 md:px-8">
       <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/app/search?q=${encodeURIComponent(q.trim())}`); }}
-        className="flex min-h-11 max-w-[520px] flex-[1_1_320px] items-center gap-2 rounded-xl border border-line bg-sunken px-3">
+        className="flex min-h-11 min-w-0 max-w-[520px] flex-1 md:flex-[1_1_320px] items-center gap-2 rounded-xl border border-line bg-sunken px-3">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f594f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg>
         <label htmlFor="gos-search" className="sr-only">{tr("Search")}</label>
         <input ref={input} id="gos-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder}
           className="h-[42px] min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-offset-4 placeholder:text-muted focus:outline-none" />
-        <kbd className="rounded-md border border-line-strong bg-white px-1.5 py-px font-sans text-xs text-muted" aria-hidden>/</kbd>
+        <kbd className="hidden rounded-md md:inline border border-line-strong bg-white px-1.5 py-px font-sans text-xs text-muted" aria-hidden>/</kbd>
       </form>
       <div className="ml-auto flex items-center gap-2">
         {canNewJob && (

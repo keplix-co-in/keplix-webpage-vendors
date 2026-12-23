@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ARTICLES, VIDEOS } from "@/components/help/articles";
 import { HI } from "@/lib/hi";
 import { translate } from "@/lib/i18n";
-import { SERVER_PATTERNS, serverLine, serverText } from "@/lib/serverText";
+import { ApiError } from "@/lib/api";
+import { HI_ERRORS } from "@/lib/hiErrors";
+import { errorText, SERVER_PATTERNS, serverLine, serverText } from "@/lib/serverText";
 
 const hi = (en: string, v?: Record<string, string | number | null | undefined>) => translate("hi", en, v);
 const en = (s: string, v?: Record<string, string | number | null | undefined>) => translate("en", s, v);
@@ -30,5 +32,34 @@ describe("Text written by the server", () => {
   });
   it("has Hindi for every help article and video", () => {
     expect([...ARTICLES.flatMap((a) => [a.t, a.body]), ...VIDEOS.map((v) => v.t)].filter((t) => !(t in HI))).toEqual([]);
+  });
+});
+
+describe("Refusals from the server", () => {
+  const known = "This phone number is already registered";
+  it("shows a known refusal in Hindi and leaves English alone", () => {
+    expect(errorText(hi, new Error(known))).toBe(HI_ERRORS[known]);
+    expect(errorText(en, new Error(known))).toBe(known);
+  });
+  it("fills the gaps of a sentence that carries a name or a number", () => {
+    const out = errorText(hi, new Error("Job not found"));
+    expect(out).toMatch(/[\u0900-\u097F]/);
+    expect(out).not.toContain("{");
+  });
+  it("drops the field name in front of a known sentence, in both languages", () => {
+    const e = new Error(`body.phone: ${known}; name: ${known}`);
+    expect(errorText(en, e)).toBe(`${known}; ${known}`);
+    expect(errorText(hi, e)).toBe(`${HI_ERRORS[known]}; ${HI_ERRORS[known]}`);
+  });
+  it("keeps the field name when the sentence is not one we know", () => {
+    expect(errorText(en, new Error("name: Required"))).toBe("name: Required");
+  });
+  it("reads a missing permission as an access message", () => {
+    for (const m of ["Forbidden", "Missing permission: jobs.create"]) expect(errorText(en, new ApiError("FORBIDDEN", m, 403))).toMatch(/^Your role does not allow this/);
+  });
+  it("every Hindi refusal keeps the same gaps as its English", () => {
+    const gaps = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort().join();
+    const lost = Object.entries(HI_ERRORS).filter(([k, v]) => gaps(v).split(",").some((g) => g && !k.includes(g)));
+    expect(lost).toEqual([]);
   });
 });

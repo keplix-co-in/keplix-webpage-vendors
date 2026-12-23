@@ -9,7 +9,7 @@ export function PlanEnded({ owner }: { owner: boolean }) {
   return (
     <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-sunken px-4 py-3 text-sm">
       <b>{tr("Your free trial or plan has ended")}</b><span>{tr("Your saved records are safe and open. You cannot add new work until a plan is chosen.")}</span>
-      {owner ? <Link href="/app/settings/plan" className="font-semibold underline">{tr("See plans")}</Link> : <span>{tr("Ask the owner to choose a plan.")}</span>}
+      {owner ? <Link href="/app/settings/plan" className="kx-name font-semibold underline">{tr("See plans")}</Link> : <span>{tr("Ask the owner to choose a plan.")}</span>}
     </p>
   );
 }
@@ -19,7 +19,7 @@ export function PlanLocked({ module, owner, viewOnly }: { module: Module; owner:
   const tr = useT();
   const plan = planFor(module);
   const link = owner
-    ? <Link href="/app/settings/plan" className="font-semibold underline">{tr("See plans")}</Link>
+    ? <Link href="/app/settings/plan" className="kx-name font-semibold underline">{tr("See plans")}</Link>
     : <span>{tr("Ask the owner to change the plan.")}</span>;
   if (viewOnly) {
     return (

@@ -1,9 +1,12 @@
 import { tk } from "@/lib/i18n";
+import { ApiError } from "@/lib/api";
+import { HI_ERRORS } from "@/lib/hiErrors";
 
 type Tr = (en: string, vars?: Record<string, string | number | null | undefined>) => string;
 
 /** Sentences the server builds with a name, a sum or a number inside. The order matters: the first match wins. */
 export const SERVER_PATTERNS = [
+  tk("Your plan allows {a} staff logins. Move to the Workshop Pro plan for unlimited logins."),
   tk("{a} has not answered the {b} estimate"), tk("{a} asked for {b}"), tk("Your part request: {a}"), tk("{a} says they paid {b} by UPI"),
   tk("{a} has owed {b} for {c} days"), tk("{a} is given to you"), tk("{a} marked {b} as ready"), tk("{a} has not set a PIN yet"),
   tk("Invite sent {a}"), tk("Your free trial ends in {a} days"), tk("Your free trial ends in {a} day"), tk("After that you can open your saved records but not add new work"),
@@ -13,6 +16,8 @@ export const SERVER_PATTERNS = [
 ];
 /** Whole texts the server sends as they are. Listed here so the Hindi test finds a missing one. */
 export const SERVER_TEXTS = [
+  // how long records are kept (Settings > Data)
+  tk("Bills and payments"), tk("8 years"), tk("Tax law asks you to keep them."), tk("Customer details"), tk("Until the customer asks, or you erase them"), tk("Needed to serve the customer."), tk("Audit log"), tk("2 years"), tk("Shows who changed money and settings."), tk("Deleted garage"), tk("30 days, then gone"), tk("Time to change your mind."),
   // reminder rules
   tk("Service due"), tk("Insurance expiry"), tk("PUC expiry"), tk("Tyre change"),
   tk("Every 6 months or 5,000 km after the last service, whichever comes first."),
@@ -34,7 +39,7 @@ export const SERVER_TEXTS = [
 ];
 
 const NOBODY = new Set(["The customer", "A customer", "A mechanic", "Someone", "someone"]);
-const COMPILED = SERVER_PATTERNS.map((en) => {
+const COMPILED = [...SERVER_PATTERNS, ...Object.keys(HI_ERRORS).filter((en) => en.includes("{a}"))].map((en) => {
   const names: string[] = [];
   const re = en.split(/(\{\w+\})/).map((p) => { const m = /^\{(\w+)\}$/.exec(p); if (!m) return p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); names.push(m[1]!); return "(.+?)"; }).join("");
   return { en, names, re: new RegExp(`^${re}$`) };
@@ -56,3 +61,17 @@ export function serverText(tr: Tr, text: string | null | undefined): string {
 }
 /** The same, for a line of parts joined with " · ". */
 export const serverLine = (tr: Tr, text: string | null | undefined) => (text ?? "").split(" · ").map((p) => serverText(tr, p)).join(" · ");
+
+/** A 403 reads as an access message, not a raw server sentence (the role may have just changed). */
+const GENERIC_403 = /^(forbidden|permission|missing permission|you do not have permission|not allowed)/i;
+/**
+ * Why something could not load or save, in the screen's language.
+ * A form refusal arrives as "field: sentence; field: sentence". The field name is dropped where we know the sentence, and kept where we do not ("Required" alone says nothing).
+ */
+export function errorText(tr: Tr, error: unknown): string {
+  if (error instanceof ApiError && error.status === 403 && (!error.message || GENERIC_403.test(error.message))) return tr("Your role does not allow this. Ask the owner if you need it.");
+  const text = error instanceof Error ? error.message : tr("Something went wrong");
+  const whole = serverText(tr, text);
+  if (whole !== text) return whole;
+  return text.split("; ").map((part) => { const m = /^[\w.]+: (.+)$/.exec(part); return m && m[1]! in HI_ERRORS ? tr(m[1]!) : part; }).join("; ");
+}

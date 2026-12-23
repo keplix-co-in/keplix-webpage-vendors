@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/lib/i18n";
+import { errorText } from "@/lib/serverText";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,7 @@ export default function AddStaff() {
         s = { id: r.id, name: r.name }; setCreated(s);
       }
       try { return { s, inv: await api.inviteStaff(s.id) }; }
-      catch (e) { throw new Error(tr("{a} was added, but the invite could not be made. {b} Press Send invite again to retry. They will not be added twice.", { a: s.name, b: e instanceof Error && e.message ? e.message : "" })); }
+      catch (e) { throw new Error(tr("{a} was added, but the invite could not be made. {b} Press Send invite again to retry. They will not be added twice.", { a: s.name, b: e instanceof Error && e.message ? errorText(tr, e) : "" })); }
     },
     onSuccess: ({ s, inv }) => { setDone({ id: s.id, name: s.name, invite: inv }); void qc.invalidateQueries({ queryKey: ["staff"] }); },
   });

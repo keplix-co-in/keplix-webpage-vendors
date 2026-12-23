@@ -41,7 +41,7 @@ export function RTiles({ children }: { children: ReactNode }) {
   return <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))]">{children}</div>;
 }
 export const RSection = ({ title, children, id }: { title: string; children: ReactNode; id: string }) => (
-  <section aria-labelledby={id} className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-2xl border border-line bg-card p-[22px]"><h2 id={id} className="font-sans text-[17px] font-[650]">{title}</h2>{children}</section>
+  <section aria-labelledby={id} className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5 rounded-2xl border border-line bg-card p-4 sm:p-[22px]"><h2 id={id} className="font-sans text-[17px] font-[650]">{title}</h2>{children}</section>
 );
 /** Single stacked share bar with legend rows. */
 export function ShareBar({ parts }: { parts: { label: string; paise: number; color: string }[] }) {

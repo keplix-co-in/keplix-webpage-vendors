@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/lib/i18n";
+import { errorText } from "@/lib/serverText";
 import { useEffect, useRef, useState } from "react";
 import { Ico, ICON, shrink } from "@/components/steps";
 
@@ -58,7 +59,7 @@ export function JobPhotos({ saved, onSave }: { saved: number; onSave: (dataUrl: 
     setBusy(true); setError("");
     // one at a time, and each saved photo leaves the tray, so a retry never saves it twice
     for (const shot of tray) {
-      try { await onSave(shot); } catch (e) { setError(e instanceof Error ? e.message : tr("Could not save the photo")); break; }
+      try { await onSave(shot); } catch (e) { setError(e instanceof Error ? errorText(tr, e) : tr("Could not save the photo")); break; }
       setTray((t) => t.filter((x) => x !== shot));
     }
     setBusy(false);

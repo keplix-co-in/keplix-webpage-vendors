@@ -75,7 +75,7 @@ export default function StaffPage() {
                 <div key={s.id} role="row" style={{ gridTemplateColumns: tpl }} className={`grid items-center gap-3 border-t border-line-soft px-3.5 py-3 text-[15px] ${s.active ? "" : "opacity-70"}`}>
                   <span role="cell" className="flex min-w-0 items-center gap-2.5">
                     <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-night-line text-[13px] font-[650] text-night-text">{initials(s.name)}</span>
-                    <span className="flex min-w-0 flex-col"><Link href={`/app/staff/${s.id}`} className="truncate font-semibold hover:underline">{s.name}</Link><span className="truncate text-[13px] text-muted">{isOwner ? tr("You · owner login") : s.title ?? ""}</span></span>
+                    <span className="flex min-w-0 flex-col"><Link href={`/app/staff/${s.id}`} className="kx-name truncate font-semibold hover:underline">{s.name}</Link><span className="truncate text-[13px] text-muted">{isOwner ? tr("You · owner login") : s.title ?? ""}</span></span>
                   </span>
                   <span role="cell">{s.role.name}</span>
                   <span role="cell" className="tabular-nums">{owner ? s.phone ?? "" : ""}</span>

@@ -1,5 +1,6 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,7 +39,7 @@ function PrivacySection() {
       {done && <p role="status" className="rounded-xl bg-[#d8f3e1] p-3 text-sm font-semibold text-[#135c32]">{done}</p>}
       {(copy.error || erase.error) && <ErrorNote error={copy.error ?? erase.error} />}
       <h3 className="text-[15px] font-semibold">{tr("How long we keep things")}</h3>
-      {(info.data?.retention ?? []).map((r) => <div key={r.what} className="flex flex-col border-t border-line-soft pt-2 text-sm first:border-0"><span><b>{r.what}</b>: {r.keep}</span><span className="text-[13px] text-ink-2">{r.why}</span></div>)}
+      {(info.data?.retention ?? []).map((r) => <div key={r.what} className="flex flex-col border-t border-line-soft pt-2 text-sm first:border-0"><span><b>{serverText(tr, r.what)}</b>: {serverText(tr, r.keep)}</span><span className="text-[13px] text-ink-2">{serverText(tr, r.why)}</span></div>)}
     </section>
   );
 }

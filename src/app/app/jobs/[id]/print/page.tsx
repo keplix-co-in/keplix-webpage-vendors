@@ -98,7 +98,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
   const phone = callablePhone(j.customer?.phone) ? j.customer?.phone ?? null : null;
   const cols = prices ? "grid-cols-[44px_minmax(0,1fr)_90px_120px_70px]" : "grid-cols-[44px_minmax(0,1fr)_90px_70px]";
   return (
-    <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-16 py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)] print:gap-3 print:p-0 print:shadow-none">
+    <article className="mx-auto flex w-full max-w-[1240px] flex-col gap-[22px] bg-white px-4 py-6 md:px-16 md:py-14 text-ink shadow-[0_2px_12px_rgba(23,20,15,.1)] print:gap-3 print:p-0 print:shadow-none">
       {/* a div, not <header>: the print CSS hides every header */}
       <div className="flex flex-wrap items-start justify-between gap-6 border-b-[3px] border-ink pb-[18px]">
         <div className="flex items-start gap-4">{d.garage?.logoDataUrl && <img src={d.garage.logoDataUrl} alt="" className="h-16 w-16 object-contain" />}<div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>{tr("GSTIN")} <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}{tr("Phone")} {d.garage?.phone}</span></div></div>
@@ -112,8 +112,10 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
       <Block title={tr("Customer complaints (in their words)")}><span className="text-base">{[...(ci.complaintTags ?? []), ci.complaintText || j.complaint].filter(Boolean).join(". ")}</span></Block>
       <section className="rounded-md border-[1.5px] border-ink">
         <div className="bg-[#f2efe8] px-4 py-2.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">{tr("Estimate and work")}</span></div>
+        <div className="overflow-x-auto print:overflow-visible"><div className="min-w-[560px] print:min-w-0">
         <div className={`grid gap-3 px-4 py-2.5 text-xs font-[650] text-ink-2 ${cols}`}><span>#</span><span>{tr("Work")}</span><span>{tr("Qty")}</span>{prices && <span>{tr("Amount")}</span>}<span>{tr("Done")}</span></div>
         {d.lines.map((l: J) => <div key={l.n} className={`grid items-center gap-3 border-t border-[#f0ece4] px-4 py-3 text-[15px] ${cols}`}><span>{l.n}</span><span className="font-[650]">{l.name}</span><span>{l.qty}</span>{prices && <span className="tabular-nums">{inr(Math.round(l.qty * l.unitPaise))}</span>}<span><span className="inline-block size-[18px] border-[1.5px] border-ink" /></span></div>)}
+        </div></div>
         {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">{tr("Approved lines before GST and discount. Extra lines added during the job are listed here too.")}</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
       </section>
       <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr] print:grid-cols-[170px_1fr_1fr]">

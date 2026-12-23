@@ -1,5 +1,6 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
+import { errorText } from "@/lib/serverText";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,13 +109,13 @@ function NewJob() {
       const job = await api.createJob(body);
       // The job exists from here on: a later failure must not leave the form open (a second Save would make a second job).
       const failed: string[] = [];
-      const attempt = async (what: string, run: () => Promise<unknown>) => { try { await run(); return true; } catch (x) { failed.push(`${what} (${x instanceof Error ? x.message : "failed"})`); return false; } };
+      const attempt = async (what: string, run: () => Promise<unknown>) => { try { await run(); return true; } catch (x) { failed.push(`${what} (${errorText(tr, x)})`); return false; } };
       // Check-in details: marks, belongings, then photos and the signature (the signature needs the saved check-in).
       const saved = await attempt(tr("marks and belongings"), () => steps.saveCheckin(job.id, { marks, belongings: belong, complaintText: complaint || null }));
       for (const [slot, dataUrl] of Object.entries(photos)) await attempt(tr("photo {a}", { a: slot }), () => steps.addPhoto(job.id, { area: "checkin", slot, label: slot, dataUrl }));
       if (sign) {
-        if (saved) await attempt("signature", () => steps.sign(job.id, { ...sign, name: sign.name.trim() || custName?.trim() || "Customer" }));
-        else failed.push("signature (check-in was not saved)");
+        if (saved) await attempt(tr("signature"), () => steps.sign(job.id, { ...sign, name: sign.name.trim() || custName?.trim() || "Customer" }));
+        else failed.push(tr("signature (check-in was not saved)"));
       }
       if (failed.length) sessionStorage.setItem(`job-warn-${job.id}`, tr("The job was created, but these were not saved: {a}.", { a: failed.join(", ") }));
       if (apptId) void qc.invalidateQueries({ queryKey: ["appointments"] });

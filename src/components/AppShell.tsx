@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar canNewJob={can(me.permissions, "jobs.create")}
-          placeholder={mechanicOnly ? "Search my jobs by plate" : can(me.permissions, "jobs.view_all") ? "Search plate, phone, name or job no." : "Search bill no., name or phone"} />
+          placeholder={mechanicOnly ? tr("Search my jobs by plate") : can(me.permissions, "jobs.view_all") ? tr("Search plate, phone, name or job no.") : tr("Search bill no., name or phone")} />
         <div id="step-slot" /><main className="w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
           {me.planEnded && !path.startsWith("/app/settings/plan") && !path.startsWith("/app/settings/limit-reached") && <PlanEnded owner={isOwner} />}
           {lock && !lock.closed && !me.planEnded && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}

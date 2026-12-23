@@ -48,7 +48,10 @@ describe("Hindi coverage of the app screens", () => {
     expect([...missing]).toEqual([]);
   });
   it("each Hindi line keeps the same {placeholders} as its English key", () => {
-    expect(Object.entries(HI).filter(([k, v]) => slots(k, true) !== slots(v)).map(([k]) => k)).toEqual([]);
+    // The server fills these gaps with an internal English code (a status, a field or a permission name), so the Hindi leaves it out.
+    const codeOnly = ["A {a} appointment cannot be started", "You cannot grant permissions you do not have: {a}", "Cannot move a job from {a} to {b}", "You cannot edit: {a}",
+      "This garage does not accept {a} payments. The owner can turn it on under Garage profile.", "Payment is already {a}", '"{a}" is not a valid value for {b}', "{a} not found"];
+    expect(Object.entries(HI).filter(([k, v]) => slots(k, true) !== slots(v)).map(([k]) => k).sort()).toEqual(codeOnly.sort());
   });
 });
 

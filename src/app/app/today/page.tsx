@@ -164,7 +164,7 @@ export default function Today() {
           const cls = "inline-flex min-h-10 items-center justify-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper";
           return (
             <div role="row" key={u.customer.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]">
-              <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/customers/${u.customer.id}`} className="truncate font-semibold no-underline">{u.customer.name}</Link><span className="truncate text-[13px] text-muted">{[u.note, u.billCount > 1 ? plural(u.billCount, "bill") : ""].filter(Boolean).join(" · ") || plural(u.billCount, "bill")}</span></span>
+              <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/customers/${u.customer.id}`} className="kx-name truncate font-semibold no-underline">{u.customer.name}</Link><span className="truncate text-[13px] text-muted">{[u.note, u.billCount > 1 ? plural(u.billCount, "bill") : ""].filter(Boolean).join(" · ") || plural(u.billCount, "bill")}</span></span>
               <span role="cell" className={(age ?? 0) > 30 ? "font-[650] text-bad" : "text-ink-2"}>{ago(age, tr)}</span>
               <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(u.balancePaise)}</span>
               <span role="cell" className="text-right">{link ? <a href={link} target="_blank" rel="noreferrer" className={cls}>{tr("Remind")}</a> : <Link href={`/app/customers/${u.customer.id}`} className={cls}>{tr("Remind")}</Link>}</span>

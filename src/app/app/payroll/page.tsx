@@ -58,7 +58,7 @@ export default function Payroll() {
       {owner && !locked && <StaffAdvance rows={s.rows} month={month} />}
       <DataTable<PayRow> label={tr("Salary sheet")} min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty={tr("Nobody has a salary set yet. Add it on the staff page.")}
         cols={[
-          { header: "Staff", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span> },
+          { header: "Staff", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="kx-name font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span> },
           { header: "Type", w: "80px", cell: (r) => (r.type === "daily" ? tr("Daily") : tr("Monthly")) },
           { header: "Days", right: true, w: "60px", cell: (r) => r.days },
           { header: "Rate", right: true, w: "100px", cell: (r) => formatPaise(r.ratePaise) + (r.type === "daily" ? "/day" : "") },

@@ -25,9 +25,9 @@ export default function MyAccount() {
         {rename.error && <ErrorNote error={rename.error} />}
         <Button className="w-fit" disabled={name == null || name.trim().length < 2 || rename.isPending} onClick={() => rename.mutate()}>{tr("Save name")}</Button>
         <Field label={tr("Language")} hint={tr("App screens and messages to you.")}><Select value={lang} onChange={(e) => setLang(e.target.value === "hi" ? "hi" : "en")}><option value="en">English</option><option value="hi">हिंदी</option></Select></Field>
-        <span className={FOOT}>{tr("Hindi is on the menu, Today and Settings for now. Your choice is saved on this device.")}</span></section>
+        <span className={FOOT}>{tr("Your choice is saved on this device.")}</span></section>
       <section className={SEC}><h2 className={H2}>{tr("Sign in details")}</h2><p className={SUB}>{tr("Owners change their password from the sign-in page (Forgot password). Staff PINs are reset by the owner from the Staff page.")}</p>
-        <span className="text-sm text-ink-2">{m.role.key === "owner" ? "You are the owner. Deleting the account deletes the whole garage, so it is on the Data page, behind a typed confirmation." : "You cannot delete this account yourself because it belongs to the garage. To stop using it, ask the owner to stop your access. Your name stays on old jobs."}</span></section>
+        <span className="text-sm text-ink-2">{m.role.key === "owner" ? tr("You are the owner. Deleting the account deletes the whole garage, so it is on the Data page, behind a typed confirmation.") : tr("You cannot delete this account yourself because it belongs to the garage. To stop using it, ask the owner to stop your access. Your name stays on old jobs.")}</span></section>
     </div>
   );
 }

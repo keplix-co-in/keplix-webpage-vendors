@@ -116,6 +116,8 @@ aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
   label:has(> input:is([type="checkbox"], [type="radio"])) { min-height: 44px; }
   [role="switch"], .kx-switch { position: relative; }
   [role="switch"]::after, .kx-switch::after { content: ""; position: absolute; inset: -10px -2px; }
+  /* a name in a list row: looks the same, but the area to tap is 44px high */
+  .kx-name { padding-block: 11px; margin-block: -11px; }
   /* small round x on a photo: stays small to look at, 44px to tap. Already absolute, so no position here. */
   .kx-x::after { content: ""; position: absolute; inset: -10px; }
 

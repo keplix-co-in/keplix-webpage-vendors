@@ -43,7 +43,7 @@ export default function Team() {
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-sans text-[17px] font-[650]">{tr("Work done, {a} to {b}", { a: day(d.from), b: day(d.to) })}</h2><span className="text-[13px] text-muted">{tr("Hours are job hours billed, not shop hours.")}</span></div>
         <DataTable<TeamRow> label={tr("Work done")} min={640} rows={d.rows} rowKey={(r) => r.membershipId} empty={tr("No mechanics yet.")}
           cols={[
-            { header: "Person", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
+            { header: "Person", w: "minmax(0,1.5fr)", cell: (r) => <span className="flex items-center gap-2.5"><Avatar name={r.name} size={30} /><span className="flex flex-col"><Link href={`/app/staff/${r.membershipId}`} className="kx-name font-semibold underline">{r.name}</Link><span className="text-[13px] text-muted">{r.role}</span></span></span> },
             { header: "Jobs done", right: true, w: "90px", cell: (r) => r.jobs },
             { header: "Hours on jobs", right: true, w: "110px", cell: (r) => `${r.hours} h` },
             { header: "Quick jobs", right: true, w: "100px", cell: (r) => tr("{a} quick", { a: r.quick }) },

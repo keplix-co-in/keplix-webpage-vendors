@@ -120,7 +120,7 @@ export default function AllJobs() {
       <ErrorNote error={q.error} />
       <TableShell label={tr("All jobs")} minW={canMoney ? 1180 : 900}>
         <div role="row" className={`${TABLE_HEAD} ${""}`} style={{ gridTemplateColumns: cols }}>
-          {canManage && <span role="columnheader"><input type="checkbox" aria-label={tr("Select all jobs on this page")} checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.id)))} className="m-0 size-[18px]" /></span>}
+          {canManage && <span role="columnheader"><label className="-m-[13px] inline-flex p-[13px]"><input type="checkbox" aria-label={tr("Select all jobs on this page")} checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.id)))} className="m-0 size-[18px]" /></label></span>}
           <span role="columnheader">{tr("Job")}</span><span role="columnheader">{tr("Date in")}</span><span role="columnheader">{tr("Vehicle")}</span><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Work")}</span><span role="columnheader">{tr("Mechanic")}</span><span role="columnheader">{tr("Status")}</span>
           {canMoney && <><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Paid")}</span></>}
         </div>
@@ -128,7 +128,7 @@ export default function AllJobs() {
           const on = sel.has(r.id);
           return (
             <div role="row" key={r.id} className={`${TABLE_ROW} text-sm`} style={{ gridTemplateColumns: cols, background: on ? "#fff8ee" : "#ffffff" }}>
-              {canManage && <span role="cell"><input type="checkbox" aria-label={tr("Select {a}", { a: jobNo(r.number) })} checked={on} onChange={() => toggle(r.id)} className="m-0 size-[18px]" /></span>}
+              {canManage && <span role="cell"><label className="-m-[13px] inline-flex p-[13px]"><input type="checkbox" aria-label={tr("Select {a}", { a: jobNo(r.number) })} checked={on} onChange={() => toggle(r.id)} className="m-0 size-[18px]" /></label></span>}
               <span role="cell"><Link href={`/app/jobs/${r.id}`} className="font-mono text-[13px] font-semibold no-underline">{jobNo(r.number)}</Link></span>
               <span role="cell" className="tabular-nums text-ink-2">{dateIn(r.createdAt)}</span>
               <span role="cell"><Plate plate={r.plate} size="sm" /></span>

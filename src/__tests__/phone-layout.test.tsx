@@ -23,6 +23,23 @@ describe("phone layout rules", () => {
     expect(src("components/AppShell.tsx")).toContain("<nav data-tabbar");
     expect(src("app/layout.tsx")).toContain('interactiveWidget: "resizes-content"');
   });
+  it("top bar stays on one row on a phone and hides the keyboard hint", () => {
+    const top = src("components/shell/Topbar.tsx");
+    expect(top).toContain("flex items-center gap-2 border-b border-line bg-white px-4 md:flex-wrap");
+    expect(top).toMatch(/<kbd className="hidden [^"]*md:inline/);
+  });
+  it("working hours stack and the invoice table scrolls inside the page on a phone", () => {
+    expect(src("app/app/settings/booking/page.tsx")).toContain("grid-cols-2 items-center gap-2.5 sm:grid-cols-[56px_1fr_1fr_70px]");
+    expect(src("app/app/bills/[id]/print/page.tsx")).toContain("overflow-x-auto print:overflow-visible");
+  });
+  it("job card paper fits a phone, report boxes stack, and names in lists are easy to tap", () => {
+    const paper = src("app/app/jobs/[id]/print/page.tsx");
+    expect(paper).toContain("px-4 py-6 md:px-16 md:py-14");
+    expect(paper).toContain("overflow-x-auto print:overflow-visible");
+    expect(src("components/reports.tsx")).toContain("flex-[1_1_320px]");
+    expect(src("app/globals.css")).toContain(".kx-name { padding-block: 11px; margin-block: -11px; }");
+    expect(src("app/app/staff/page.tsx")).toContain("kx-name");
+  });
   it("viewport covers the notch so safe-area insets are real", () => {
     expect(src("app/layout.tsx")).toContain('viewportFit: "cover"');
   });

@@ -27,7 +27,7 @@ function Num({ id, label, note, value, min, onSave, disabled }: { id: string; la
 }
 function Time({ label, value, onSave, disabled }: { label: string; value: string; onSave: (t: string) => void; disabled: boolean }) {
   const [v, setV] = useState(value);
-  return <input aria-label={label} type="time" disabled={disabled} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v && v !== value && onSave(v)} className="h-11 w-full box-border rounded-[10px] border border-line-strong bg-white px-3 text-[15px] disabled:opacity-60" />;
+  return <input aria-label={label} type="time" disabled={disabled} value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v && v !== value && onSave(v)} className="order-3 h-11 w-full min-w-0 box-border rounded-[10px] border sm:order-none border-line-strong bg-white px-3 text-[15px] disabled:opacity-60" />;
 }
 
 export default function BookingSettingsPage() {
@@ -103,11 +103,11 @@ export default function BookingSettingsPage() {
             <Card id="b4" title={tr("Working hours")}>
               <div className="flex max-w-[520px] flex-col gap-2.5">
                 {DAYS.map((d, i) => { const h = s.hours[i]; const upd = (v: { open: string; close: string } | null) => set({ hours: s.hours.map((x, j) => (j === i ? v : x)) }); return (
-                  <div key={d} className="grid grid-cols-[56px_1fr_1fr_70px] items-center gap-2.5">
-                    <span className="text-sm font-[650]">{tr(d)}</span>
+                  <div key={d} className="grid grid-cols-2 items-center gap-2.5 sm:grid-cols-[56px_1fr_1fr_70px]">
+                    <span className="order-1 text-sm font-[650] sm:order-none">{tr(d)}</span>
                     <Time key={`o${h?.open}-${h?.close}`} label={tr("{a} opens", { a: tr(d) })} disabled={dis || !h} value={h?.open ?? ""} onSave={(t) => upd({ open: t, close: h!.close })} />
                     <Time key={`c${h?.open}-${h?.close}`} label={tr("{a} closes", { a: tr(d) })} disabled={dis || !h} value={h?.close ?? ""} onSave={(t) => upd({ open: h!.open, close: t })} />
-                    <span><button type="button" disabled={dis} onClick={() => upd(h ? null : { open: "09:00", close: "19:00" })} className={`rounded-full px-2.5 py-[3px] text-xs font-[650] disabled:opacity-60 ${h ? "bg-[#d8f3e1] text-[#135c32]" : "bg-[#efece5] text-[#4a443b]"}`}>{h ? tr("Open") : tr("Closed")}</button></span>
+                    <span className="order-2 text-right sm:order-none sm:text-left"><button type="button" disabled={dis} onClick={() => upd(h ? null : { open: "09:00", close: "19:00" })} className={`rounded-full px-2.5 py-[3px] text-xs font-[650] disabled:opacity-60 ${h ? "bg-[#d8f3e1] text-[#135c32]" : "bg-[#efece5] text-[#4a443b]"}`}>{h ? tr("Open") : tr("Closed")}</button></span>
                   </div>
                 ); })}
               </div>

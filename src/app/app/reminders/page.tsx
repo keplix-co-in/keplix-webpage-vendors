@@ -43,7 +43,7 @@ export default function RemindersPage() {
               <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Vehicle")}</span><span role="columnheader">{tr("Service")}</span><span role="columnheader">{tab === "Sent" ? tr("Sent") : tr("Due")}</span><span role="columnheader" className="text-right">{tr("Action")}</span></div>
               {rows.map((r) => (
                 <div role="row" key={r.vehicleId} className={`${TABLE_ROW} ${GRID}`}>
-                  <span role="cell" className="flex flex-col"><Link href={`/app/customers/${r.customerId}`} className="font-semibold text-ink no-underline">{r.name}</Link><span className="text-[13px] text-muted">{showPhone(r.phone)}{r.optedOut && tr(" · said STOP")}</span></span>
+                  <span role="cell" className="flex flex-col"><Link href={`/app/customers/${r.customerId}`} className="kx-name font-semibold text-ink no-underline">{r.name}</Link><span className="text-[13px] text-muted">{showPhone(r.phone)}{r.optedOut && tr(" · said STOP")}</span></span>
                   <span role="cell" className="flex flex-col gap-1"><Plate plate={r.plate} size="sm" /><span className="text-[13px] text-muted">{r.car}</span></span>
                   <span role="cell" className="flex flex-col"><span>{serverText(tr, r.svc)}</span><span className="text-[13px] text-muted">{serverLine(tr, r.rule)}</span></span>
                   <span role="cell"><span className={`rounded-full px-2.5 py-[3px] text-xs font-[650] ${r.sentToday ? "bg-[#d9f2e1] text-[#135c32]" : r.over ? "bg-[#fde0dc] text-[#9b1c1c]" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{r.sentToday ? tr("Sent today") : serverText(tr, r.dueText)}</span></span>
