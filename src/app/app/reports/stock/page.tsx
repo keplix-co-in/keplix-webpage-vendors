@@ -31,7 +31,7 @@ export default function StockReport() {
       {r && (
         <>
           <RTiles>
-            {money && <RTile k={tr("Stock value")} v={formatPaise(r.valuePaise!)} note={tr("At cost price")} />}
+            {money && <RTile k={tr("Stock value")} v={formatPaise(r.valuePaise!)} note={tr("At the price you paid")} />}
             <RTile k={tr("Parts in stock")} v={r.partCount} note={tr("Different parts")} />
             <RTile k={tr("Low stock")} v={r.lowCount} note={tr("At or below the minimum")} tone={r.lowCount ? "bad" : "good"} />
             <RTile k={tr("Out of stock")} v={r.outCount} note={tr("Need to buy")} tone={r.outCount ? "bad" : "good"} />

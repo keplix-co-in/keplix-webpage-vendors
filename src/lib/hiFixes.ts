@@ -79,4 +79,11 @@ export const HI_FIXES: Record<string, string> = {
   "Send a reminder the day before": "एक दिन पहले रिमाइंडर भेजें",
   "Send this yourself the day before": "यह एक दिन पहले आप खुद भेजें",
   "After moving it, tap Send on WhatsApp to tell the customer.": "बदलने के बाद ग्राहक को बताने के लिए WhatsApp पर भेजें दबाएँ।",
+  "From purchases and expenses": "ख़रीद और ख़र्चों से",
+  "{a} credit left for next month": "{a} क्रेडिट अगले महीने के लिए बचा है",
+  "Match the input credit with GSTR-2B before you file. Credit from before this period is not counted here; the GST portal has the right balance.": "रिटर्न भरने से पहले इनपुट क्रेडिट को GSTR-2B से मिलाएँ। इस अवधि से पहले का क्रेडिट यहाँ नहीं जोड़ा गया है; सही बैलेंस GST पोर्टल पर है।",
+  "{a} GST on food and drinks is left out. It usually cannot be claimed.": "खाने-पीने पर लगा {a} GST नहीं जोड़ा गया है। आम तौर पर इसे क्लेम नहीं कर सकते।",
+  "{a} rent was paid without a GST number. If the landlord is not registered, you may have to pay 18% GST on it yourself (reverse charge). It is not in this total; ask your CA.": "{a} किराया बिना GST नंबर के दिया गया है। अगर मकान मालिक रजिस्टर्ड नहीं है, तो उस पर 18% GST आपको खुद देना पड़ सकता है (रिवर्स चार्ज)। यह इस कुल में नहीं है; अपने CA से पूछें।",
+  "At the price you paid": "जिस दाम पर ख़रीदा",
+  "{a} after the {b} GST you can claim back": "{b} GST वापस क्लेम करने के बाद {a}",
 };

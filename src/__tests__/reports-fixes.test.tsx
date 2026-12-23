@@ -22,12 +22,13 @@ describe("Sales & GST settles what it shows", () => {
   it("how-it-was-paid and labour/parts slices include the unrecorded and no-breakdown money, and dues/expenses are on the page", async () => {
     m.salesReport.mockResolvedValue({ from: "2026-12-01", to: "2026-12-19", billedPaise: 100000, collectedPaise: 10000, jobs: 1, billCount: 2, avgBillPaise: 50000, labourPaise: 40000, partsPaise: 30000, taxPaise: 10000, otherPaise: 20000, unpaidPaise: 30000,
       paidByMode: [{ method: "cash", amountPaise: 50000 }], paidUnrecordedPaise: 20000, topServices: [], byMode: [], perDay: [], prev: { from: "2026-11-01", to: "2026-11-19", billedPaise: 1, collectedPaise: 0, jobs: 0, avgBillPaise: 0 } });
-    m.monthly.mockResolvedValue({ udhaar: { openingPaise: 1000, newPaise: 2000, recoveredPaise: 500, closingPaise: 2500, waitingForCheckPaise: 0 }, expenses: [{ categoryId: "c", name: "Rent", amountPaise: 90000 }], expensesTotalPaise: 90000 });
+    m.monthly.mockResolvedValue({ udhaar: { openingPaise: 1000, newPaise: 2000, recoveredPaise: 500, closingPaise: 2500, waitingForCheckPaise: 0 }, expenses: [{ categoryId: "c", name: "Rent", amountPaise: 90000 }], expensesTotalPaise: 90000, expensesGstClaimedPaise: 1000, expensesNetPaise: 89000 });
     wrap(<Sales />);
     expect(await screen.findByText(/Paid, way of paying not recorded/)).toBeInTheDocument();
     expect(screen.getByText(/Other, no breakdown/)).toBeInTheDocument();
     expect(await screen.findByText("Owed at month end")).toBeInTheDocument();
     expect(screen.getByText("Rent")).toBeInTheDocument();
+    expect(screen.getByText(/after the .* GST you can claim back/)).toHaveTextContent("890");
   });
 });
 

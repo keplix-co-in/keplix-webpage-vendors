@@ -38,7 +38,7 @@ export default function ExportForCa() {
   const months = per === "Month" ? [month] : [shiftMonth(month, -2), shiftMonth(month, -1), month];
   const from = `${months[0]}-01`; const to = lastDay(months[months.length - 1]!);
   const label = per === "Month" ? mLong(month) : `${mLong(months[0]!)} – ${mLong(month)}`;
-  const gstQ = useQuery({ queryKey: ["gst", ...months], queryFn: () => Promise.all(months.map((m) => api.gstReport(m))), enabled: allowed });
+  const gstQ = useQuery({ queryKey: ["gst", ...months], queryFn: () => Promise.all(months.map((m) => api.gstReport(m, months[0]))), enabled: allowed });
   const hist = useQuery({ queryKey: ["export", "history"], queryFn: () => api.exportHistory(), enabled: allowed });
   const ledgersQ = useQuery({ queryKey: ["tally-ledgers"], queryFn: () => api.tallyLedgers(), enabled: allowed });
   const log = useMutation({ mutationFn: (v: { formats: string[]; kind?: "download" | "share"; email?: string }) => api.logExport({ month, formats: v.formats, by: me?.user.name ?? "", kind: v.kind, email: v.email }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["export", "history"] }) });
@@ -46,6 +46,7 @@ export default function ExportForCa() {
   if (!allowed) return <Page><NoAccess need={tr("Export for CA / Tally")} role={me?.role.name} person={me?.user.name} /></Page>;
   const ds = gstQ.data ?? [];
   const sum = (f: (r: GstReport) => number) => ds.reduce((s, r) => s + f(r), 0);
+  const left = ds.at(-1)?.creditLeftPaise ?? 0; const blocked = sum((r) => r.blockedCreditPaise ?? 0); const rent = sum((r) => r.rentNoGstinPaise ?? 0);
   const names = { ...(ledgersQ.data ?? {}), ...(draft ?? {}) } as TallyNames;
   const chosen = ITEMS.filter((i) => sel[i.key]);
 
@@ -96,9 +97,14 @@ export default function ExportForCa() {
         <div className={TILE_GRID}>
           <Tile label={tr("Taxable sales")} value={formatPaise(sum((r) => r.taxableSalesPaise))} note={tr("After credit notes · {a} invoices", { a: sum((r) => r.invoiceCount) })} />
           <Tile label={tr("GST collected")} value={formatPaise(sum((r) => r.gstCollectedPaise))} note={`CGST ${formatPaise(sum((r) => r.cgstPaise))} + SGST ${formatPaise(sum((r) => r.sgstPaise))}${sum((r) => r.igstPaise ?? 0) ? ` + IGST ${formatPaise(sum((r) => r.igstPaise ?? 0))}` : ""}`} />
-          <Tile label={tr("Input credit")} value={formatPaise(sum((r) => r.inputCreditPaise))} note={tr("From purchases")} />
-          <Tile label={tr("To pay")} value={formatPaise(sum((r) => r.toPayPaise))} note={tr("Collected minus input credit")} />
+          <Tile label={tr("Input credit")} value={formatPaise(sum((r) => r.inputCreditPaise))} note={tr("From purchases and expenses")} />
+          <Tile label={tr("To pay")} value={formatPaise(sum((r) => r.toPayPaise))} note={left ? tr("{a} credit left for next month", { a: formatPaise(left) }) : tr("Collected minus input credit")} />
         </div>
+        {ds[0]?.gstType === "regular" && <ul className="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-normal text-ink-2">
+          <li>{tr("Match the input credit with GSTR-2B before you file. Credit from before this period is not counted here; the GST portal has the right balance.")}</li>
+          {blocked > 0 && <li>{tr("{a} GST on food and drinks is left out. It usually cannot be claimed.", { a: formatPaise(blocked) })}</li>}
+          {rent > 0 && <li>{tr("{a} rent was paid without a GST number. If the landlord is not registered, you may have to pay 18% GST on it yourself (reverse charge). It is not in this total; ask your CA.", { a: formatPaise(rent) })}</li>}
+        </ul>}
         <TableShell label={tr("HSN and SAC summary")} minW={640}>
           <div role="row" className={`${TABLE_HEAD} grid-cols-[80px_2fr_60px_repeat(4,1fr)]`}><span role="columnheader">{tr("Code")}</span><span role="columnheader">{tr("What")}</span><span role="columnheader" className="text-right">{tr("Rate")}</span><span role="columnheader" className="text-right">{tr("Taxable")}</span><span role="columnheader" className="text-right">{tr("CGST")}</span><span role="columnheader" className="text-right">{tr("SGST")}</span><span role="columnheader" className="text-right">{tr("IGST")}</span></div>
           {ds.flatMap((r) => r.hsn).map((h, i) => <div role="row" key={i} className={`${TABLE_ROW} grid-cols-[80px_2fr_60px_repeat(4,1fr)] tabular-nums`}><span role="cell" className="font-mono">{h.code}</span><span role="cell">{h.what}</span><span role="cell" className="text-right">{h.rate}%</span><span role="cell" className="text-right">{formatPaise(h.taxablePaise)}</span><span role="cell" className="text-right">{formatPaise(h.cgstPaise)}</span><span role="cell" className="text-right">{formatPaise(h.sgstPaise)}</span><span role="cell" className="text-right">{formatPaise(h.igstPaise ?? 0)}</span></div>)}

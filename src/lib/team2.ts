@@ -14,7 +14,7 @@ export interface Monthly {
   weeks: { label: string; billedPaise: number }[]; labourPaise: number; partsPaise: number; beforeGstPaise: number; upiPaise: number; cashPaise: number; paidOnDayPaise: number;
   udhaar: { openingPaise: number; newPaise: number; recoveredPaise: number; closingPaise: number; waitingForCheckPaise?: number };
   gst: { cgstPaise: number; sgstPaise: number; igstPaise?: number; totalPaise: number; taxablePaise: number };
-  topServices: { name: string; jobs: number; amountPaise: number }[]; expenses: { categoryId: string; name: string; amountPaise: number }[]; expensesTotalPaise: number;
+  topServices: { name: string; jobs: number; amountPaise: number }[]; expenses: { categoryId: string; name: string; amountPaise: number }[]; expensesTotalPaise: number; expensesGstClaimedPaise?: number; expensesNetPaise?: number;
   compare: { prevMonth: string; rows: { key: string; label: string; prev: number; cur: number; changePct: number | null }[] };
 }
 export interface ProfitRow { jobId: string; number: number; plate: string; car: string; type: string; billedPaise: number; partsCostPaise: number; mechanicTimePaise: number; hours: number; profitPaise: number; marginPct: number; costMissing: boolean; low: boolean }

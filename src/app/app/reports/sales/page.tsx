@@ -104,6 +104,7 @@ export default function SalesReport() {
               <RSection id="ex-h" title={tr("Expenses in {a} · {b}", { a: monthName(mo), b: formatPaise(mq.data.expensesTotalPaise) })}>
                 <DataTable<(typeof mq.data.expenses)[number]> label={tr("Expenses")} min={360} rows={mq.data.expenses} rowKey={(e) => e.categoryId} empty={tr("No expenses this month.")}
                   cols={[{ header: "Kind", w: "minmax(0,2fr)", cell: (e) => e.name }, { header: "Amount", right: true, w: "110px", cell: (e) => formatPaise(e.amountPaise) }]} />
+                {!!mq.data.expensesGstClaimedPaise && <p className="mt-2 text-[13px] leading-normal text-ink-2">{tr("{a} after the {b} GST you can claim back", { a: formatPaise(mq.data.expensesNetPaise ?? 0), b: formatPaise(mq.data.expensesGstClaimedPaise) })}</p>}
               </RSection>
             </div>
           )}
