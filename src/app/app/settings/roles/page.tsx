@@ -11,7 +11,7 @@ import { OWNER_ONLY, PERM_GROUPS, unlisted } from "@/lib/permissionLabels";
 import { Switch } from "@/components/Switch";
 import { Button, ErrorNote, ErrorState, Field, Input, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
 
-const LINES: Record<string, string> = { manager: tk("Runs the counter: jobs, customers, bills and stock."), mechanic: tk("Sees own jobs, updates work, adds photos. No prices, no phones."), accountant: tk("Money, udhaar, closing and reports. Cannot create jobs.") };
+const LINES: Record<string, string> = { manager: tk("Runs the counter: jobs, customers, bills and stock."), mechanic: tk("Sees own jobs, updates work, adds photos. No prices, no phones."), accountant: tk("Money, dues, closing and reports. Cannot create jobs.") };
 /** Roles and permissions: preset cards and one switch per permission per role. Owner column is locked. staff.manage can never be given to another role. */
 export default function Roles() {
   const tr = useT();

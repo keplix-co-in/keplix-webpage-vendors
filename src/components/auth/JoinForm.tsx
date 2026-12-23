@@ -13,7 +13,7 @@ const CAPS: Record<string, [string, string, string]> = {
   mechanic: ["Your own jobs and tasks", "Add photos, ask for a part", "No prices or customer phone numbers"],
   manager: ["All jobs, customers and appointments", "Bills, payments and daily closing", "Staff and roles are set by the owner"],
   receptionist: ["Customers, vehicles and appointments", "Create job cards and check cars in", "No money reports or salary details"],
-  accountant: ["Bills, payments and udhaar", "GST reports and exports", "No job work screens"],
+  accountant: ["Bills, payments and dues", "GST reports and exports", "No job work screens"],
 };
 const OTHER: [string, string, string] = ["The screens your owner gave you", "Your own work and tasks", "Anything else is hidden from you"];
 

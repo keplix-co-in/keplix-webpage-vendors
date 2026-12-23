@@ -74,7 +74,7 @@ describe("sidebar and More menu follow the permissions", () => {
     const m = (r: string) => visibleNav(PRESETS[r], r === "owner").map((n) => n.label);
     expect(m("mechanic")).toEqual(["Today", "Jobs board", "Appointments"]);
     expect(m("receptionist")).toEqual(["Today", "Jobs board", "Appointments", "Customers", "Service reminders", "Reviews", "Complaints", "Team & attendance", "Settings"]);
-    expect(m("accountant")).toEqual(expect.arrayContaining(["Bills & payments", "Udhaar", "Daily hisab", "Export for CA / Tally", "Salary", "All reports", "Stock"]));
+    expect(m("accountant")).toEqual(expect.arrayContaining(["Bills & payments", "Dues", "Daily hisab", "Export for CA / Tally", "Salary", "All reports", "Stock"]));
     expect(m("accountant")).not.toContain("Profit per job"); // owner-only page
     expect(m("manager")).not.toContain("Salary");
     expect(m("manager")).not.toContain("Profit per job");

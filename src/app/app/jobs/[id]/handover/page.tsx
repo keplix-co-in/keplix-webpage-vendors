@@ -76,7 +76,7 @@ function Body({ id, d }: { id: string; d: J }) {
             {h.gatePassNo
               ? <Link href={`/app/jobs/${id}/gatepass`} className={btnClass("secondary")}><Ico d={ICON.print} />{tr("Print gate pass")}</Link>
               : manage && <Btn kind="secondary" disabled={!b || unpaid > 0 || pass.isPending} onClick={() => pass.mutate()}><Ico d={ICON.print} />{pass.isPending ? tr("Creating…") : tr("Create gate pass")}</Btn>}
-            <span className={HINT}>{!manage ? tr("View only. Payments are confirmed on the Payments and bill pages.") : tr("A job can't close until its bill is paid or put on Udhaar. Closing the job locks the work lines.")}</span>
+            <span className={HINT}>{!manage ? tr("View only. Payments are confirmed on the Payments and bill pages.") : tr("A job can't close until its bill is paid or marked pay later. Closing the job locks the work lines.")}</span>
           </div>
           </RailCard>
       </>}>
@@ -87,7 +87,7 @@ function Body({ id, d }: { id: string; d: J }) {
                 {showMoney && <span className="flex items-center gap-3"><b className="text-xl tabular-nums">{rupees(total)}</b></span>}
               </div>
             ) : <div className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{tr("There is no bill yet. Make the bill first, then come back to close the job.")}</div>}
-            {unpaid > 0 && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{rupees(unpaid)} {tr("is not paid and not on Udhaar. Record the payment or put it on Udhaar on the bill, then close the job.")}{m.pendingPaise > 0 ? tr(" {a} is waiting to be confirmed.", { a: rupees(m.pendingPaise) }) : ""}</div>}
+            {unpaid > 0 && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{rupees(unpaid)} {tr("is not paid and not marked pay later. Record the payment or mark it pay later on the bill, then close the job.")}{m.pendingPaise > 0 ? tr(" {a} is waiting to be confirmed.", { a: rupees(m.pendingPaise) }) : ""}</div>}
             <div className="flex flex-wrap gap-2.5">{b ? <>{can("bills.view") && <Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>{tr("Open bill")}</Link>}{can("bills.view") && can("payments.record") && <Link href={`/app/bills/${b.id}?pay=1`} className={btnClass("secondary")}>{tr("Record payment")}</Link>}</> : can("bills.create") && <Link href={`/app/jobs/${id}/bill`} className={btnClass("primary")}>{tr("Go to the bill step")}</Link>}</div>
           </Section>
           <Section id="h-hand" title={tr("2. Handing over")}>

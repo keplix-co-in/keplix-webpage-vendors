@@ -40,7 +40,7 @@ function Slip({ id, d, garage }: { id: string; d: J; garage?: Garage }) {
         <Link href={`/app/jobs/${id}/handover`} className="text-sm font-semibold">{tr("Back to handover")}</Link>
         {valid && <Btn onClick={() => window.print()}>{tr("Print")}</Btn>}
       </div>
-      {!valid ? <p role="alert" className="rounded-xl bg-[#fdf0c8] p-4 text-[15px] font-semibold text-[#7a4b05]">{tr("No gate pass yet. Make the bill, take the payment or put it on Udhaar, then press Create gate pass on the handover page.")}</p> : (
+      {!valid ? <p role="alert" className="rounded-xl bg-[#fdf0c8] p-4 text-[15px] font-semibold text-[#7a4b05]">{tr("No gate pass yet. Make the bill, take the payment or mark it pay later, then press Create gate pass on the handover page.")}</p> : (
         <article className="mx-auto flex w-full max-w-[520px] flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-6">
           <div className="flex items-start justify-between gap-3"><div className="flex flex-col gap-2"><GarageHead g={garage} /><h2 className="m-0 font-heading text-xl font-bold">{english("Gate pass")}</h2></div><b className="font-mono text-2xl">{h.gatePassNo}</b></div>
           <div className="rounded-xl border-2 border-ink p-3 text-center font-mono text-3xl font-bold">{formatPlate(d.job.vehicle?.plate)}</div>
@@ -49,7 +49,7 @@ function Slip({ id, d, garage }: { id: string; d: J; garage?: Garage }) {
             <Row k={english("Customer")} v={d.job.customer?.name ?? "—"} />
             <Row k="Job" v={jobNo(d.job.number)} />
             <Row k={english("Bill")} v={`#${b.number}`} />
-            <Row k={english("Payment")} v={d.money?.udhaarPaise > 0 ? english("Cleared, part on Udhaar") : english("Cleared")} />
+            <Row k={english("Payment")} v={d.money?.udhaarPaise > 0 ? english("Cleared, part pay later") : english("Cleared")} />
             <Row k={english("Delivered by")} v={h.deliveredBy || "—"} />
             <Row k={english("Date")} v={new Date(h.closedAt ?? now).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} />
           </div>

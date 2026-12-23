@@ -31,7 +31,7 @@ export default function GroupsPage() {
   return (
     <Page>
       <Back href="/app/customers">{tr("Customers")}</Back>
-      <TitleBlock title={tr("Customer groups")} subtitle={tr("A group is a saved filter on your customers, such as Company customers or Has Udhaar. Click a group to see who is in it. A group updates itself as customers change.")} />
+      <TitleBlock title={tr("Customer groups")} subtitle={tr("A group is a saved filter on your customers, such as Company customers or Has dues. Click a group to see who is in it. A group updates itself as customers change.")} />
       {msg && <Note>{msg}</Note>}<ErrorNote error={save.error ?? del.error} />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
@@ -53,7 +53,7 @@ export default function GroupsPage() {
             <span className="text-sm text-ink-2">{tr("Pick simple filters. All of them must match.")}</span>
             <LField id="sg-name" label={tr("Group name")}><input id="sg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("For example: Company customers")} className={FIELD_INPUT} /></LField>
             {pick("sg-type", tr("Type"), f.type, (x) => setF({ ...f, type: x }), [["any", tr("Any")], ["person", tr("Person")], ["company", tr("Company")]])}
-            {(d.fields as { key: string }[]).some((x) => x.key === "has_udhaar") && pick("sg-ud", tr("Udhaar"), f.ud, (x) => setF({ ...f, ud: x }), [["any", tr("Any")], ["yes", tr("Owes us money")], ["no", tr("No udhaar")]])}
+            {(d.fields as { key: string }[]).some((x) => x.key === "has_udhaar") && pick("sg-ud", tr("Dues"), f.ud, (x) => setF({ ...f, ud: x }), [["any", tr("Any")], ["yes", tr("Owes us money")], ["no", tr("No dues")]])}
             {pick("sg-visit", tr("Last visit"), f.visit, (x) => setF({ ...f, visit: x }), [["any", tr("Any time")], ["3", tr("Not in 3 months")], ["6", tr("Not in 6 months")], ["12", tr("Not in 12 months")]])}
             <div className="flex items-center justify-between rounded-xl bg-[#f2efe8] p-3 text-sm"><span>{tr("Customers in this group right now")}</span><b className="tabular-nums">{rules.length ? live.data?.count ?? "…" : "All"}</b></div>
             <div><Btn disabled={save.isPending || name.trim().length < 2 || rules.length === 0} onClick={() => save.mutate()}>{tr("Save group")}</Btn></div>

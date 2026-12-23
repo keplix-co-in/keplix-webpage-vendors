@@ -16,8 +16,8 @@ const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
     { key: "jobs", href: "/app/reports/jobs", name: tk("Jobs & mechanics"), desc: tk("Jobs by status, jobs and days present for each mechanic, quick job against full job, and the average time a job takes."), need: ["reports.view", "jobs.view_all"], who: ["Owner", "Manager", "Accountant"] },
   ] },
   { name: tk("Money"), blurb: tk("What you sold, the GST in it, and who still owes you."), cards: [
-    { key: "sales", href: "/app/reports/sales", name: tk("Sales & GST"), desc: tk("Billed and collected, labour and parts, how it was paid, top services, the GST, and this month's udhaar and expenses. Links to Export for CA / Tally."), need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "udhaar", href: "/app/reports/udhaar", name: tk("Udhaar report"), desc: tk("Who owes you and how old each udhaar is. Start with the oldest."), need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
+    { key: "sales", href: "/app/reports/sales", name: tk("Sales & GST"), desc: tk("Billed and collected, labour and parts, how it was paid, top services, the GST, and this month's dues and expenses. Links to Export for CA / Tally."), need: ["reports.view"], who: ["Owner", "Accountant"] },
+    { key: "udhaar", href: "/app/reports/udhaar", name: tk("Dues report"), desc: tk("Who owes you and how old each due is. Start with the oldest."), need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
     { key: "export", href: "/app/export", name: tk("Export for CA / Tally"), desc: tk("Download bills and payments as Excel or Tally files, with a GST summary, for your CA."), need: ["reports.view"], who: ["Owner", "Accountant"] },
   ] },
   { name: tk("Stock"), blurb: tk("What is on your shelves and what is moving."), cards: [

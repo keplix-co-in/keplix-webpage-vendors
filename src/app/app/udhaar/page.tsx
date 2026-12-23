@@ -33,7 +33,7 @@ function UdhaarDesk() {
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: (_r, id) => { setSent((s) => ({ ...s, [id]: true })); void qc.invalidateQueries({ queryKey: ["udhaar"] }); } });
   const save = useMutation({ mutationFn: (b: Partial<UdhaarSettings>) => api.udhaarSettings(b), onSuccess: () => qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const bulkRemind = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: (r) => { setBulk(r.customers); void qc.invalidateQueries({ queryKey: ["udhaar"] }); } });
-  if (!allowed) return <Page><NoAccess need={tr("View udhaar")} phone={tr("Udhaar is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("View dues")} phone={tr("Customer dues are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
   const d = q.data;
   const rows = d?.customers ?? [];
   const canManage = can("udhaar.manage");
@@ -41,8 +41,8 @@ function UdhaarDesk() {
   const ico = (p: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   return (
     <Page>
-      <TitleBlock title={tr("Udhaar")} subtitle={tr("Who owes you money, how old it is, and a one-tap WhatsApp reminder.")}>
-        {can("money.view") && <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar.csv", rows.map((c) => ({ Customer: c.customer.name, Phone: c.customer.phone ?? "", Bills: c.billCount, "Owing since (days)": c.ageDays, "Amount (₹)": c.balancePaise / 100, "Credit limit (₹)": c.limitPaise / 100 })))}>{ico("M12 3v12M7 10l5 5 5-5M4 21h16")}{tr("Export list")}</button>}
+      <TitleBlock title={tr("Dues")} subtitle={tr("Who owes you money, how old it is, and a one-tap WhatsApp reminder.")}>
+        {can("money.view") && <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("customer-dues.csv", rows.map((c) => ({ Customer: c.customer.name, Phone: c.customer.phone ?? "", Bills: c.billCount, "Owing since (days)": c.ageDays, "Amount (₹)": c.balancePaise / 100, "Credit limit (₹)": c.limitPaise / 100 })))}>{ico("M12 3v12M7 10l5 5 5-5M4 21h16")}{tr("Export list")}</button>}
         {canManage && <button type="button" className={btnClass("secondary")} disabled={bulkRemind.isPending} onClick={() => bulkRemind.mutate()}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Remind everyone over 30 days")}</button>}
       </TitleBlock>
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? remind.error ?? save.error ?? bulkRemind.error} />
@@ -66,7 +66,7 @@ function UdhaarDesk() {
               {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? b.names.join(", ") : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
             </div>
           </section>
-          <TableShell label={tr("Udhaar by customer")} minW={980}>
+          <TableShell label={tr("Dues by customer")} minW={980}>
             <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Bills")}</span><span role="columnheader">{tr("Owing since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Credit limit")}</span><span role="columnheader">{tr("Last reminder")}</span><span role="columnheader"><span className="sr-only">{tr("Actions")}</span></span></div>
             {rows.map((c) => {
               const done = sent[c.customer.id];
@@ -85,7 +85,7 @@ function UdhaarDesk() {
                 </div>
               );
             })}
-            {rows.length === 0 && <div className="px-4 py-8 text-center text-[15px] text-ink-2">{tr("No udhaar. Nice.")}</div>}
+            {rows.length === 0 && <div className="px-4 py-8 text-center text-[15px] text-ink-2">{tr("No dues. Nice.")}</div>}
           </TableShell>
           <div className="flex flex-wrap items-start gap-5">
             <section aria-labelledby="rs-h" className="flex min-w-[300px] flex-[1_1_420px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
@@ -98,7 +98,7 @@ function UdhaarDesk() {
             </section>
             <section aria-labelledby="cl-h" className="flex min-w-[300px] flex-[1_1_420px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
               <h2 id="cl-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Credit limit")}</h2>
-              <span className="text-sm leading-snug text-ink-2">{tr("A limit stops a customer’s udhaar from growing too big. When a new bill would cross the limit, the counter sees a warning before the car is handed over.")}</span>
+              <span className="text-sm leading-snug text-ink-2">{tr("A limit stops a customer’s dues from growing too big. When a new bill would cross the limit, the counter sees a warning before the car is handed over.")}</span>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
                 {([["defaultLimitPaise", "lim-default", tr("Limit for new customers")], ["fleetLimitPaise", "lim-fleet", tr("Limit for fleets (3 or more vehicles)")]] as const).map(([k, id, label]) => (
                   <div key={k} className="flex flex-col gap-1.5"><label htmlFor={id} className="text-[13px] font-semibold text-ink-2">{label}</label>

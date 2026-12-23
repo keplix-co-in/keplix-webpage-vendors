@@ -37,7 +37,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
   const writeOff = useMutation({ mutationFn: () => api.udhaarWriteOff(id, { amountPaise: money ?? 0, reason: why }), ...done });
   const promise = useMutation({ mutationFn: () => api.udhaarPromise(id, date), onSuccess: refresh });
   const limit = useMutation({ mutationFn: (p: number) => api.udhaarLimit(id, p), onSuccess: refresh });
-  if (!allowed) return <Page><NoAccess need={tr("View udhaar")} role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("View dues")} role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const d = q.data;
   if (!d) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
@@ -48,7 +48,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
   const chan = (c?: string) => (c === "call" ? tr("Phone call") : tr("Sent"));
   return (
     <Page>
-      <TitleBlock title={tr("{a}: udhaar ledger", { a: d.customer.name })} subtitle={tr("Every bill and payment, with a running balance. Send this as a statement when you need to talk about it.")}><ALink href="/app/udhaar">{ico("M15 6l-6 6 6 6")}{tr("All udhaar")}</ALink></TitleBlock>
+      <TitleBlock title={tr("{a}: dues ledger", { a: d.customer.name })} subtitle={tr("Every bill and payment, with a running balance. Send this as a statement when you need to talk about it.")}><ALink href="/app/udhaar">{ico("M15 6l-6 6 6 6")}{tr("All dues")}</ALink></TitleBlock>
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
           <section className={`${card} gap-4`}>
@@ -87,7 +87,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
             {manage && <button type="button" className={btnClass("secondary")} disabled={remind.isPending} onClick={() => remind.mutate()}>{ico("M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")}{remind.isSuccess ? tr("Reminder logged") : tr("Send reminder now")}</button>}
             {form && (
               <form className="flex flex-col gap-2.5 rounded-xl border border-line bg-[#faf8f3] p-3" onSubmit={(e) => { e.preventDefault(); (form === "pay" ? pay : form === "opening" ? opening : writeOff).mutate(); }}>
-                <h3 className="m-0 font-sans text-[15px] font-[650]">{form === "pay" ? tr("Receive money") : form === "opening" ? tr("Add old balance") : tr("Write off udhaar")}</h3>
+                <h3 className="m-0 font-sans text-[15px] font-[650]">{form === "pay" ? tr("Receive money") : form === "opening" ? tr("Add old balance") : tr("Write off dues")}</h3>
                 <span className={HINT}>{form === "pay" ? tr("It goes to the oldest bill first, then the old balance. You cannot take more than they owe.") : form === "opening" ? tr("What this customer already owed you before you started using this app.") : tr("Use this only when the money will never come. It is counted as a loss, not as income.")}</span>
                 <label htmlFor="u-amt" className={FIELD_LABEL}>{tr("Amount (₹)")}</label>
                 <input id="u-amt" required inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} className={FIELD_INPUT} />

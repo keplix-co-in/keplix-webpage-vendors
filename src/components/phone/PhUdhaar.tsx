@@ -15,13 +15,13 @@ export function PhUdhaar() {
   const q = useQuery({ queryKey: ["udhaar", "page"], queryFn: () => api.udhaarPage(), enabled: allowed });
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const bulk = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
-  if (!allowed) return <PhDenied text={tr("Udhaar is for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
+  if (!allowed) return <PhDenied text={tr("Customer dues are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   const d = q.data; const rows = d?.customers ?? []; const late = rows.filter((r) => r.ageDays > 30);
   const manage = can("udhaar.manage");
   return (
     <div className="flex flex-col gap-4">
       <Link href="/app/bills" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink no-underline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>{tr("Money")}</Link>
-      <div className="flex flex-col gap-1"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">{tr("Udhaar")}</h1><p className="m-0 text-sm text-ink-2">{tr("Who owes the garage, and for how long.")}</p></div>
+      <div className="flex flex-col gap-1"><h1 className="m-0 font-heading text-[26px] font-bold leading-[1.15] tracking-[-0.025em]">{tr("Customer dues")}</h1><p className="m-0 text-sm text-ink-2">{tr("Who owes the garage, and for how long.")}</p></div>
       {d && rows.length > 0 && (<>
         <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4"><span className="text-[13px] font-semibold text-ink-2">{tr("Outstanding")}</span><span className="font-heading text-4xl font-bold tabular-nums text-[#b42318]">{formatPaise(d.totalPaise)}</span>
           {!!d.pendingPaise && <span className="text-[13px] text-muted">{tr("{a} waiting for check", { a: formatPaise(d.pendingPaise) })}</span>}
@@ -35,7 +35,7 @@ export function PhUdhaar() {
           </div>))}</section>
         {manage && late.length > 0 && <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate()} className="min-h-12 cursor-pointer rounded-xl border-0 bg-ink text-[15px] font-semibold text-paper">{tr("Remind all who are late ({a})", { a: late.length })}</button>}
         <span className="text-[13px] text-ink-2">{tr("Reminders go from the garage WhatsApp number with a pay link.")}</span></>)}
-      {d && rows.length === 0 && <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-5 py-8 text-center"><span className="text-base font-[650]">{tr("No udhaar. Nice.")}</span><span className="text-sm text-ink-2">{tr("Every customer has paid. New udhaar shows here when you save a part payment.")}</span></section>}
+      {d && rows.length === 0 && <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-5 py-8 text-center"><span className="text-base font-[650]">{tr("No dues. Nice.")}</span><span className="text-sm text-ink-2">{tr("Every customer has paid. New dues show here when you save a part payment.")}</span></section>}
       <Link href="/app/udhaar?desk=1" className="text-center text-sm font-semibold text-ink">{tr("Open ageing and settings on desk")}</Link>
     </div>
   );

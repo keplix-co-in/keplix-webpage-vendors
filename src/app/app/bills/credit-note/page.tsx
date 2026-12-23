@@ -12,7 +12,7 @@ import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { billNo, fmtDay, waLink } from "@/lib/moneyUi";
 
 const REASONS = [["wrong_amount", tk("Wrong amount charged")], ["returned", tk("Customer returned the part or work")], ["duplicate", tk("Duplicate bill")]] as const;
-const MODES = [["upi", tk("Refund by UPI to the customer")], ["cash", tk("Give cash back")], ["udhaar", tk("Adjust in udhaar (reduce what they owe)")]] as const;
+const MODES = [["upi", tk("Refund by UPI to the customer")], ["cash", tk("Give cash back")], ["udhaar", tk("Adjust in dues (reduce what they owe)")]] as const;
 const G = "grid-cols-[minmax(0,2fr)_minmax(0,.8fr)_minmax(0,.9fr)_minmax(0,1fr)]";
 
 function CreditNote() {

@@ -31,7 +31,7 @@ export const planFor = (m: Module) => (m === "work" || m === "finance" ? "Free" 
 
 export const MODULE_LABEL: Record<Module, string> = {
   work: tk("Work: job cards, customers, appointments"),
-  finance: tk("Finance: bills, payments, udhaar, daily hisab"),
+  finance: tk("Finance: bills, payments, dues, daily hisab"),
   stock: tk("Stock, purchases and suppliers"),
   grow: tk("Grow: service reminders, reviews, complaints"),
   reports: tk("Reports"),

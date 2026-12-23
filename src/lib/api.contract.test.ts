@@ -95,7 +95,7 @@ it("public pay link shape", async () => {
   reply(pub); expect(await api.publicBill("b1", "sig")).toEqual(pub); expect(lastUrl()).toContain("/pay/b1?s=sig");
   reply({ payment: { id: "p1", status: "pending", amountPaise: 1, utr: "123456789012" } }, 201); expect((await api.submitUtr("b1", "sig", "123456789012")).status).toBe("pending");
 });
-it("udhaar keeps {customers, totalPaise}", async () => {
+it("dues keeps {customers, totalPaise}", async () => {
   const body = { customers: [{ customer: cust, balancePaise: 500, oldestIssuedAt: "x", bills: [{ id: "b1", number: 1, totalPaise: 500, paidPaise: 0, balancePaise: 500, issuedAt: "x" }] }], totalPaise: 500 };
   reply(body); expect(await api.udhaar()).toEqual(body);
 });

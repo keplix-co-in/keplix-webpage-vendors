@@ -23,7 +23,7 @@ export function HelpCentre() {
             <div className="relative">
               <label htmlFor="help-search" className="sr-only">Search</label>
               <span aria-hidden className="absolute left-3.5 top-3.5 text-muted"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg></span>
-              <input id="help-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, for example PIN, udhaar or GST bill" className="box-border h-[52px] w-full rounded-[14px] border border-line-strong bg-white pl-12 pr-4 text-base text-ink" />
+              <input id="help-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, for example PIN, dues or GST bill" className="box-border h-[52px] w-full rounded-[14px] border border-line-strong bg-white pl-12 pr-4 text-base text-ink" />
             </div>
           </div>
           <span className="text-sm text-ink-2">Popular: staff PIN, UTR, discount, export data</span>

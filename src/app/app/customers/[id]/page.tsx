@@ -16,7 +16,7 @@ import { callablePhone, isPlaceholderPhone } from "@/lib/phone";
 import { serverText } from "@/lib/serverText";
 
 const VG = "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]";
-const TABS = [tk("Jobs"), tk("Bills & Udhaar"), tk("Complaints"), tk("Reminders")] as const;
+const TABS = [tk("Jobs"), tk("Bills & dues"), tk("Complaints"), tk("Reminders")] as const;
 const mon = (d: string) => new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 /** One customer: details (editable), vehicles with last service and next due, history tabs. Mechanics are refused by the server. */
@@ -46,15 +46,15 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const setF = (p: Partial<NonNullable<typeof d>>) => setD({ ...cur, ...p });
   const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (isPlaceholderPhone(c.phone) ? "" : (c.phone ?? "")) ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
   const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, tr(JOB_LABEL[j.status] ?? j.status)])
-    : tab === "Bills & Udhaar" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? tr("{a} left", { a: formatPaise(b.totalPaise - b.paidPaise) }) : tr("Not paid yet"), formatPaise(b.totalPaise)])
+    : tab === "Bills & dues" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? tr("{a} left", { a: formatPaise(b.totalPaise - b.paidPaise) }) : tr("Not paid yet"), formatPaise(b.totalPaise)])
     : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, tr(x.status === "Resolved" ? "Solved" : x.status)])
     : ((rem.data?.rows as { customerId: string; plate: string; svc: string; dueText: string; sentToday: boolean }[] | undefined) ?? []).filter((r) => r.customerId === id).map((r) => [serverText(tr, r.dueText), r.plate, serverText(tr, r.svc), r.sentToday ? tr("Sent today") : tr("Not yet")]);
-  const heads = { Jobs: [tr("Date"), tr("Vehicle"), tr("Work"), tr("Status")], "Bills & Udhaar": [tr("Date"), tr("Bill"), tr("Note"), tr("Amount")], Complaints: [tr("Date"), tr("Job"), tr("What happened"), tr("Status")], Reminders: [tr("Due"), tr("Vehicle"), tr("Service"), tr("Sent")] }[tab];
+  const heads = { Jobs: [tr("Date"), tr("Vehicle"), tr("Work"), tr("Status")], "Bills & dues": [tr("Date"), tr("Bill"), tr("Note"), tr("Amount")], Complaints: [tr("Date"), tr("Job"), tr("What happened"), tr("Status")], Reminders: [tr("Due"), tr("Vehicle"), tr("Service"), tr("Sent")] }[tab];
   return (
     <Page>
       <Back href="/app/customers">{tr("Back to Customers")}</Back>
       <TitleBlock title={c.type === "company" ? c.companyName ?? c.name : c.name} subtitle={`${tr("Customer since {a}", { a: mon(c.since) })} · ${tr("{a} vehicle{b}", { a: cars.length, b: cars.length === 1 ? "" : "s" })} · ${tr("{a} job{b}", { a: jobs.length, b: jobs.length === 1 ? "" : "s" })}${jobs[0] ? tr(" · last visit {a}", { a: fmtDate(jobs[0].createdAt) }) : ""}`}>
-        {c.type === "company" && <Chip tone="estimate">{tr("Company")}</Chip>}{(c.udhaarPaise ?? 0) > 0 && can("money.view") && <Chip tone="bad">{tr("Udhaar {a}", { a: formatPaise(c.udhaarPaise!) })}</Chip>}
+        {c.type === "company" && <Chip tone="estimate">{tr("Company")}</Chip>}{(c.udhaarPaise ?? 0) > 0 && can("money.view") && <Chip tone="bad">{tr("Dues {a}", { a: formatPaise(c.udhaarPaise!) })}</Chip>}
         {wa && <a href={`tel:+91${digits}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call")}</a>}
         {wa && edit && consent && <a href={`https://wa.me/91${digits}?text=${encodeURIComponent(`Hello ${first}, `)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("WhatsApp")}</a>}
         {can("money.view") && <ALink href={`/app/customers/${id}/statement`}>{tr("Statement")}</ALink>}

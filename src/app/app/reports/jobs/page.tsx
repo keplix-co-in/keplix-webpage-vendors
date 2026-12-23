@@ -50,7 +50,7 @@ export default function JobsReport() {
             </RSection>
             <RSection id="s-h" title={tr("Jobs by status")}>
               {total === 0 ? <p className="text-sm text-ink-2">{tr("No jobs yet.")}</p> : statusRows.map(([k, n]) => <div key={k} className="flex justify-between text-sm"><span>{tr(k)} ({n})</span><span className="font-semibold tabular-nums">{pct(n, total)}</span></div>)}
-              <span className="text-[13px] text-muted">{tr("A job closes after its bill is paid or put on Udhaar. Open jobs are on the")} <Link href="/app/jobs" className="underline">{tr("Jobs board")}</Link>.</span>
+              <span className="text-[13px] text-muted">{tr("A job closes after its bill is paid or marked pay later. Open jobs are on the")} <Link href="/app/jobs" className="underline">{tr("Jobs board")}</Link>.</span>
             </RSection>
           </div>
           <RSection id="k-h" title={tr("Quick job and full job")}>

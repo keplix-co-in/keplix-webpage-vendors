@@ -21,7 +21,7 @@ export default function AgeingReport() {
   const [bulk, setBulk] = useState<{ customer: { id: string; name: string; phone?: string | null }; balancePaise: number }[] | null>(null);
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: () => qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const over = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: (r) => setBulk(r.customers) });
-  if (!allowed) return <Page><NoAccess need={tr("View udhaar ageing")} role={me?.role.name} person={me?.user.name} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("View dues ageing")} role={me?.role.name} person={me?.user.name} /></Page>;
   const d = q.data;
   const rows = d?.customers ?? [];
   const total = d?.totalPaise ?? 0;
@@ -34,7 +34,7 @@ export default function AgeingReport() {
     <Page>
       <div className="flex flex-col gap-3">
         <ALink href="/app/reports" className="self-start">{tr("All reports")}</ALink>
-        <TitleBlock title={tr("Udhaar ageing")} subtitle={tr("Who owes you money, grouped by how old the udhaar is. The older it gets, the harder it is to get back.")}>
+        <TitleBlock title={tr("Dues ageing")} subtitle={tr("Who owes you money, grouped by how old the dues are. The older it gets, the harder it is to get back.")}>
           <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar-ageing.csv", rows.map((c) => ({ Customer: c.customer.name, Vehicle: c.plate ?? "", "Age (days)": c.ageDays, "Owed (₹)": c.balancePaise / 100, Bucket: c.bucket })))}>{tr("Download Excel")}</button>
           {canRemind && <button type="button" className={btnClass("secondary")} disabled={over.isPending} onClick={() => over.mutate()}>{tr("Remind everyone over 30 days")}</button>}
         </TitleBlock>
@@ -43,7 +43,7 @@ export default function AgeingReport() {
       {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c.customer.name, c.balancePaise))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
       {d && (
         <div className={TILE_GRID}>
-          <Tile label={tr("Total udhaar")} value={formatPaise(total)} note={rows.length ? (rows.length === 1 ? tr("1 customer") : tr("{a} customers", { a: rows.length })) : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />
+          <Tile label={tr("Total dues")} value={formatPaise(total)} note={rows.length ? (rows.length === 1 ? tr("1 customer") : tr("{a} customers", { a: rows.length })) : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />
           <Tile label={tr("Oldest")} value={oldest ? tr("{a} days", { a: oldest.ageDays }) : tr("None")} note={oldest ? oldest.customer.name : tr("All clear")} />
           <Tile label={tr("Over 30 days")} value={formatPaise(over30)} note={rows.length ? tr("{a}% of the total", { a: total ? Math.round((over30 / total) * 100) : 0 }) : tr("Nothing late")} color={over30 ? "#b42318" : "#15803d"} />
           <Tile label={tr("Average age")} value={rows.length ? tr("{a} days", { a: d.averageAgeDays ?? 0 }) : tr("None")} note={rows.length ? tr("weighted by amount") : ""} />
@@ -52,7 +52,7 @@ export default function AgeingReport() {
       {d && !empty && (
         <>
           <section aria-labelledby="b-h" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-[18px]">
-            <h2 id="b-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Udhaar by age")}</h2>
+            <h2 id="b-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Dues by age")}</h2>
             {!!d.pendingPaise && <p className="m-0 text-sm text-ink-2">{tr("{a} is waiting for check. It is still counted here until you confirm it.", { a: formatPaise(d.pendingPaise) })}</p>}
             <div role="img" aria-label={`${d.buckets.map((b) => `${b.label}: ${formatPaise(b.totalPaise)}`).join(". ")}.`} className="grid grid-cols-4 items-end gap-4">
               {d.buckets.map((b) => (
@@ -66,7 +66,7 @@ export default function AgeingReport() {
           </section>
           <section aria-labelledby="p-h" className="flex flex-col gap-3">
             <h2 id="p-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Customers who owe you")}</h2>
-            <TableShell label={tr("Udhaar by customer")} minW={760}>
+            <TableShell label={tr("Dues by customer")} minW={760}>
               <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Vehicle")}</span><span role="columnheader">{tr("Age")}</span><span role="columnheader" className="text-right">{tr("Owed")}</span><span role="columnheader">{tr("Bucket")}</span><span role="columnheader"><span className="sr-only">{tr("Action")}</span></span></div>
               {rows.map((c) => (
                 <div role="row" key={c.customer.id} className={`${TABLE_ROW} ${GRID} text-[15px]`}>
@@ -79,12 +79,12 @@ export default function AgeingReport() {
                 </div>
               ))}
             </TableShell>
-            <span className={FOOT_NOTE}>{tr("Open a name to see the full ledger or")} <Link href="/app/udhaar">{tr("record a payment from the Udhaar page")}</Link>{tr(". Reminders go from your own WhatsApp number.")}</span>
+            <span className={FOOT_NOTE}>{tr("Open a name to see the full ledger or")} <Link href="/app/udhaar">{tr("record a payment from the Dues page")}</Link>{tr(". Reminders go from your own WhatsApp number.")}</span>
           </section>
         </>
       )}
       {empty && (
-        <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-6 py-12 text-center"><h2 className="m-0 font-heading text-2xl font-bold">{tr("No udhaar. Nice.")}</h2><p className="m-0 text-[15px] text-ink-2">{tr("Every customer has paid. When you give udhaar on a bill it will show up here, grouped by age.")}</p><Link href="/app/udhaar" className={btnClass("secondary")}>{tr("Go to Udhaar")}</Link></section>
+        <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-6 py-12 text-center"><h2 className="m-0 font-heading text-2xl font-bold">{tr("No dues. Nice.")}</h2><p className="m-0 text-[15px] text-ink-2">{tr("Every customer has paid. When you let a customer pay later it will show up here, grouped by age.")}</p><Link href="/app/udhaar" className={btnClass("secondary")}>{tr("Go to Dues")}</Link></section>
       )}
     </Page>
   );

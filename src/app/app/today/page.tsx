@@ -105,7 +105,7 @@ export default function Today() {
   if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }), phoneNote: counter ? tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }) : tr("UPI + cash"), href: "/app/cash", color: "#15803d" });
   if (!counter && !isMech) {
     if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: tr("Customers typed a UTR"), phoneNote: tr("Customers typed it"), href: "/app/bills", color: "#7a4b05" });
-    if (ud) tiles.push({ label: "Udhaar outstanding", phoneLabel: "Udhaar due", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
+    if (ud) tiles.push({ label: "Dues outstanding", phoneLabel: "Dues", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
     if (d?.bills) tiles.push({ label: "Bills today", phoneLabel: "Bills today", value: d.bills.todayCount, note: d.bills.todayTotalPaise !== undefined ? tr("{amount} billed", { amount: formatPaise(d.bills.todayTotalPaise) }) : undefined, href: "/app/bills", color: "#17140f" });
   }
 
@@ -154,9 +154,9 @@ export default function Today() {
   const showAmt = can("jobs.prices");
 
   const udhaarCard = ud && ud.rows.length > 0 && (
-    <Section id="udhaar-h" title={<>{tr("Udhaar due")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all udhaar")}</Link>} className="gap-1">
+    <Section id="udhaar-h" title={<>{tr("Dues")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all dues")}</Link>} className="gap-1">
       {!!ud.pendingPaise && <p className="m-0 text-[13px] text-muted">{tr("{amount} waiting for check", { amount: formatPaise(ud.pendingPaise) })}</p>}
-      <div role="table" aria-label={tr("Udhaar due")} className="flex flex-col">
+      <div role="table" aria-label={tr("Dues")} className="flex flex-col">
         <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Action")}</span></div>
         {ud.rows.map((u) => {
           const age = dayAge(u.oldestIssuedAt);

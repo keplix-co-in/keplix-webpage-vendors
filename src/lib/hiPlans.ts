@@ -6,7 +6,7 @@ export const HI_PLANS: Record<string, string> = {
   "You can look at old records, but not add or change them. It comes with the {a} plan.": "आप पुराने रिकॉर्ड देख सकते हैं, पर नए जोड़ या बदल नहीं सकते। यह {a} प्लान में मिलता है।",
   "This comes with the {a} plan.": "यह {a} प्लान में मिलता है।",
   "Work: job cards, customers, appointments": "काम: जॉब कार्ड, ग्राहक, अपॉइंटमेंट",
-  "Finance: bills, payments, udhaar, daily hisab": "पैसा: बिल, भुगतान, उधार, रोज़ का हिसाब",
+  "Finance: bills, payments, dues, daily hisab": "पैसा: बिल, भुगतान, उधार, रोज़ का हिसाब",
   "Stock, purchases and suppliers": "स्टॉक, खरीद और सप्लायर",
   "Grow: service reminders, reviews, complaints": "ग्राहक बढ़ाएँ: सर्विस रिमाइंडर, रिव्यू, शिकायतें",
   "Reports": "रिपोर्ट",

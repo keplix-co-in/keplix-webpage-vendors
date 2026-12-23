@@ -33,7 +33,7 @@ export const HI_REST: Record<string, string> = {
   "Composition dealers cannot charge GST on bills. Bills say “Bill of supply, composition taxable person”.": "कंपोज़िशन वाले बिल पर GST नहीं लगा सकते। बिल पर “Bill of supply, composition taxable person” लिखा आता है।",
   "No GST is charged. Bills are plain receipts without a GSTIN.": "GST नहीं लगता। बिल बिना GSTIN की सादी रसीद है।", "Bill of supply (composition)": "बिल ऑफ़ सप्लाई (कंपोज़िशन)",
   "Customer pays to your UPI ID and you note the 12-digit UTR.": "ग्राहक आपकी UPI ID पर पैसा देता है और आप 12 अंकों का UTR लिखते हैं।", "Goes into the cash book for the day.": "उस दिन की कैश बुक में जाता है।",
-  "Card (swipe machine)": "कार्ड (स्वाइप मशीन)", "Slip number goes on the payment.": "पर्ची का नंबर पेमेंट पर लिखा जाता है।", "Pay later (udhaar)": "बाद में दें (उधार)", "The customer pays later. Needs a due date.": "ग्राहक बाद में देगा। तारीख़ ज़रूरी है।",
+  "Card (swipe machine)": "कार्ड (स्वाइप मशीन)", "Slip number goes on the payment.": "पर्ची का नंबर पेमेंट पर लिखा जाता है।", "The customer pays later. Needs a due date.": "ग्राहक बाद में देगा। तारीख़ ज़रूरी है।",
   "Your role does not have the “{a}” permission. Only the owner can change roles.": "आपके रोल में “{a}” की अनुमति नहीं है। रोल सिर्फ़ मालिक बदल सकते हैं।",
   "Made when you press Create gate pass": "गेट पास बनाएँ दबाने पर बनेगा", "When you close the job": "जब आप जॉब बंद करेंगे", "The owner or manager closes this job.": "यह जॉब मालिक या मैनेजर बंद करेंगे।",
 };

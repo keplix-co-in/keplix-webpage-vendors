@@ -83,7 +83,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             <div className="flex flex-col gap-2.5">
               {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad} onClick={() => gen.mutate(toCollect)}><Ico d={ICON.check} />{gen.isPending ? tr("Generating…") : tr("Generate bill")}</Btn>}
               {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>{tr("Go to handover")}<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>{tr("Go to handover")}</span>}
-              <span className="text-[13px] text-muted">{tr("First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or put on Udhaar.")}</span>
+              <span className="text-[13px] text-muted">{tr("First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or marked pay later.")}</span>
             </div>
           </RailCard>
           <ALink href="/app/bills/new">{tr("Bill without a job (counter sale)")}</ALink>
@@ -105,7 +105,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             <Section id="bill-pay" title={tr("Payment")} aside={<span className="font-normal text-ink-2">{tr("Part payment is fine. Leave a box at 0 if it was not used")}</span>}>
               <MoneySplit text={text} onChange={setText} total={toCollect} dueDate={due} onDue={setDue} customer={j.customer?.name} upiId={me?.garage.upiId} modes={me?.garage.payModes} problem={problem} />
               {split.upi > 0 && <UtrField value={utr} onChange={setUtr} used={utrUsed} />}
-              <span className="text-[13px] text-muted">{tr("Example: part UPI and the rest on Udhaar. The job can only close when the bill is fully paid or put on Udhaar.")}</span>
+              <span className="text-[13px] text-muted">{tr("Example: part UPI and the rest pay later. The job can only close when the bill is fully paid or marked pay later.")}</span>
             </Section>
           )}
       </JobColumns>

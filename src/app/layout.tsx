@@ -12,8 +12,8 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com"
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "KEPLIX - jobs, bills and udhaar for Indian garages", template: "%s | KEPLIX" },
-  description: "Run your garage from your phone: job cards, estimates, GST bills, UPI payments with UTR confirmation and udhaar tracking.",
+  title: { default: "KEPLIX - jobs, bills and dues for Indian garages", template: "%s | KEPLIX" },
+  description: "Run your garage from your phone: job cards, estimates, GST bills, UPI payments with UTR confirmation and dues tracking.",
   robots: { index: false, follow: false },
   openGraph: { type: "website", siteName: "KEPLIX" },
 };

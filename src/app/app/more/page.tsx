@@ -15,7 +15,7 @@ const SUB: Record<string, string> = {
   "/app/appointments": tk("Calendar and bookings"), "/app/customers": tk("People and their cars"), "/app/bills": tk("GST invoices and the money on them"),
   "/app/udhaar": tk("Who owes you"), "/app/cash": tk("Count cash, close the day"), "/app/export": tk("Files for your CA and Tally"),
   "/app/parts": tk("Parts, counts, what the shelf is worth"), "/app/purchases/new": tk("Type a supplier bill, or send parts back"),
-  "/app/purchases": tk("Parts that came in, and what you owe"), "/app/reports": tk("Profit per job, sales, parts, udhaar ageing"),
+  "/app/purchases": tk("Parts that came in, and what you owe"), "/app/reports": tk("Profit per job, sales, parts, dues ageing"),
   "/app/staff": tk("Who can see what"), "/app/attendance": tk("Present, absent, leave"), "/app/settings": tk("Garage, payments, roles and more"),
 };
 

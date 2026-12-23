@@ -16,7 +16,7 @@ export default function UdhaarPage({ params }: { params: Promise<{ token: string
   const d = q.data;
   if (!d) return <LinkState error={q.error} />;
   const owed = d.owedPaise as number; const pay = part ? Math.min(owed, Math.round(Number(amt.replace(/,/g, "")) * 100) || 0) : owed;
-  const upi = d.garage.upiId && pay > 0 ? `upi://pay?pa=${encodeURIComponent(d.garage.upiId)}&pn=${encodeURIComponent(d.garage.upiName ?? d.garage.name)}&am=${(pay / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Udhaar payment")}` : null;
+  const upi = d.garage.upiId && pay > 0 ? `upi://pay?pa=${encodeURIComponent(d.garage.upiId)}&pn=${encodeURIComponent(d.garage.upiName ?? d.garage.name)}&am=${(pay / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent("Dues payment")}` : null;
   return (
     <LinkFrame garage={d.garage}>
       <section className="flex flex-col gap-1.5"><h1 className="m-0 font-heading text-2xl font-bold">Your account with us</h1><p className="m-0 text-sm text-ink-2">{d.customer}{d.vehicle && ` · ${[d.vehicle.make, d.vehicle.model].filter(Boolean).join(" ")}`}</p>{d.vehicle && <div><Plate plate={d.vehicle.plate} size="sm" /></div>}</section>

@@ -14,7 +14,7 @@ describe("CA export files", () => {
     expect(JSON.parse(toJson([{ name: "Sales", rows: [{ a: 1 }] }], { period: "2026-11" }))).toEqual({ period: "2026-11", Sales: [{ a: 1 }] });
   });
   it("Excel gets one worksheet per item and escapes markup", () => {
-    const x = toExcelXml([{ name: "Sales", rows: [{ who: "A<B", n: 5 }] }, { name: "Udhaar", rows: [{ who: "C", n: 1 }] }]);
+    const x = toExcelXml([{ name: "Sales", rows: [{ who: "A<B", n: 5 }] }, { name: "Dues", rows: [{ who: "C", n: 1 }] }]);
     expect(x.match(/<Worksheet /g)).toHaveLength(2);
     expect(x).toContain("A&lt;B");
     expect(x).toContain('<Data ss:Type="Number">5</Data>');

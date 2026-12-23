@@ -28,7 +28,7 @@ const GST: { v: NonNullable<GarageProfile["gstType"]>; name: string; note: strin
 const GST_NOTE = { composition: "Composition dealers cannot charge GST on bills. Bills say “Bill of supply, composition taxable person”.", unregistered: "No GST is charged. Bills are plain receipts without a GSTIN." };
 const GST_PREVIEW = { regular: "Tax invoice", composition: "Bill of supply (composition)", unregistered: "Receipt" };
 /** The ways of paying the bill screens can take today. Switching one off hides it there and the server refuses it. */
-const MODES: [string, string, string][] = [["upi", "UPI", "Customer pays to your UPI ID and you note the 12-digit UTR."], ["cash", "Cash", "Goes into the cash book for the day."], ["card", "Card (swipe machine)", "Slip number goes on the payment."], ["udhaar", "Pay later (udhaar)", "The customer pays later. Needs a due date."]];
+const MODES: [string, string, string][] = [["upi", "UPI", "Customer pays to your UPI ID and you note the 12-digit UTR."], ["cash", "Cash", "Goes into the cash book for the day."], ["card", "Card (swipe machine)", "Slip number goes on the payment."], ["udhaar", "Pay later", "The customer pays later. Needs a due date."]];
 const VEHICLES: [string, string][] = [["car", "Cars"], ["bike", "Bikes"], ["both", "Cars and bikes"]];
 const pad = (n: number) => String(n).padStart(4, "0");
 const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);

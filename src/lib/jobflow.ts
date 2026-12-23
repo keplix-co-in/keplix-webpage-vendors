@@ -12,12 +12,12 @@ export const canClose = (total: number, s: Split) => total > 0 && balancePaise(t
 /** Udhaar needs a due date, and it must not be in the past. */
 export function udhaarProblem(s: Split, dueDate: string, today: string): string | null {
   if (s.udhaar <= 0) return null;
-  if (!dueDate) return "Pick the date the customer will pay the Udhaar part.";
-  if (dueDate < today) return "The Udhaar due date cannot be in the past.";
+  if (!dueDate) return "Pick the date the customer will pay the pay-later part.";
+  if (dueDate < today) return "The pay-later date cannot be in the past.";
   return null;
 }
 /** Money paid so far from a bill's payments (confirmed or waiting for a UTR) plus Udhaar. */
-export const MONEY_LINE = (s: Split, total: number) => `Paid ${rupees(s.cash + s.upi + s.card)} · Udhaar ${rupees(s.udhaar)} · balance ${rupees(balancePaise(total, s))}`;
+export const MONEY_LINE = (s: Split, total: number) => `Paid ${rupees(s.cash + s.upi + s.card)} · Pay later ${rupees(s.udhaar)} · balance ${rupees(balancePaise(total, s))}`;
 
 export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 

@@ -19,8 +19,8 @@ export const SERVER_TEXTS = [
   tk("15 days before the pollution certificate ends, once. Needs the PUC date on the vehicle."),
   tk("Every 40,000 km or 4 years, from the last tyre job."), tk("Due by km"), tk("Due today"),
   // customer groups
-  tk("Company customers"), tk("People"), tk("Has Udhaar"), tk("Type is Company"), tk("Type is Person"), tk("Type is company"), tk("Type is person"),
-  tk("Owes us money"), tk("No udhaar"), tk("Last visit is more than 6 months ago"),
+  tk("Company customers"), tk("People"), tk("Has dues"), tk("Type is Company"), tk("Type is Person"), tk("Type is company"), tk("Type is person"),
+  tk("Owes us money"), tk("No dues"), tk("Last visit is more than 6 months ago"),
   // services and types of work
   tk("Periodic service"), tk("Brake check"), tk("AC check"), tk("Tyre rotation and alignment"), tk("General checkup"), tk("Clutch or engine repair"), tk("Diagnosis"),
   tk("Service"), tk("Repair"), tk("AC"), tk("Electrical"), tk("Denting & painting"), tk("Tyres & wheels"), tk("Battery"), tk("Other"),

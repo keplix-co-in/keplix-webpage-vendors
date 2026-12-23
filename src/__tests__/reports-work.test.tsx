@@ -67,7 +67,7 @@ describe("reports audit fixes (2026-12-19)", () => {
     perms.list = ["reports.view", "money.view", "jobs.view_all", "stock.edit", "udhaar.view"];
     wrap(<Home />);
     const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names).toEqual(["Profit per job", "Jobs & mechanics", "Sales & GST", "Udhaar report", "Export for CA / Tally", "Stock report", "Customers report"]);
+    expect(names).toEqual(["Profit per job", "Jobs & mechanics", "Sales & GST", "Dues report", "Export for CA / Tally", "Stock report", "Customers report"]);
     expect(document.body.textContent).not.toMatch(/Coming soon|favourite|Staff report|Mechanic report|Business summary/i);
   });
   it("jobs & mechanics: shows days present, hours for a short full job, and a Not assigned row", async () => {

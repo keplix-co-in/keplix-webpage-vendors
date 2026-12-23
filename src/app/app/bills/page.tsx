@@ -15,7 +15,7 @@ import { billNo, downloadCsv } from "@/lib/moneyUi";
 type Tab = "all" | "paid" | "part" | "udhaar" | "cancelled";
 type View = "bill" | "customer";
 const GRID = "grid-cols-[minmax(0,1.5fr)_70px_minmax(0,1.3fr)_minmax(0,.9fr)_minmax(0,1.9fr)_minmax(0,.9fr)_110px_120px]";
-const CHIP: Record<Exclude<Tab, "all">, [string, Tone]> = { cancelled: [tk("Cancelled"), "received"], paid: [tk("Paid"), "done"], part: [tk("Part paid"), "estimate"], udhaar: [tk("Udhaar"), "bad"] };
+const CHIP: Record<Exclude<Tab, "all">, [string, Tone]> = { cancelled: [tk("Cancelled"), "received"], paid: [tk("Paid"), "done"], part: [tk("Part paid"), "estimate"], udhaar: [tk("Dues"), "bad"] };
 const MODE: Record<string, string> = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank" };
 const DATES = ["This month", "Today", "Last month", "All time"] as const;
 const kindOf = (b: BillRow): Exclude<Tab, "all"> => b.status === "cancelled" ? "cancelled" : b.balancePaise <= 0 ? "paid" : b.paidPaise > 0 ? "part" : "udhaar";
@@ -48,7 +48,7 @@ function Bills() {
   const bills = (bq.data?.pages ?? []).flatMap((p) => p.bills);
   const found = bills;
   const names: Tab[] = ["all", "paid", "part", "udhaar", "cancelled"];
-  const label: Record<Tab, string> = { all: tr("All"), paid: tr("Paid"), part: tr("Part paid"), udhaar: tr("Udhaar"), cancelled: tr("Cancelled") };
+  const label: Record<Tab, string> = { all: tr("All"), paid: tr("Paid"), part: tr("Part paid"), udhaar: tr("Dues"), cancelled: tr("Cancelled") };
   const inTab = (b: BillRow, t: Tab) => t === "all" || kindOf(b) === t;
   const rows = found.filter((b) => inTab(b, tab));
   const t = totals.data;
@@ -74,11 +74,11 @@ function Bills() {
       <TitleBlock title={tr("Bills & payments")} subtitle={tr("Every bill and the money against it. UPI goes straight to your own UPI ID.")}>
         {can("bills.create") && <Link href="/app/bills/new" className={btnClass("primary")}>{tr("New bill")}</Link>}
       </TitleBlock>
-      {me?.role.key === "accountant" && <p role="note" className="m-0 rounded-xl bg-[#dde8fd] px-4 py-3 text-sm font-semibold text-[#1d3f99]">{tr("Accountant view. You can open every bill, record payments (cash, UPI, card, udhaar) and export. You cannot delete a payment, cancel a bill or change prices.")}</p>}
+      {me?.role.key === "accountant" && <p role="note" className="m-0 rounded-xl bg-[#dde8fd] px-4 py-3 text-sm font-semibold text-[#1d3f99]">{tr("Accountant view. You can open every bill, record payments (cash, UPI, card, dues) and export. You cannot delete a payment, cancel a bill or change prices.")}</p>}
       <div className={TILE_GRID}>
         <Tile label={tr("Billed today")} value={money(t?.todayBilledPaise)} note={t?.todayCount === 1 ? tr("1 bill made today") : tr("{a} bills made today", { a: t?.todayCount ?? 0 })} />
         <Tile label={tr("Collected today")} value={money(t?.collectedTodayPaise)} note={tr("Money received today, advances too")} color="#15803d" />
-        <Tile label={tr("Udhaar outstanding")} value={money(t?.udhaarPaise)} note={`${tr("{a} bills still to be paid", { a: t?.unpaidCount ?? 0 })}${t?.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(t.pendingPaise) }) : ""}`} color="#b42318" />
+        <Tile label={tr("Dues outstanding")} value={money(t?.udhaarPaise)} note={`${tr("{a} bills still to be paid", { a: t?.unpaidCount ?? 0 })}${t?.pendingPaise ? tr(" · {a} waiting for check", { a: formatPaise(t.pendingPaise) }) : ""}`} color="#b42318" />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={tr("Status")} className="flex flex-wrap gap-0.5 rounded-full border border-line bg-[#f2efe8] p-[3px]">
@@ -113,7 +113,7 @@ function Bills() {
         </div>
       )}
       {bq.hasNextPage && <div className="flex justify-center"><button type="button" disabled={bq.isFetchingNextPage} onClick={() => void bq.fetchNextPage()} className={btnClass("secondary")}>{bq.isFetchingNextPage ? tr("Loading…") : tr("Load more bills")}</button></div>}
-      <p className={FOOT_NOTE}>{tr("A dashed amber chip is a UPI payment you have not confirmed in your bank app yet. Cancelled bills stay in the list: a bill is a tax record and is never deleted. Customer balances are on the Udhaar page.")}</p>
+      <p className={FOOT_NOTE}>{tr("A dashed amber chip is a UPI payment you have not confirmed in your bank app yet. Cancelled bills stay in the list: a bill is a tax record and is never deleted. Customer balances are on the Dues page.")}</p>
     </Page>
   );
 }

@@ -128,7 +128,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
           </section>
           <section aria-labelledby="pay-h" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-[18px]">
             <h2 id="pay-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Payments on this bill")}</h2>
-            {(b.payments ?? []).length === 0 && <span className="text-sm text-ink-2">{tr("No payment yet. Until it is paid this bill shows as udhaar.")}</span>}
+            {(b.payments ?? []).length === 0 && <span className="text-sm text-ink-2">{tr("No payment yet. Until it is paid this bill shows as dues.")}</span>}
             {(b.payments ?? []).map((p) => {
               const undone = (b.payments ?? []).some((x) => x.reversalOf === p.id);
               const canReverse = can("bills.cancel") && open && p.status === "confirmed" && p.amountPaise > 0 && !p.reversalOf && !undone;

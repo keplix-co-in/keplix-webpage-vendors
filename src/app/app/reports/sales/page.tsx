@@ -38,7 +38,7 @@ export default function SalesReport() {
   // How the bills shown here were settled, so the slices add up to Billed (money received in the period is the Collected tile)
   const modes = r ? r.paidByMode.map((m) => ({ label: tr(MODE[m.method] ?? m.method), paise: m.amountPaise })) : [];
   const COL = ["#c2410c", "#17140f", "#1d3f99", "#b3ab9e"];
-  const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.paidUnrecordedPaise > 0 ? [{ label: tr("Paid, way of paying not recorded"), paise: r.paidUnrecordedPaise, color: "#7c7466" }] : []), ...(r.unpaidPaise > 0 ? [{ label: tr("Udhaar, not paid yet"), paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
+  const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.paidUnrecordedPaise > 0 ? [{ label: tr("Paid, way of paying not recorded"), paise: r.paidUnrecordedPaise, color: "#7c7466" }] : []), ...(r.unpaidPaise > 0 ? [{ label: tr("Dues, not paid yet"), paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
   const topMax = r?.topServices[0]?.amountPaise ?? 1;
   const labourPartsTotal = r ? r.labourPaise + r.partsPaise + r.otherPaise : 0;
   const csv = r ? () => downloadCsv(`sales-${from}-${to}`, [["Date", "Bills", "Billed", "Collected"], ...r.perDay.map((d) => [d.date, d.bills, d.billedPaise / 100, d.collectedPaise / 100])]) : undefined;
@@ -56,7 +56,7 @@ export default function SalesReport() {
             <RTile k={tr("Jobs done")} v={r.jobs} note={tr("{a} vs {b}", { a: `${r.jobs >= p.jobs ? "+" : "−"}${Math.abs(r.jobs - p.jobs)}`, b: prevName })} tone={delta(r.jobs, p.jobs)} />
             <RTile k={tr("Average bill")} v={formatPaise(r.avgBillPaise)} note={tr("{a} vs {b}", { a: change(r.avgBillPaise, p.avgBillPaise), b: prevName })} tone={delta(r.avgBillPaise, p.avgBillPaise)} />
             <RTile k={tr("GST collected")} v={formatPaise(r.taxPaise)} note={tr("CGST and SGST together")} />
-            <RTile k={tr("Udhaar given")} v={formatPaise(r.unpaidPaise)} note={r.billedPaise ? tr("{a} of billed", { a: pct(r.unpaidPaise, r.billedPaise) }) : undefined} tone={r.unpaidPaise > 0 ? "bad" : undefined} />
+            <RTile k={tr("Pay later given")} v={formatPaise(r.unpaidPaise)} note={r.billedPaise ? tr("{a} of billed", { a: pct(r.unpaidPaise, r.billedPaise) }) : undefined} tone={r.unpaidPaise > 0 ? "bad" : undefined} />
           </RTiles>
           <div className="flex flex-wrap items-start gap-5">
             <RSection id="d-h" title={tr("Billed each day")}>
@@ -74,7 +74,7 @@ export default function SalesReport() {
             <RSection id="m-h" title={tr("How it was paid")}>
               {paid.length === 0 ? <p className="text-sm text-ink-2">{tr("No bills in these dates.")}</p> : <ShareBar parts={paid} />}
               <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>{tr("Billed")}</span><span className="tabular-nums">{formatPaise(r.billedPaise)}</span></div>
-              <span className="text-[13px] text-muted">{tr("UPI went straight to")} {me.data?.garage.upiId ?? tr("your UPI ID")}{tr(". KEPLIX took ₹0. See who owes you in")} <Link href="/app/reports/udhaar" className="underline">{tr("Udhaar ageing")}</Link>.</span>
+              <span className="text-[13px] text-muted">{tr("UPI went straight to")} {me.data?.garage.upiId ?? tr("your UPI ID")}{tr(". KEPLIX took ₹0. See who owes you in")} <Link href="/app/reports/udhaar" className="underline">{tr("Dues ageing")}</Link>.</span>
             </RSection>
           </div>
           <div className="flex flex-wrap items-start gap-5">
@@ -95,8 +95,8 @@ export default function SalesReport() {
           </div>
           {moneyOk && mq.data && (
             <div className="flex flex-wrap items-start gap-5">
-              <RSection id="ud-h" title={tr("Udhaar in {a}", { a: monthName(mo) })}>
-                {[[tr("Owed on 1 ") + monthName(mo), mq.data.udhaar.openingPaise, ""], [tr("New udhaar given"), mq.data.udhaar.newPaise, "+ "], [tr("Recovered"), mq.data.udhaar.recoveredPaise, "− "]].map(([k, v, pre]) => <div key={k as string} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{pre}{formatPaise(v as number)}</span></div>)}
+              <RSection id="ud-h" title={tr("Dues in {a}", { a: monthName(mo) })}>
+                {[[tr("Owed on 1 ") + monthName(mo), mq.data.udhaar.openingPaise, ""], [tr("New pay later given"), mq.data.udhaar.newPaise, "+ "], [tr("Recovered"), mq.data.udhaar.recoveredPaise, "− "]].map(([k, v, pre]) => <div key={k as string} className="flex justify-between text-[15px]"><span>{k}</span><span className="tabular-nums">{pre}{formatPaise(v as number)}</span></div>)}
                 {(mq.data.udhaar.waitingForCheckPaise ?? 0) > 0 && <div className="flex justify-between text-[15px] text-[#7a4b05]"><span>{tr("Waiting for check (UPI not confirmed yet)")}</span><span className="tabular-nums">{formatPaise(mq.data.udhaar.waitingForCheckPaise ?? 0)}</span></div>}
                 <div className="flex justify-between border-t border-line-soft pt-2.5 text-[15px] font-bold"><span>{tr("Owed at month end")}</span><span className="tabular-nums">{formatPaise(mq.data.udhaar.closingPaise)}</span></div>
                 <span className="text-[13px] text-muted">{tr("This is the whole month of")} {monthName(mo)}{tr(", whatever dates you picked.")} <Link href="/app/reports/udhaar" className="font-semibold underline">{tr("See the ageing report")}</Link>.</span>

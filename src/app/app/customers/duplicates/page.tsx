@@ -31,7 +31,7 @@ export default function DuplicatesPage() {
   return (
     <Page>
       <Back href="/app/customers">{tr("Customers")}</Back>
-      <TitleBlock title={tr("Duplicate customers")} subtitle={tr("The same person saved twice? Join them so udhaar, jobs and reminders stay in one place.")} />
+      <TitleBlock title={tr("Duplicate customers")} subtitle={tr("The same person saved twice? Join them so dues, jobs and reminders stay in one place.")} />
       {msg && <Note>{msg}</Note>}<ErrorNote error={list.error ?? merge.error ?? keep.error ?? cmp.error} />
       <div className="flex flex-wrap items-start gap-5">
         <Card title={tr("Possible duplicates")} className="flex-[1_1_300px]">
@@ -48,9 +48,9 @@ export default function DuplicatesPage() {
               {[...ROWS, ...(c.a.companyName || c.b.companyName ? COMPANY : [])].map(([k, l]) => <div role="row" key={k} className="grid grid-cols-[110px_1fr_1fr] gap-3 border-t border-[#f0ece4] py-2"><span className="text-muted">{tr(l)}</span>{(["a", "b"] as const).map((s) => <label key={s} className="flex items-center gap-2"><input type="radio" name={`m-${k}`} checked={(picks[k] ?? "a") === s} onChange={() => setPicks({ ...picks, [k]: s })} /><span>{c[s][k] || "(empty)"}</span></label>)}</div>)}
               <div className="grid grid-cols-[110px_1fr_1fr] gap-3 border-t border-[#f0ece4] py-2"><span className="text-muted">{tr("Vehicles")}</span>{(["a", "b"] as const).map((s) => <span key={s}>{c[s].vehicles.map((v: { plate: string; car: string }) => `${v.plate} ${v.car}`).join(", ") || tr("None")}</span>)}</div>
               <div className="grid grid-cols-[110px_1fr_1fr] gap-3 border-t border-[#f0ece4] py-2"><span className="text-muted">{tr("Jobs and bills")}</span>{(["a", "b"] as const).map((s) => <span key={s}>{c[s].jobs} {tr("jobs")}{c[s].billedPaise !== undefined && tr(" · {a} billed", { a: formatPaise(c[s].billedPaise) })}</span>)}</div>
-              {c.a.owedPaise !== undefined && <div className="grid grid-cols-[110px_1fr_1fr] gap-3 border-t border-[#f0ece4] py-2"><span className="text-muted">{tr("Udhaar")}</span>{(["a", "b"] as const).map((s) => <span key={s}>{formatPaise(c[s].owedPaise)}</span>)}</div>}
+              {c.a.owedPaise !== undefined && <div className="grid grid-cols-[110px_1fr_1fr] gap-3 border-t border-[#f0ece4] py-2"><span className="text-muted">{tr("Dues")}</span>{(["a", "b"] as const).map((s) => <span key={s}>{formatPaise(c[s].owedPaise)}</span>)}</div>}
             </div>
-            <p className="m-0 text-sm text-ink-2">{tr("After merging there is one customer with all vehicles, jobs, bills, payments and udhaar of both. You only choose the details above. This cannot be undone.")}</p>
+            <p className="m-0 text-sm text-ink-2">{tr("After merging there is one customer with all vehicles, jobs, bills, payments and dues of both. You only choose the details above. This cannot be undone.")}</p>
             <div className="flex flex-wrap gap-3"><Btn disabled={merge.isPending} onClick={() => merge.mutate()}>{tr("Merge into one customer")}</Btn><Btn kind="secondary" disabled={keep.isPending} onClick={() => keep.mutate()}>{tr("These are two different people")}</Btn><Link href={`/app/customers/${c.a.id}`} className="inline-flex min-h-11 items-center px-3 font-semibold">{tr("Open Record A")}</Link></div>
           </>)}
         </Card>

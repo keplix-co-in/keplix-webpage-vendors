@@ -43,7 +43,7 @@ function NotificationsDesk() {
   const markAll = () => save(new Set([...read, ...items.map((n) => n.id)]));
   const mech = !can("jobs.view_all") && can("jobs.view_own");
   const note = mech ? tr("You only get news about your own jobs and part requests. No prices, no customer numbers.")
-    : !can("jobs.view_all") ? tr("You get payments, UTRs to check and udhaar. Job updates are not sent to you.")
+    : !can("jobs.view_all") ? tr("You get payments, UTRs to check and dues. Job updates are not sent to you.")
       : can("roles.manage") ? tr("You get everything, including plan, role and audit alerts.")
         : tr("You get approvals, payments and what the team marks done. Roles, plan and audit alerts go to the owner.");
 

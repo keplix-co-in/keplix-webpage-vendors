@@ -138,7 +138,7 @@ describe("Customer page", () => {
     expect(await screen.findByRole("heading", { name: "Yadav Travels" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Company", pressed: true })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Vehicles" })).toBeInTheDocument();
-    for (const t of ["Jobs", "Bills & Udhaar", "Complaints", "Reminders"]) expect(screen.getByRole("tab", { name: t })).toBeInTheDocument();
+    for (const t of ["Jobs", "Bills & dues", "Complaints", "Reminders"]) expect(screen.getByRole("tab", { name: t })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
   });
   it("shows the saved address, and hides the address fields without customers.phone", async () => {

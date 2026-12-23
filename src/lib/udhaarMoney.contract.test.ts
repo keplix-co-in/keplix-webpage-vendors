@@ -10,7 +10,7 @@ const reply = (body: unknown, status = 200) =>
   fetchMock.mockResolvedValueOnce({ ok: status < 400, status, statusText: "x", text: async () => JSON.stringify(body) });
 const last = () => ({ url: String(fetchMock.mock.calls.at(-1)![0]), init: fetchMock.mock.calls.at(-1)![1] as { method: string; body: string } });
 
-it("opening balance, write-off and pay-over-bills hit the udhaar routes", async () => {
+it("opening balance, write-off and pay-over-bills hit the dues routes", async () => {
   reply({ entry: { id: "e1" } }, 201); await api.udhaarOpening("c1", { amountPaise: 5000, note: "old" });
   expect(last().url).toMatch(/\/udhaar\/customers\/c1\/opening$/); expect(JSON.parse(last().init.body)).toMatchObject({ amountPaise: 5000 });
   reply({ entry: { id: "e2" } }, 201); await api.udhaarWriteOff("c1", { amountPaise: 100, reason: "left town" });

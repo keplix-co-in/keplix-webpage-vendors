@@ -62,11 +62,11 @@ describe("close is locked until the balance is 0", () => {
     const { rerender } = render(<CloseJob total={1000_00} split={{ cash: 400_00, upi: 0, card: 0, udhaar: 0 }} hasBill busy={false} onClose={onClose} />);
     const btn = screen.getByRole("button", { name: /Close job/ });
     expect(btn).toBeDisabled();
-    expect(screen.getByText("Close is locked until the bill is paid or put on Udhaar")).toBeInTheDocument();
-    expect(screen.getByText("Paid ₹400 · Udhaar ₹0 · balance ₹600")).toBeInTheDocument();
+    expect(screen.getByText("Close is locked until the bill is paid or marked pay later")).toBeInTheDocument();
+    expect(screen.getByText("Paid ₹400 · Pay later ₹0 · balance ₹600")).toBeInTheDocument();
     rerender(<CloseJob total={1000_00} split={{ cash: 400_00, upi: 0, card: 0, udhaar: 600_00 }} hasBill busy={false} onClose={onClose} />);
     expect(screen.getByRole("button", { name: /Close job/ })).toBeEnabled();
-    expect(screen.getByText("Paid ₹400 · Udhaar ₹600 · balance ₹0")).toBeInTheDocument();
+    expect(screen.getByText("Paid ₹400 · Pay later ₹600 · balance ₹0")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Close job/ }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -76,22 +76,22 @@ describe("close is locked until the balance is 0", () => {
   });
 });
 
-describe("Udhaar needs a due date", () => {
+describe("Pay later needs a due date", () => {
   const ud = { cash: 0, upi: 0, card: 0, udhaar: 100_000 };
-  it("rule: no date and past dates are problems, a future date is fine, no udhaar needs none", () => {
+  it("rule: no date and past dates are problems, a future date is fine, no pay later needs none", () => {
     expect(udhaarProblem(ud, "", "2026-12-13")).toMatch(/Pick the date/);
     expect(udhaarProblem(ud, "2026-12-01", "2026-12-13")).toMatch(/past/);
     expect(udhaarProblem(ud, "2026-12-20", "2026-12-13")).toBeNull();
     expect(udhaarProblem({ ...ud, udhaar: 0 }, "", "2026-12-13")).toBeNull();
   });
-  it("the payment box asks for the date once Udhaar is above 0", () => {
+  it("the payment box asks for the date once pay later is above 0", () => {
     const text: SplitText = { cash: "0", upi: "0", card: "0", udhaar: "1000" };
     render(<MoneySplit text={text} onChange={() => undefined} total={1000_00} dueDate="" onDue={() => undefined} customer="Neha Gupta" problem={udhaarProblem({ cash: 0, upi: 0, card: 0, udhaar: 100_000 }, "", "2026-12-13")} />);
     expect(screen.getByLabelText("Pay by (due date)")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Pick the date");
-    expect(screen.getByText("₹1,000 goes to Udhaar for Neha Gupta")).toBeInTheDocument();
+    expect(screen.getByText("₹1,000 goes to pay later for Neha Gupta")).toBeInTheDocument();
   });
-  it("no due-date box while Udhaar is 0", () => {
+  it("no due-date box while pay later is 0", () => {
     render(<MoneySplit text={{ cash: "500", upi: "0", card: "0", udhaar: "0" }} onChange={() => undefined} total={1000_00} dueDate="" onDue={() => undefined} />);
     expect(screen.queryByLabelText("Pay by (due date)")).toBeNull();
     expect(screen.getByText("₹500 still to pay")).toBeInTheDocument();

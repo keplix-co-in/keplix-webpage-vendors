@@ -14,7 +14,7 @@ const ITEMS = [
   { key: "sales", name: tk("Sales register"), note: tk("Every bill with GST split, B2B and B2C marked.") },
   { key: "receipts", name: tk("Receipts"), note: tk("Every payment received, with UTR for UPI.") },
   { key: "credit", name: tk("Credit notes"), note: tk("Cancelled and corrected bills.") },
-  { key: "udhaar", name: tk("Udhaar ledger"), note: tk("Who owes what, bill by bill.") },
+  { key: "udhaar", name: tk("Customer dues"), note: tk("Who owes what, bill by bill.") },
   { key: "cash", name: tk("Cash book / day book"), note: tk("Cash and bank, day by day.") },
   { key: "gst", name: tk("GST (GSTR-1)"), note: tk("B2B, B2C and credit note tables.") },
   { key: "hsn", name: tk("HSN / SAC summary"), note: tk("Sales by code and tax rate.") },
@@ -62,7 +62,7 @@ export default function ExportForCa() {
     if (sel.sales) sets.push({ name: "Sales register", rows: salesRows(sales) });
     if (sel.receipts) sets.push({ name: "Receipts", rows: receipts });
     if (sel.credit) sets.push({ name: "Credit notes", rows: creditRows(credit) });
-    if (sel.udhaar && ud) sets.push({ name: "Udhaar ledger", rows: ud.customers.flatMap((c) => c.bills.map((b) => ({ customer: c.customer.name, billNumber: b.number, balancePaise: b.balancePaise, ageDays: c.ageDays }) as Row)) });
+    if (sel.udhaar && ud) sets.push({ name: "Customer dues", rows: ud.customers.flatMap((c) => c.bills.map((b) => ({ customer: c.customer.name, billNumber: b.number, balancePaise: b.balancePaise, ageDays: c.ageDays }) as Row)) });
     if (sel.cash) sets.push({ name: "Cash book", rows: (book as { days?: { date: string; openingPaise: number; cashInPaise: number; cashOutPaise: number; depositPaise: number; closingPaise: number }[] }[]).flatMap((b) => (b.days ?? []).map((d) => ({ date: d.date, openingPaise: d.openingPaise, cashInPaise: d.cashInPaise, cashOutPaise: d.cashOutPaise, depositPaise: d.depositPaise, closingPaise: d.closingPaise }) as Row)) });
     if (sel.gst) sets.push({ name: "GSTR-1", rows: ds.flatMap((r) => r.gstr1.map((g) => ({ month: r.month, type: g.type, invoices: g.invoices, taxablePaise: g.taxablePaise, cgstPaise: g.cgstPaise, sgstPaise: g.sgstPaise, igstPaise: g.igstPaise ?? 0, taxPaise: g.taxPaise }) as Row)) });
     if (sel.hsn) sets.push({ name: "HSN-SAC summary", rows: ds.flatMap((r) => r.hsn.map((h) => ({ month: r.month, code: h.code, what: h.what, rate: h.rate, taxablePaise: h.taxablePaise, cgstPaise: h.cgstPaise, sgstPaise: h.sgstPaise, igstPaise: h.igstPaise ?? 0, taxPaise: h.taxPaise }) as Row)) });

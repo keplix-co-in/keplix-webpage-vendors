@@ -12,7 +12,7 @@ export function CloseJob({ total, split, hasBill, busy, onClose }: { total: numb
     <>
       <Btn disabled={!ok || busy} aria-disabled={!ok} onClick={onClose}><Ico d={ICON.check} />{tr("Close job")}</Btn>
       {hasBill && <span className="text-sm font-semibold">{MONEY_LINE(split, total)}</span>}
-      {!ok && <span role="status" className="text-[13px] font-semibold text-[#7a4b05]">{tr("Close is locked until the bill is paid or put on Udhaar")}</span>}
+      {!ok && <span role="status" className="text-[13px] font-semibold text-[#7a4b05]">{tr("Close is locked until the bill is paid or marked pay later")}</span>}
     </>
   );
 }

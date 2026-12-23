@@ -134,8 +134,8 @@ function QuickJob() {
             <span className="text-[13px] text-muted">{regular ? tr("Prices include GST. ") : ""}{tr("The bill number is given when you generate it. After that, lines and amounts are locked.")}</span>
             {phoneOwnerOf(run.error) ? <PhoneOwner owner={phoneOwnerOf(run.error)!} busy={run.isPending} onUse={() => run.mutate(phoneOwnerOf(run.error)!.customerId)} onChange={() => { run.reset(); setPhone(""); document.getElementById("qphone")?.focus(); }} /> : <ErrorNote error={run.error} />}
             <Btn disabled={!ready || run.isPending} onClick={() => run.mutate(undefined)}><Ico d={ICON.check} />{run.isPending ? tr("Working…") : tr("Generate bill & close")}</Btn>
-            <span className="text-sm font-semibold">{tr("Paid {a} · Udhaar {b} · balance {c}", { a: rupees(split.cash + split.upi + split.card), b: rupees(split.udhaar), c: rupees(balancePaise(total, split)) })}{total > 0 && balancePaise(total, split) === 0 ? tr(" · matches the bill") : ""}</span>
-            <span className="text-[13px] text-muted">{tr("A job can’t close until its bill is paid or put on Udhaar. If the balance is not ₹0, this button stays locked: “Close is locked until the bill is paid or put on Udhaar”.")}</span>
+            <span className="text-sm font-semibold">{tr("Paid {a} · Pay later {b} · balance {c}", { a: rupees(split.cash + split.upi + split.card), b: rupees(split.udhaar), c: rupees(balancePaise(total, split)) })}{total > 0 && balancePaise(total, split) === 0 ? tr(" · matches the bill") : ""}</span>
+            <span className="text-[13px] text-muted">{tr("A job can’t close until its bill is paid or marked pay later. If the balance is not ₹0, this button stays locked: “Close is locked until the bill is paid or marked pay later”.")}</span>
           </section>
           <section className={ASIDE_CARD}><span className="text-[17px] font-[650]">{tr("Who can do this")}</span><span className="text-[13px] text-muted">{tr("Owner and Manager can run a quick job. Mechanic and Accountant cannot generate bills.")}</span></section>
         </aside>

@@ -67,7 +67,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
                 <Switch on={mvOn} label={tr("Money visibility")} onChange={() => { setMv(!mvOn); if (mvOn) setEdit((edit ?? role.permissions).filter((p) => !MONEY.includes(p))); }} />
               </div>
               {mvOn ? <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]"><b>{tr("Anyone with this role will see what you charge customers.")}</b> {tr("They can read prices and amounts on jobs and in estimates. Do this only for someone you trust with margins.")}</div>
-                : <span className="text-sm text-ink-2">{tr("Off. Prices, discounts, payments, udhaar and expenses below are locked until you turn this on.")}</span>}
+                : <span className="text-sm text-ink-2">{tr("Off. Prices, discounts, payments, dues and expenses below are locked until you turn this on.")}</span>}
             </section>
           )}
           {groups.map((g) => {
@@ -97,7 +97,7 @@ export default function RoleEdit({ params }: { params: Promise<{ id: string }> }
           </section>
           <section className="flex flex-col gap-1.5 rounded-2xl border border-line bg-card p-[22px]">
             <h2 className="font-sans text-[17px] font-[650]">{tr("What this role will see")}</h2>
-            <span className="text-sm text-ink-2">{mvOn ? tr("Jobs and prices, with the permissions you switched on.") : tr("Jobs without any price or amount. No bills, no udhaar, no profit.")} {tr("Customer phones follow the Customers group.")}</span>
+            <span className="text-sm text-ink-2">{mvOn ? tr("Jobs and prices, with the permissions you switched on.") : tr("Jobs without any price or amount. No bills, no dues, no profit.")} {tr("Customer phones follow the Customers group.")}</span>
             <span className="text-sm font-semibold">{tr("{a} of {b} permissions on", { a: on, b: q.data.allPermissions.length })}</span>
           </section>
           {custom && (

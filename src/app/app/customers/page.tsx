@@ -45,7 +45,7 @@ function CustomersInner() {
           <span aria-hidden className="pointer-events-none absolute left-3 top-[13px] flex text-ink-2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg></span>
         </div>
         {chip("", tr("All"), counts?.all)}
-        {money && counts?.udhaar !== undefined && chip("udhaar", tr("Has udhaar"), counts.udhaar)}
+        {money && counts?.udhaar !== undefined && chip("udhaar", tr("Has dues"), counts.udhaar)}
         {chip("recent", tr("Visited in last 90 days"), counts?.recent)}
         {chip("company", tr("Companies"), counts?.company)}
       </div>
@@ -62,7 +62,7 @@ function CustomersInner() {
       ) : !list.isLoading && (
         <section className="overflow-hidden rounded-2xl border border-line bg-white">
           <div role="table" aria-label={tr("Customers")} className="overflow-x-auto"><div className="min-w-[900px]">
-            <div role="row" className={`${TABLE_HEAD} !px-3.5 !py-2 ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Phone")}</span><span role="columnheader">{tr("Vehicles")}</span><span role="columnheader">{tr("Last visit")}</span><span role="columnheader" className="text-right">{tr("Total spent")}</span><span role="columnheader" className="text-right">{tr("Udhaar")}</span></div>
+            <div role="row" className={`${TABLE_HEAD} !px-3.5 !py-2 ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Phone")}</span><span role="columnheader">{tr("Vehicles")}</span><span role="columnheader">{tr("Last visit")}</span><span role="columnheader" className="text-right">{tr("Total spent")}</span><span role="columnheader" className="text-right">{tr("Dues")}</span></div>
             {rows.map((c) => {
               const ud = money ? c.udhaarPaise ?? 0 : 0;
               return (

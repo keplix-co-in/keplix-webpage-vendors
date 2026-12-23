@@ -61,7 +61,7 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
             <div className="flex flex-col gap-1.5"><label htmlFor="rp-utr" className={FIELD_LABEL}>{tr("UTR from your bank app")}</label>
               <input id="rp-utr" inputMode="numeric" maxLength={12} placeholder={tr("12 digits")} value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono tracking-[.08em]`} />
               {utrUsed.data?.used && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("This UTR was already used on another bill.")}</span>}
-              <span className={HINT}>{tr("A less-than-balance payment leaves the rest as udhaar.")}</span></div>
+              <span className={HINT}>{tr("A less-than-balance payment leaves the rest as dues.")}</span></div>
           )}
           <ErrorNote error={save.error ?? confirm.error ?? reject.error} />
           <button type="button" className={btnClass("primary")} disabled={!ok || save.isPending} onClick={() => save.mutate()}>{save.isPending ? tr("Saving…") : tr("Confirm payment")}</button>

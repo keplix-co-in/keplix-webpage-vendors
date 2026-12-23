@@ -12,7 +12,7 @@ import { formatPaise } from "@/lib/money";
 
 /** All jobs (JobsList board): every job card, any date, saved views, filters, bulk assign / export, paging. Data: GET /jobs-list. */
 type View = "all" | "open" | "ready" | "unpaid";
-const PAY_LABEL = { paid: tk("Paid"), unpaid: tk("Unpaid"), part: tk("Part paid"), udhaar: tk("Udhaar") } as const;
+const PAY_LABEL = { paid: tk("Paid"), unpaid: tk("Unpaid"), part: tk("Part paid"), udhaar: tk("Dues") } as const;
 const PAY_TONE = { paid: "done", unpaid: "estimate", part: "estimate", udhaar: "bad" } as const;
 const dateIn = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const STATUSES: [string, string][] = [["received", tk("Received")], ["estimate_sent", tk("Estimate sent")], ["approved", tk("Approved")], ["in_progress", tk("In work")], ["ready", tk("Ready")], ["delivered", tk("Delivered")]];
@@ -95,7 +95,7 @@ export default function AllJobs() {
         {!isMech && <FilterField id="f-mech" label={tr("Mechanic")}><select id="f-mech" value={mechanic} onChange={(e) => reset(setMechanic)(e.target.value)} className={FILTER_INPUT}><option value="">{tr("All mechanics")}</option>{(d?.mechanics ?? []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}<option value="none">{tr("Not given")}</option></select></FilterField>}
         <FilterField id="f-date" label={tr("Date in")}><select id="f-date" value={range} onChange={(e) => reset(setRange)(e.target.value)} className={FILTER_INPUT}><option value="30">{tr("Last 30 days")}</option><option value="today">{tr("Today")}</option><option value="7">{tr("Last 7 days")}</option><option value="month">{tr("This month")}</option><option value="custom">{tr("Custom range")}</option></select></FilterField>
         {range === "custom" && <FilterField id="f-from" label={tr("From and to")}><span className="flex gap-2"><input id="f-from" type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} className={FILTER_INPUT} aria-label={tr("From date")} /><input type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} className={FILTER_INPUT} aria-label={tr("To date")} /></span></FilterField>}
-        {canMoney && <FilterField id="f-paid" label={tr("Payment")}><select id="f-paid" value={payment} onChange={(e) => reset(setPayment)(e.target.value)} className={FILTER_INPUT}><option value="">{tr("Paid or unpaid")}</option><option value="paid">{tr("Paid")}</option><option value="unpaid">{tr("Unpaid")}</option><option value="part">{tr("Part paid")}</option><option value="udhaar">{tr("Udhaar")}</option></select></FilterField>}
+        {canMoney && <FilterField id="f-paid" label={tr("Payment")}><select id="f-paid" value={payment} onChange={(e) => reset(setPayment)(e.target.value)} className={FILTER_INPUT}><option value="">{tr("Paid or unpaid")}</option><option value="paid">{tr("Paid")}</option><option value="unpaid">{tr("Unpaid")}</option><option value="part">{tr("Part paid")}</option><option value="udhaar">{tr("Pay later")}</option></select></FilterField>}
         <FilterField id="f-type" label={tr("Vehicle type")}><select id="f-type" value={type} onChange={(e) => reset(setType)(e.target.value)} className={FILTER_INPUT}><option value="">{tr("Car and bike")}</option><option value="car">{tr("Car")}</option><option value="bike">{tr("Bike / scooter")}</option><option value="fleet">{tr("Taxi / fleet")}</option></select></FilterField>
       </div>
 
